@@ -1,0 +1,157 @@
+# Design
+
+## Context
+
+Ferry starts as a blank Compose app (`dev.gaens.ferry`, AGP 9.5.3, Kotlin 2.4.21, Compose BOM
+2026.02.01, minSdk 24, targetSdk 37), set up like the user's other apps in `~/Dev/Android`.
+See proposal.md for the motivation and specs/ for the required behaviour.
+
+Constraints found while exploring (2026-12-24):
+
+- Since Android 10, an app cannot execute files it downloaded into its own storage. A
+  Python-based engine must ship its interpreter inside the APK; only scripts can be updated
+  later.
+- Spotify's Web API is no option: since February 2026 a Development Mode app needs a Premium
+  owner and is capped at five users. The public track page carries what we need
+  (`og:title`, `og:description` = "Artist · Album · Song · Year", `music:duration`,
+  `music:release_date`, `music:musician_description`); checked on one track.
+- A share-menu intent filter can match only action, category, data URI and MIME type. Shared
+  links arrive in `EXTRA_TEXT`, so Ferry cannot limit itself to certain apps or sites.
+- Google Play rejects YouTube downloaders, so distribution is GitHub releases (F-Droid later).
+
+## Goals / Non-Goals
+
+**Goals:**
+- One pipeline that later handles several items per link (albums, playlists) without a rewrite.
+- Every APK under 100 MB.
+- Pure-Kotlin domain logic (link parsing, site naming, match scoring, quality fallback) that is
+  unit-tested without Android.
+
+**Non-Goals:**
+- Albums, playlists, a download queue or history screen.
+- Logging in to sites (Instagram cookies are an open question).
+- song.link or any other third-party resolver.
+- Google Play distribution.
+
+## Decisions
+
+### Two share entries are two aliases of one activity
+`ShareActivity` is declared once and exposed through two `activity-alias` entries, "Ferry Save"
+and "Ferry Send", each with an `ACTION_SEND` / `text/plain` filter. The activity reads the alias
+from `intent.component` to know the action.
+*Alternatives:* two buttons in the sheet (no way to choose when a site default skips the sheet);
+always download then ask in a notification (extra tap and a wait on every share).
+
+### The sheet is a translucent activity hosting a Compose `ModalBottomSheet`
+Share targets must be activities. `ShareActivity` uses a translucent, no-animation theme,
+`excludeFromRecents` and its own empty `taskAffinity`, so it floats over the sharing app and does
+not mix with the launcher task (settings). The same activity shows either the choice sheet or,
+when a default applies to Send, a progress-only sheet. Save with a default finishes the
+activity immediately after starting the work.
+
+### Engine: youtubedl-android with ffmpeg, one APK per ABI
+Dependencies `io.github.junkfood02.youtubedl-android:library` and `:ffmpeg` (0.18.1, Maven
+Central; the artifacts Seal publishes). Measured per ABI: library 14.5 MB, yt-dlp 3 MB, ffmpeg
+34.5 MB (arm64-v8a), about 52 MB in all; the app's own code adds a few MB. All four ABIs in one
+APK would be about 194 MB, so the build uses ABI splits: `arm64-v8a` and `armeabi-v7a` release
+APKs, plus `x86_64` for the emulator in debug only. aria2c is not included. ffmpeg does the
+merging, MP3 conversion, cover embedding and tagging through yt-dlp's post-processors, which is
+less code than `MediaMuxer` plus LAME plus our own tagger.
+*Alternatives:* NewPipe Extractor (small, pure Java, but no Instagram or Reddit, and we would
+maintain extractors); an add-on APK holding the engine (two installs); downloading Python at
+runtime (blocked by the Android 10 execution rule above).
+
+The engine is initialised once, off the main thread, on first use; the first share after
+install waits for it to unpack its zipped Python and ffmpeg.
+
+### Options map onto yt-dlp format selection
+- Video, height H, MP4: prefer H.264 + AAC so the merge is a remux, not a re-encode, e.g.
+  `-S res:H,vcodec:h264,acodec:m4a` with `--merge-output-format mp4`.
+- Video, "Original": best streams at height ≤ H, merged in their native container.
+- Audio, MP3 at B kbit/s: `-x --audio-format mp3 --audio-quality BK`.
+- Audio, "Original": `-f ba` without conversion.
+- Audio always gets `--embed-metadata --embed-thumbnail`.
+
+Format lists and source codecs come from one metadata call (`--dump-json`) made when the sheet
+opens; the same data drives the preview, the offered qualities and the quality-loss notice. The
+notice shows when the chosen format would re-encode a lossy source (MP3 from Opus or AAC, MP4
+needing a video re-encode).
+
+### Pipeline: resolve, choose, fetch, deliver
+```
+  shared text
+      |
+  LinkParser --> (url, site)              pure Kotlin
+      |
+  Resolver --> List<MediaItem>            Spotify page + YT Music search, or yt-dlp metadata
+      |                                   v1: more than one item -> "not supported yet"
+  options = site default ?: sheet choice
+      |
+  FetchWorker (per item) --> file         WorkManager, foreground (dataSync)
+      |
+  Delivery: Save -> MediaStore  |  Send -> cache + FileProvider + share menu
+```
+The resolver returns a list from the start, so albums and playlists later add a resolver and a
+loop, not a new flow. Each fetch is one WorkManager job keyed by a share id; the sheet observes
+the job for Send, a notification shows it for Save.
+
+### Spotify resolution copies spotDL's approach
+Read the track page's meta tags (see Context), then search YouTube Music songs through yt-dlp's
+YouTube Music search, and score each result: normalised title similarity, artist overlap, and a
+duration penalty, with a hard duration cut-off. The highest score above a minimum wins.
+Starting values (to tune against a fixture set of real tracks): duration tolerance ±7 s or 5 %,
+whichever is larger; minimum score 70 of 100, as in spotDL. Tags for the file come from Spotify,
+not YouTube.
+*Alternatives:* Spotify Web API (restricted, see Context); song.link (third-party dependency,
+kept as a possible later shortcut).
+
+### Site defaults in DataStore
+Defaults are a small serialized list keyed by `(site, action)` in Jetpack DataStore. No
+database: there are at most a few dozen rows. The settings screen in `MainActivity` reads and
+edits the same store.
+
+### Saving and sending
+- Save, API 29+: MediaStore insert with `RELATIVE_PATH` `Music/Ferry` or `Movies/Ferry` and
+  `IS_PENDING` while writing. API 24–28: `WRITE_EXTERNAL_STORAGE` (maxSdkVersion 28), write to
+  the public directory, then scan it.
+- Send: fetch into `cacheDir/sent/`, share a `FileProvider` URI with its real MIME type through
+  `Intent.createChooser`, granting read permission. On every start Ferry deletes files there older
+  than 24 hours.
+- Notifications: `POST_NOTIFICATIONS` is requested on API 33+ the first time Save is used; if
+  denied, Save still works and only the progress notice is missing.
+
+### Engine updates
+yt-dlp's stable channel, checked at most once a day by a periodic WorkManager job, and from an
+"Update now" button in settings. The library keeps the bundled version if an update fails.
+
+## Risks / Trade-offs
+
+- [yt-dlp breaks when a site changes] → daily updates; the error message names a broken
+  extractor so the user knows to update.
+- [APK size drifts over 100 MB with library updates] → an early task measures the release APK
+  per ABI; re-check on every engine library bump.
+- [Installed size well above APK size, after unpacking] → measured in the same task; noted in
+  the README.
+- [Instagram needs a login for many posts] → v1 reports "private or needs a login"; cookie
+  support is an open question.
+- [Spotify page markup changes] → parser covered by a saved-page fixture test; a clear error
+  when fields are missing.
+- [Wrong song matched] → the sheet previews the matched track; doubtful matches are refused.
+- [Ferry shows up in every app that shares text] → unavoidable on Android; Ferry closes at once
+  on text without a link.
+- [Downloading breaks the sites' terms of service] → no Play listing; stated in the README.
+
+## Migration Plan
+
+New app; nothing to migrate. Releases are signed APKs attached to GitHub releases, one per ABI.
+The signing key must be created once and kept, or later updates will not install over earlier
+ones.
+
+## Open Questions
+
+- Which MIME types Instagram, Spotify, YouTube and Reddit actually use when sharing a link
+  (check with Intent Intercept); v1 assumes `text/plain`.
+- Whether Instagram cookies or a login are needed for public posts, and how to offer them.
+- How to apply Spotify tags: yt-dlp metadata overrides or a separate ffmpeg pass.
+- Final duration tolerance and minimum score, after testing on real tracks.
+- Whether song.link is worth adding as a fast path.

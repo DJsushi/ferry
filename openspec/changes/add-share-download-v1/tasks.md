@@ -1,0 +1,66 @@
+# Tasks
+
+## 1. Engine and build setup
+
+- [ ] 1.1 Add `io.github.junkfood02.youtubedl-android` `library` and `ffmpeg` (0.18.1) to the version catalog and app; verify `./gradlew :app:assembleDebug` succeeds
+- [ ] 1.2 Configure ABI splits (`arm64-v8a`, `armeabi-v7a` for release, plus `x86_64` in debug) with no universal APK; verify `./gradlew :app:assembleRelease` produces one APK per ABI
+- [ ] 1.3 Initialise the engine once, off the main thread, on first use, and add a debug-only "engine version" line in `MainActivity`; verify on the emulator that it shows a yt-dlp version
+- [ ] 1.4 Measure each release APK and the installed size after first engine use; verify every APK is under 100 MB and record both numbers in `README.md`
+
+## 2. Share intake
+
+- [ ] 2.1 Implement link extraction (first http/https link in text) and site naming (lower-case host, strip leading `www.`/`m.`) in pure Kotlin; verify unit tests cover the spec scenarios, including `music.youtube.com` staying apart from `youtube.com`
+- [ ] 2.2 Classify links: Spotify track, Spotify album/playlist/artist/show (rejected), other; verify unit tests for each Spotify URL shape, with and without `?si=`
+- [ ] 2.3 Declare `ShareActivity` with translucent theme, `excludeFromRecents`, empty `taskAffinity`, and two `activity-alias` entries "Ferry Save" and "Ferry Send" (`ACTION_SEND`, `text/plain`); verify with `adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "<link>" -n dev.gaens.ferry/<alias>` that each alias reports its action
+- [ ] 2.4 Show "No link found" and "Albums and playlists aren't supported yet", then close; verify a Robolectric test per message
+
+## 3. Metadata and options
+
+- [ ] 3.1 Read item metadata through the engine (`--dump-json`) into a domain model: title, thumbnail, site, has-video, available heights, source audio/video codecs; verify with a unit test on saved JSON fixtures from Instagram, Reddit and YouTube
+- [ ] 3.2 Build the offered options from metadata (type preselection, quality list limited to what exists, MP3/MP4 defaults, "Original"); verify unit tests for the share-sheet spec scenarios
+- [ ] 3.3 Implement the quality-loss rule (lossy source re-encoded); verify unit tests: MP3 from Opus and from AAC warns, "Original" never warns
+- [ ] 3.4 Map "unsupported link" engine errors to the share-intake message; verify a unit test with a captured engine error
+
+## 4. Spotify resolution
+
+- [ ] 4.1 Parse the public Spotify track page meta tags (title, artists, album, release date, duration, cover); verify a unit test on a saved page fixture, and a test that a page missing title or duration fails with the "could not read" error
+- [ ] 4.2 Search YouTube Music songs through the engine for artist and title; verify on the emulator that a known track returns results
+- [ ] 4.3 Implement match scoring (title similarity, artist overlap, duration penalty, hard tolerance, minimum score 70); verify unit tests for "studio beats live" and "no confident match"
+- [ ] 4.4 Collect a fixture set of 10 real tracks (pop, non-Latin titles, remixes, live, featured artists) and tune tolerance and threshold; verify every fixture picks the expected result, and record the final values in `design.md`
+
+## 5. Share sheet UI
+
+- [ ] 5.1 Build the sheet in Compose (`ModalBottomSheet`): loading state, preview, type, quality, format, quality-loss notice, "Remember for this site", one action button labelled by action; verify an `@Preview` per state
+- [ ] 5.2 Show the matched YouTube Music track in the preview for Spotify links; verify a Compose UI test with a fake resolver
+- [ ] 5.3 Wire dismissal (swipe, back) to cancel and finish; verify a Compose UI test that dismissing starts no fetch
+
+## 6. Fetch
+
+- [ ] 6.1 Map chosen options to engine arguments per `design.md` (video H.264/AAC preference, MP3 bitrate, "Original", metadata and thumbnail embedding); verify unit tests on the argument lists
+- [ ] 6.2 Run each fetch as a foreground WorkManager job keyed by share id, with progress and cancel, deleting partial files on cancel; verify on the emulator that cancel leaves no file
+- [ ] 6.3 Apply Spotify tags (title, artists, album, year, cover) to resolved tracks; verify by reading the tags of a fetched file (ffprobe on the device or a unit test on the tagging arguments)
+- [ ] 6.4 Build safe, non-overwriting file names; verify unit tests including "AC/DC - Back In Black" and a duplicate title
+- [ ] 6.5 Map engine failures to the four error kinds (no network, private/login, removed, broken extractor); verify unit tests on captured engine error texts
+
+## 7. Delivery
+
+- [ ] 7.1 Save to `Music/Ferry` / `Movies/Ferry` via MediaStore with `IS_PENDING` (API 29+) and via public directories with `WRITE_EXTERNAL_STORAGE` maxSdkVersion 28 plus a media scan (API 24–28); verify on API 37 and API 28 emulators that the file shows in the music or video library
+- [ ] 7.2 Save flow: close the sheet on "Download", progress notification, finished notification opening the file, failure notification with reason; request `POST_NOTIFICATIONS` on first Save (API 33+); verify on the emulator, including with the permission denied
+- [ ] 7.3 Send flow: progress-only sheet, fetch into `cacheDir/sent/`, share the `FileProvider` URI with its MIME type through `Intent.createChooser`; verify on the emulator that the system share menu opens with the file and nothing is added to MediaStore
+- [ ] 7.4 Delete files in `cacheDir/sent/` older than 24 hours on every start; verify a unit test with files of different ages
+
+## 8. Site defaults
+
+- [ ] 8.1 Store defaults in DataStore keyed by `(site, action)`; verify unit tests that a save default does not apply to send and that values survive a store reload
+- [ ] 8.2 Write a default when "Remember for this site" is ticked, and skip the sheet when one applies (Save: start and finish; Send: progress-only sheet); verify Robolectric tests for both actions
+- [ ] 8.3 Implement the stored-quality fallback (nearest lower, else lowest; video default on an audio-only item fetches audio); verify unit tests for each case
+- [ ] 8.4 Build the settings screen in `MainActivity`: defaults grouped by site, edit with the sheet's choices, remove, empty state; verify Compose UI tests and an `@Preview` per state
+
+## 9. Engine updates
+
+- [ ] 9.1 Check yt-dlp's stable channel at most once a day with a periodic WorkManager job, and add "Update now" plus the current version to settings; verify on the emulator that "Update now" reports the result and a forced failure keeps the old version
+
+## 10. Integration on a real phone
+
+- [ ] 10.1 Check which MIME types Instagram, Spotify, YouTube and Reddit use when sharing a link (Intent Intercept); verify the findings are recorded in `design.md` and the intent filters still match all four
+- [ ] 10.2 Run the main journeys on a real arm64 phone: Instagram post to a Telegram chat through Ferry Send, Spotify track saved as MP3, Reddit video saved, YouTube video saved at 720p, a site default skipping the sheet; verify each against its spec scenarios and note any failure as a new task
