@@ -25,4 +25,5 @@
 ## 5. Follow-ups
 
 - [ ] 5.1 The bar falls back to the item's start while its picture and sound are joined, because that step reports no progress; keep it where it was if that bothers
-- [ ] 5.2 Check on the phone: the look of the notifications there, and several files sent from the list arriving in a chat
+- [x] 5.2 Check on the phone that several files sent from the list arrive in a chat (confirmed by the user on 2026-12-25)
+- [ ] 5.3 Check the look of the notifications on the phone

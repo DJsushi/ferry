@@ -29,11 +29,16 @@ each in a "Ferry" folder, visible to other apps such as music players and galler
 
 ### Requirement: Save finished notice
 When a saved download finishes, Ferry SHALL say so in a notification that opens the file when
-tapped. When it fails, the notification SHALL give the reason.
+tapped, with the type, quality, format and size of the file and the folder it is in. When it fails, the
+notification SHALL give the reason.
 
 #### Scenario: Tap on finished notice
 - **WHEN** the user taps the "Saved" notification
 - **THEN** the file opens in an app that can play it
+
+#### Scenario: Details of a saved video
+- **WHEN** a video was saved in 720p MP4
+- **THEN** the notification shows its picture and title, "720p", "MP4", its size and "Movies/Ferry"
 
 ### Requirement: Send waits in the sheet
 With the send action, Ferry SHALL keep a sheet open showing progress and a cancel option until
@@ -117,3 +122,57 @@ Saved photos SHALL appear in the device's photo library, in a "Ferry" folder, vi
 #### Scenario: Photo saved
 - **WHEN** a photo from a post is saved
 - **THEN** the file is in `Pictures/Ferry` and shows up in the gallery
+
+### Requirement: Readable progress notification
+The progress notification SHALL show the picture and title of what is fetched and its estimated size
+where that is known. For several items it SHALL show the post's title and which item is being fetched.
+Between two items only the bar SHALL change.
+
+#### Scenario: Second of three
+- **WHEN** the second of three items of a post is being fetched, about 13 MB in all
+- **THEN** the notification shows the post's title, "2 of 3" and "about 13 MB", and the text stays the same until the third starts
+
+#### Scenario: Unknown size
+- **WHEN** the size of an item is not known
+- **THEN** the notification leaves the size out
+
+### Requirement: Contents of finished shares
+The notification of a finished send, and of a save of several items, SHALL show a picture, the title, how
+many videos, photos and audio files there are, and their total size. When items failed, it SHALL say how
+many and why.
+
+#### Scenario: Mixed post ready
+- **WHEN** two videos and a photo of a post are ready to send, 13 MB in all
+- **THEN** the notification shows the post's title, "2 videos, 1 photo" and "13 MB"
+
+#### Scenario: One item no longer available
+- **WHEN** one of three items could not be fetched because it was removed
+- **THEN** the notification says that 1 of 3 couldn't be downloaded and that it isn't available
+
+### Requirement: Message after closing during a send
+When the user closes the sheet during a send, Ferry SHALL say briefly that a notification will follow. Without
+the permission for notifications it SHALL say that the file will be in Ferry's list.
+
+#### Scenario: Closed during a send
+- **WHEN** the user swipes the sheet away while a video is downloading
+- **THEN** a short message says that the download goes on and that a notification will follow
+
+#### Scenario: Notifications not allowed
+- **WHEN** the user closes the sheet during a send and Ferry may not show notifications
+- **THEN** the short message says that the file will be in Ferry's list
+
+#### Scenario: Cancelled
+- **WHEN** the user presses "Cancel" in the sheet
+- **THEN** no such message is shown
+
+### Requirement: No promise of a pop-up that will not come
+When the user closes the sheet during a send while Do Not Disturb or another mode would hold Ferry's notification
+back, the message SHALL say to look at the notifications instead of promising one.
+
+#### Scenario: Do Not Disturb on
+- **WHEN** the user closes the sheet during a send, Do Not Disturb is on and Ferry may not override it
+- **THEN** the message says that Do Not Disturb is on and to check the notifications in a bit
+
+#### Scenario: Ferry allowed
+- **WHEN** Do Not Disturb is on and Ferry may override it
+- **THEN** the usual message says that a notification will follow

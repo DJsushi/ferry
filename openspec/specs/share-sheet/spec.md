@@ -17,7 +17,7 @@ pressing its button SHALL cancel the share. Dismissing it always returns to that
 - **THEN** a bottom sheet opens over the sharing app
 
 #### Scenario: Sheet dismissed
-- **WHEN** the user swipes the sheet away or presses back before pressing "Send" or "Download"
+- **WHEN** the user swipes the sheet away or presses back before pressing "Send" or "Download", without having changed anything
 - **THEN** nothing is downloaded and the sharing app is shown again
 
 ### Requirement: Preview
@@ -118,3 +118,19 @@ downloaded.
 #### Scenario: Choice matches, then not
 - **WHEN** the sheet shows "Already downloaded" for 720p and the user picks 1080p
 - **THEN** the notice disappears
+
+### Requirement: Ask before choices are lost
+When the user has picked items or changed a choice in the sheet and then dismisses it before pressing its
+button, Ferry SHALL ask whether to leave. Staying SHALL keep everything as it was.
+
+#### Scenario: Stay
+- **WHEN** the user picks a second photo, swipes the sheet down and answers "Stay"
+- **THEN** the sheet is still open with both photos picked
+
+#### Scenario: Leave
+- **WHEN** the user changes the quality, presses back and answers "Leave"
+- **THEN** nothing is downloaded and the sharing app is shown again
+
+#### Scenario: After the button
+- **WHEN** the user changes the quality, presses "Send" and then closes the sheet
+- **THEN** Ferry does not ask, and the send goes on

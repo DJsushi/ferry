@@ -17,4 +17,5 @@
 
 ## 4. Follow-ups
 
-- [ ] 4.1 See on the phone whether the help screen reads well, and whether the row about Do Not Disturb matches a mode of the user's own there
+- [x] 4.1 See on the phone whether the help screen reads well (confirmed by the user on 2026-12-25)
+- [ ] 4.2 See on the phone whether the row about Do Not Disturb matches a mode of the user's own there

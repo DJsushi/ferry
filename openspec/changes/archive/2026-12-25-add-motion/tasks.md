@@ -13,4 +13,4 @@
 
 ## 3. Follow-ups
 
-- [ ] 3.1 See on the phone whether the motion feels right in speed and stays smooth; the emulator draws in software, so its dropped frames say little
+- [x] 3.1 (confirmed by the user on 2026-12-25) See on the phone whether the motion feels right in speed and stays smooth; the emulator draws in software, so its dropped frames say little
