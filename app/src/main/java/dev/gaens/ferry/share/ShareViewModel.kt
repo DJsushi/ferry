@@ -15,6 +15,7 @@ import dev.gaens.ferry.resolve.LinkResolver
 import dev.gaens.ferry.resolve.MediaItem
 import dev.gaens.ferry.resolve.ShareFailure
 import java.io.File
+import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,15 +32,14 @@ sealed interface ShareEnd {
     data object Close : ShareEnd
 }
 
-/**
- * One share: resolves its link once and runs a send, surviving rotation. When the activity goes
- * for good, a running send goes with it.
- */
+/** One share: resolves its link once and follows a send, surviving rotation. */
 class ShareViewModel(
     private val defaults: SiteDefaults,
-    private val send: (FetchRequest) -> Flow<FetchState> = { emptyFlow() },
+    private val send: (UUID, FetchRequest) -> Flow<FetchState> = { _, _ -> emptyFlow() },
     private val resolver: LinkResolver,
 ) : ViewModel() {
+    /** The share's id, and its job's. */
+    val id: UUID = UUID.randomUUID()
     /** Closed until it is known that no site default skips the sheet. */
     val state = MutableStateFlow<SheetState>(SheetState.Closed)
     val end = MutableStateFlow<ShareEnd?>(null)
@@ -47,6 +47,8 @@ class ShareViewModel(
     var pendingSave: FetchRequest? = null
     private lateinit var link: SharedLink
     private lateinit var action: ShareAction
+    /** Names the share in a notification: the item once known, its site before that. */
+    val title: String get() = (state.value as? SheetState.Fetching)?.item?.info?.title ?: link.site
 
     fun start(link: SharedLink, action: ShareAction) {
         if (::link.isInitialized) return
@@ -85,7 +87,7 @@ class ShareViewModel(
     }
 
     private suspend fun send(item: MediaItem, choice: Choice) {
-        send(FetchRequest(ShareAction.SEND, choice, link.url, FetchTarget.of(item))).collect {
+        send(id, FetchRequest(ShareAction.SEND, choice, link.url, FetchTarget.of(item))).collect {
             when (it) {
                 is FetchState.Running -> state.value = SheetState.Fetching(item, it.percent)
                 is FetchState.Done -> end.value = ShareEnd.Send(it.file, it.mimeType)

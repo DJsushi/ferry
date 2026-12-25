@@ -14,6 +14,8 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.work.WorkManager
 import dev.gaens.ferry.R
+import dev.gaens.ferry.delivery.SentFiles
+import java.io.File
 import java.util.UUID
 
 /** The notifications of one fetch job, all under the job's own id. */
@@ -25,6 +27,8 @@ class Notifications(private val context: Context, private val job: UUID) {
                 .setName(context.getString(R.string.channel_progress)).build(),
             NotificationChannelCompat.Builder(RESULT, NotificationManagerCompat.IMPORTANCE_DEFAULT)
                 .setName(context.getString(R.string.channel_result)).build(),
+            NotificationChannelCompat.Builder(READY, NotificationManagerCompat.IMPORTANCE_HIGH)
+                .setName(context.getString(R.string.channel_ready)).build(),
         ))
     }
 
@@ -48,11 +52,22 @@ class Notifications(private val context: Context, private val job: UUID) {
             }
         }.build()
 
+    /** For a send whose sheet the user left; tapping it opens the share menu. */
+    fun readyToSend(file: File, mimeType: String): Notification =
+        result(file.nameWithoutExtension, context.getString(R.string.ready_to_send), android.R.drawable.stat_sys_download_done, READY)
+            .setPriority(NotificationCompat.PRIORITY_HIGH) // Android 7, which has no channels
+            .setTimeoutAfter(SentFiles.MAX_AGE_MS) // the file is deleted after that
+            .setContentIntent(PendingIntent.getActivity(
+                context, id, SentFiles.shareMenu(context, file, mimeType).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE,
+            ))
+            .build()
+
     fun failed(title: String, reason: String): Notification = result(title, reason, android.R.drawable.stat_notify_error)
         .setStyle(NotificationCompat.BigTextStyle().bigText(reason)).build()
 
-    private fun result(title: String, text: String, icon: Int) = NotificationCompat.Builder(context, RESULT)
+    private fun result(title: String, text: String, icon: Int, channel: String = RESULT) = NotificationCompat.Builder(context, channel)
         .setSmallIcon(icon).setContentTitle(title).setContentText(text).setAutoCancel(true)
+        .setOnlyAlertOnce(true) // the job and a sheet just left may both show the same end
 
     /** Under a tag, because WorkManager removes the progress notification of the same id at the end. */
     fun showResult(notification: Notification) = show(notification, "result")
@@ -69,5 +84,6 @@ class Notifications(private val context: Context, private val job: UUID) {
     private companion object {
         const val PROGRESS = "progress"
         const val RESULT = "result"
+        const val READY = "ready"
     }
 }

@@ -52,8 +52,7 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         } catch (e: Exception) {
             Log.w(TAG, "fetch failed", e)
             val reason = (e as? ShareFailure)?.messageRes ?: R.string.fetch_failed
-            // A send tells it in its sheet.
-            if (request.action == ShareAction.SAVE) notifications.showResult(notifications.failed(title, applicationContext.getString(reason)))
+            if (id !in Fetches.onScreen) notifications.showResult(notifications.failed(title, applicationContext.getString(reason)))
             Result.failure(workDataOf(ERROR to reason))
         } finally {
             dir.deleteRecursively()
@@ -106,8 +105,10 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
                 Result.success()
             }
             ShareAction.SEND -> {
+                val mimeType = mimeType(file, type)
                 val sent = SentFiles.add(SentFiles.dir(applicationContext), file, name = name)
-                Result.success(workDataOf(FILE to sent.path, MIME_TYPE to mimeType(file, type)))
+                if (id !in Fetches.onScreen) notifications.showResult(notifications.readyToSend(sent, mimeType))
+                Result.success(workDataOf(FILE to sent.path, MIME_TYPE to mimeType))
             }
         }
     }

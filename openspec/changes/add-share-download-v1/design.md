@@ -203,8 +203,12 @@ edits the same store.
 - Send: fetch into `cacheDir/sent/`, share a `FileProvider` URI with its real MIME type through
   `Intent.createChooser`, granting read permission. On every start Ferry deletes files there older
   than 24 hours.
-- Notifications: `POST_NOTIFICATIONS` is requested on API 33+ the first time Save is used; if
-  denied, Save still works and only the progress notice is missing.
+- Leaving during a send: the job outlives the sheet, because Android drops the sheet (it is not in
+  Recents) as soon as another app opens, and ignores a share menu opened from the background. The
+  job then posts "Ready to send" on its own high-importance channel, so it pops up; the
+  notification goes when the file does, after 24 hours. Only Cancel, swipe or back stops the job.
+- Notifications: `POST_NOTIFICATIONS` is requested on API 33+ the first time Save or Send is used;
+  if denied, both still work and only the notices are missing.
 
 ### Engine updates
 yt-dlp's stable channel, checked at most once a day by a periodic WorkManager job, and from an

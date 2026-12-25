@@ -112,7 +112,7 @@ class ShareSheetTest {
 
     @Test fun `a send shows only progress and cancel, then hands the file on`() {
         val states = MutableStateFlow<FetchState>(FetchState.Running(40))
-        val model = ShareViewModel(defaults, { states }) { listOf(rickItem) }
+        val model = ShareViewModel(defaults, { _, _ -> states }) { listOf(rickItem) }
         model.start(spotifyLink, ShareAction.SEND)
         showSheet(model, ShareAction.SEND)
         model.confirm(rickItem, Choice(MediaType.AUDIO, Quality.Best, Format.MP3), remember = false)
@@ -129,7 +129,7 @@ class ShareSheetTest {
 
     @Test fun `cancel in a send closes the sheet`() {
         var dismissed = 0
-        val model = ShareViewModel(defaults, { flowOf(FetchState.Running(null)) }) { listOf(rickItem) }
+        val model = ShareViewModel(defaults, { _, _ -> flowOf(FetchState.Running(null)) }) { listOf(rickItem) }
         model.start(spotifyLink, ShareAction.SEND)
         showSheet(model, ShareAction.SEND, onDismiss = { dismissed++ })
         model.confirm(rickItem, Choice(MediaType.AUDIO, Quality.Best, Format.MP3), remember = false)
@@ -144,7 +144,7 @@ class ShareSheetTest {
         runBlocking { defaults.set(SiteDefault("open.spotify.com", ShareAction.SEND, stored)) }
         val answer = CompletableDeferred<List<MediaItem>>()
         val sent = mutableListOf<FetchRequest>()
-        val model = ShareViewModel(defaults, { sent += it; flowOf(FetchState.Running(10)) }) { answer.await() }
+        val model = ShareViewModel(defaults, { _, request -> sent += request; flowOf(FetchState.Running(10)) }) { answer.await() }
         model.start(spotifyLink, ShareAction.SEND)
         showSheet(model, ShareAction.SEND)
 

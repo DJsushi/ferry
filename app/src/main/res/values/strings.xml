@@ -46,4 +46,6 @@
     <string name="updating">Updating…</string>
     <string name="update_installed">Updated</string>
     <string name="update_current">Already the newest version</string>
+    <string name="channel_ready">Ready to send</string>
+    <string name="ready_to_send">Ready to send. Tap to pick an app.</string>
 </resources>

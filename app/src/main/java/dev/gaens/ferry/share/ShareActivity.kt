@@ -14,7 +14,6 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.core.content.ContextCompat
-import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -22,11 +21,15 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.gaens.ferry.R
 import dev.gaens.ferry.defaults.SiteDefaults
+import dev.gaens.ferry.delivery.SentFiles
 import dev.gaens.ferry.fetch.FetchRequest
 import dev.gaens.ferry.fetch.Fetches
+import dev.gaens.ferry.fetch.Notifications
 import dev.gaens.ferry.resolve.Resolver
 import dev.gaens.ferry.ui.theme.FerryTheme
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 enum class ShareAction { SAVE, SEND }
@@ -38,23 +41,30 @@ enum class ShareAction { SAVE, SEND }
 class ShareActivity : ComponentActivity() {
     private val model: ShareViewModel by viewModels {
         viewModelFactory {
-            initializer { ShareViewModel(SiteDefaults.of(applicationContext), { Fetches.send(applicationContext, it) }) { Resolver.resolve(applicationContext, it) } }
+            initializer { ShareViewModel(SiteDefaults.of(applicationContext), { id, request -> Fetches.send(applicationContext, id, request) }) { Resolver.resolve(applicationContext, it) } }
         }
     }
 
-    /** Asked for on "Download"; the sheet is already closed, so any answer ends the activity. */
+    private var action = ShareAction.SAVE
+    /**
+     * Tells the end of a share whose sheet the user left, for as long as Android keeps the sheet; the
+     * job itself tells it too. This one covers an end before the job, or just as the user leaves.
+     */
+    private var background: Job? = null
+
+    /** After "Download" the sheet is already closed, so any answer ends the activity; a send goes on. */
     private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         val waiting = model.pendingSave
         when {
-            waiting == null -> finish()
-            granted -> { Fetches.start(this, waiting); finish() }
+            waiting == null -> if (action == ShareAction.SAVE) finish()
+            granted -> { Fetches.start(this, model.id, waiting); finish() }
             else -> close(R.string.storage_needed)
         }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val action = if (intent.component?.className?.endsWith(".ShareSend") == true) ShareAction.SEND else ShareAction.SAVE
+        action = if (intent.component?.className?.endsWith(".ShareSend") == true) ShareAction.SEND else ShareAction.SAVE
         val link = SharedLink.parse(intent.getStringExtra(Intent.EXTRA_TEXT).orEmpty())
         Log.i(TAG, "action=$action link=$link")
         when (link?.kind) {
@@ -63,13 +73,19 @@ class ShareActivity : ComponentActivity() {
             else -> model.start(link, action)
         }
         lifecycleScope.launch {
-            // Only while visible: Android ignores a share menu opened from the background.
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
+            // Only in front: Android ignores a share menu opened from the background, and the
+            // permission dialog should be answered before one covers it.
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 model.end.filterNotNull().collect {
                     model.end.value = null // once only, though a new activity after a rotation collects again
                     end(it)
                 }
             }
+        }
+        if (action == ShareAction.SEND) lifecycleScope.launch {
+            // The user may leave while it runs, and then only a notification leads back to the file.
+            model.state.first { it is SheetState.Fetching }
+            askForNotifications()
         }
         setContent {
             val state by model.state.collectAsState()
@@ -81,9 +97,35 @@ class ShareActivity : ComponentActivity() {
                         Log.i(TAG, "confirm $choice remember=$remember")
                         (state as? SheetState.Ready)?.let { model.confirm(it.item, choice, remember) }
                     },
-                    onDismiss = ::finish,
+                    onDismiss = {
+                        Fetches.cancel(this, model.id)
+                        finish()
+                    },
                 )
             }
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        background?.cancel()
+        if (action == ShareAction.SEND) Fetches.onScreen += model.id
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (isChangingConfigurations) return
+        Fetches.onScreen -= model.id
+        if (isFinishing) return
+        background = lifecycleScope.launch {
+            val end = model.end.filterNotNull().first { it !is ShareEnd.Save }
+            val notifications = Notifications(this@ShareActivity, model.id)
+            when (end) {
+                is ShareEnd.Send -> notifications.showResult(notifications.readyToSend(end.file, end.mimeType))
+                is ShareEnd.Message -> notifications.showResult(notifications.failed(model.title, getString(end.res)))
+                else -> {}
+            }
+            finish()
         }
     }
 
@@ -92,11 +134,16 @@ class ShareActivity : ComponentActivity() {
             model.pendingSave = request
             return permission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
         }
-        Fetches.start(this, request)
-        // Asked once: after a "no" Android wants a rationale first, and Ferry leaves it at that.
+        Fetches.start(this, model.id, request)
+        if (!askForNotifications()) finish()
+    }
+
+    /** False when there is nothing to ask. Asked once: after a "no" Android wants a rationale first, and Ferry leaves it at that. */
+    private fun askForNotifications(): Boolean {
         val ask = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !has(Manifest.permission.POST_NOTIFICATIONS) &&
             !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)
-        if (ask) permission.launch(Manifest.permission.POST_NOTIFICATIONS) else finish()
+        if (ask) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        return ask
     }
 
     private fun has(permission: String) = ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
@@ -105,10 +152,7 @@ class ShareActivity : ComponentActivity() {
         is ShareEnd.Message -> close(end.res)
         is ShareEnd.Save -> save(end.request)
         is ShareEnd.Send -> {
-            val uri = FileProvider.getUriForFile(this, "$packageName.sent", end.file)
-            val send = Intent(Intent.ACTION_SEND).setType(end.mimeType).putExtra(Intent.EXTRA_STREAM, uri)
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            startActivity(Intent.createChooser(send, null))
+            startActivity(SentFiles.shareMenu(this, end.file, end.mimeType))
             finish()
         }
         ShareEnd.Close -> finish()

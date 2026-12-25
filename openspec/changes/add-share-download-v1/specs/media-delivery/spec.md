@@ -43,6 +43,20 @@ the file is ready, because the user is waiting to pick a recipient.
 - **WHEN** the user shares to "Ferry Send" and the site has a send default
 - **THEN** a progress-only sheet opens, with no choices, until the file is ready
 
+### Requirement: Leaving during a send
+When the user switches away from Ferry while a send is downloading, Ferry SHALL finish it in the
+background and then show a pop-up notification that opens the Android share menu with the file when
+tapped. When the send fails, the notification SHALL give the reason. While the sheet is on screen,
+no such notification is shown.
+
+#### Scenario: User opens another app
+- **WHEN** the user opens another app during a send and the file becomes ready
+- **THEN** a "Ready to send" notification pops up, and tapping it opens the Android share menu with the file
+
+#### Scenario: User cancels
+- **WHEN** the user presses "Cancel", swipes the sheet away or presses back
+- **THEN** the send stops and no notification follows
+
 ### Requirement: Send hands the file on
 When the file is ready, Ferry SHALL open the Android share menu with the file, with its real
 media type, so the user can pick an app or chat. The file SHALL NOT be added to the device's

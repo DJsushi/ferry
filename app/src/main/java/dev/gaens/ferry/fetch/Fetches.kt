@@ -7,10 +7,9 @@ import androidx.work.WorkManager
 import dev.gaens.ferry.R
 import java.io.File
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 
 sealed interface FetchState {
@@ -21,23 +20,25 @@ sealed interface FetchState {
     data object Cancelled : FetchState
 }
 
-/** Starts and follows fetch jobs. */
+/** Starts and follows fetch jobs, each known by its share's id. */
 object Fetches {
-    fun start(context: Context, request: FetchRequest): UUID {
-        val work = OneTimeWorkRequestBuilder<FetchWorker>().setInputData(request.toData()).build()
+    /** Sends whose sheet is on screen. Any other send tells its end in a notification. */
+    val onScreen: MutableSet<UUID> = ConcurrentHashMap.newKeySet()
+
+    fun start(context: Context, id: UUID, request: FetchRequest) {
+        val work = OneTimeWorkRequestBuilder<FetchWorker>().setId(id).setInputData(request.toData()).build()
         WorkManager.getInstance(context).enqueue(work)
-        return work.id
     }
 
-    /** Runs the job for as long as the flow is collected; nobody waits for a send any more once it isn't. */
-    fun send(context: Context, request: FetchRequest): Flow<FetchState> = flow {
-        val manager = WorkManager.getInstance(context)
-        val id = start(context, request)
-        try {
-            emitAll(manager.getWorkInfoByIdFlow(id).filterNotNull().map(::state))
-        } finally {
-            manager.cancelWorkById(id) // does nothing to a finished job
-        }
+    /** Starts a send and follows it. The job goes on when nobody follows any more; only [cancel] stops it. */
+    fun send(context: Context, id: UUID, request: FetchRequest): Flow<FetchState> {
+        start(context, id, request)
+        return WorkManager.getInstance(context).getWorkInfoByIdFlow(id).filterNotNull().map(::state)
+    }
+
+    /** Does nothing to a finished job. */
+    fun cancel(context: Context, id: UUID) {
+        WorkManager.getInstance(context).cancelWorkById(id)
     }
 
     private fun state(info: WorkInfo): FetchState = when (info.state) {
