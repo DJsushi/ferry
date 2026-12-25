@@ -1,0 +1,65 @@
+{
+ "_type": "playlist",
+ "id": "Dgf-7IPEmVl",
+ "title": "Post by natgeo",
+ "extractor": "Instagram",
+ "extractor_key": "Instagram",
+ "webpage_url": "https://www.instagram.com/p/Dgf-7IPEmVl/",
+ "playlist_count": 3,
+ "entries": [
+  {
+   "id": "Dgf-uwqAmHx",
+   "title": "Video by natgeo",
+   "webpage_url": "https://www.instagram.com/p/Dgf-7IPEmVl/",
+   "playlist_index": 1,
+   "thumbnails": [
+    {
+     "url": "https://instagram.fbts12-1.fna.fbcdn.net/v/t51.82787-15/940183053_18725050981019133_78629623525843771_n.jpg"
+    },
+    {
+     "url": "https://instagram.fbts12-1.fna.fbcdn.net/v/t51.82787-15/940183053_18725050981019133_78629623525843771_n.jpg"
+    },
+    {
+     "url": "https://instagram.fbts12-1.fna.fbcdn.net/v/t51.82787-15/940183053_18725050981019133_78629623525843771_n.jpg"
+    }
+   ],
+   "formats": []
+  },
+  {
+   "id": "Dgf-ux_AWZa",
+   "title": "Video by natgeo",
+   "webpage_url": "https://www.instagram.com/p/Dgf-7IPEmVl/",
+   "playlist_index": 2,
+   "thumbnails": [
+    {
+     "url": "https://instagram.fbts12-1.fna.fbcdn.net/v/t51.82787-15/942184398_18725050990019133_5735973116773723117_n.jpg"
+    },
+    {
+     "url": "https://instagram.fbts12-1.fna.fbcdn.net/v/t51.82787-15/942184398_18725050990019133_5735973116773723117_n.jpg"
+    },
+    {
+     "url": "https://instagram.fbts12-1.fna.fbcdn.net/v/t51.82787-15/942184398_18725050990019133_5735973116773723117_n.jpg"
+    }
+   ],
+   "formats": []
+  },
+  {
+   "id": "Dgf-u2IgW6z",
+   "title": "Video by natgeo",
+   "webpage_url": "https://www.instagram.com/p/Dgf-7IPEmVl/",
+   "playlist_index": 3,
+   "thumbnails": [
+    {
+     "url": "https://instagram.fbts12-1.fna.fbcdn.net/v/t51.82787-15/941982556_18725051032019133_8688067305271028659_n.jpg"
+    },
+    {
+     "url": "https://instagram.fbts12-1.fna.fbcdn.net/v/t51.82787-15/941982556_18725051032019133_8688067305271028659_n.jpg"
+    },
+    {
+     "url": "https://instagram.fbts12-1.fna.fbcdn.net/v/t51.82787-15/941982556_18725051032019133_8688067305271028659_n.jpg"
+    }
+   ],
+   "formats": []
+  }
+ ]
+}

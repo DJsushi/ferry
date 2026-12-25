@@ -6,14 +6,20 @@ See proposal.md for the motivation. The resolver already returns a list, but it 
 item: yt-dlp runs with `--no-playlist`, the first JSON line is read, and the fetch adds
 `--playlist-items 1`. Until this change ships, taking the first item is the agreed behaviour.
 
-Checked 2026-12-25 with yt-dlp 2026.12.12:
-- A flat playlist listing (`-J --flat-playlist`) took 1.2 s for a two-video playlist and gives
-  title, duration, URL and thumbnails per entry, but no formats.
-- Its Instagram extractor walks every carousel item, but reports "There is no video in this post"
-  where there is none. Whether photo items keep a usable image URL is unknown.
-- Its X extractor drops photos and returns a playlist for several videos.
+Checked 2026-12-25 with yt-dlp 2026.12.12, without a login, on real public posts (responses saved
+in `app/src/test/resources/items`, signatures removed from the addresses):
+- **YouTube playlist:** `-J --flat-playlist` gives title, length, address and thumbnails per entry,
+  but no formats.
+- **Instagram, videos:** every item comes with formats and pictures, but no length, and all have the
+  same title ("Video by ..."). This also works without yt-dlp's browser imitation, as on the phone.
+- **Instagram, photos:** items come without formats, and only with `--ignore-no-formats-error`. The
+  last picture in the list is the full-size photo (1080 to 2047 px wide in the post tried).
+- **X, videos:** every item comes with formats, length and picture; titles are numbered.
+- **X, photos:** yt-dlp drops them, and where the post contains a link it reads the linked page
+  instead. The response it fetches does list every photo, and `--write-pages` saves that response.
+  X's public embed address answered "Forbidden".
 
-No real carousel or multi-video X post has been tried yet.
+Not tried: a post that mixes photos and videos, on either site.
 
 Agreed with the user on 2026-12-25: the picker is part of the sheet, not a screen of its own;
 several items, photos included if possible, can be picked at once.
@@ -55,8 +61,11 @@ Instagram items, which have no titles of their own, would look alike.
 
 ## Risks / Trade-offs
 
-- [Instagram photos turn out to need a login or our own reader] -> task 1.2 finds out first; without
-  them the picker ships for videos, and the user decides about photos separately.
+- [Instagram limits how many posts can be read without a login] -> the existing "login needed" message.
 - [Receiving apps limit the number or mix of files] -> theirs to decide; Ferry offers what was picked.
 - [Many large picks fill the storage] -> `add-size-estimate` shows the total where it is in place.
 - [Android gives a job of this kind limited time per day] -> long playlists are checked in task 5.1.
+
+## Open Questions
+
+- X photos: read them from the response that yt-dlp saves with `--write-pages`, or leave them out?
