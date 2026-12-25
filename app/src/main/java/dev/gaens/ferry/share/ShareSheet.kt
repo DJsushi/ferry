@@ -5,6 +5,12 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -42,6 +48,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -151,7 +158,18 @@ private fun Preview(item: MediaItem?, thumbnail: Bitmap?) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         val shape = MaterialTheme.shapes.small
         val ratio = thumbnail?.let { (it.width.toFloat() / it.height).coerceIn(1f, 16f / 9) } ?: (16f / 9)
-        Box(Modifier.height(56.dp).aspectRatio(ratio).clip(shape).background(MaterialTheme.colorScheme.surfaceVariant)) {
+        // While the link is read the empty box pulses, a skeleton placeholder.
+        val pulse = if (info == null) {
+            rememberInfiniteTransition(label = "pulse").animateFloat(
+                initialValue = 1f, targetValue = 0.5f, label = "alpha",
+                animationSpec = infiniteRepeatable(tween(1000, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+            )
+        } else null
+        Box(
+            Modifier.height(56.dp).aspectRatio(ratio)
+                .graphicsLayer { alpha = pulse?.value ?: 1f }
+                .clip(shape).background(MaterialTheme.colorScheme.surfaceVariant),
+        ) {
             if (thumbnail != null) {
                 Image(thumbnail.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
             }
