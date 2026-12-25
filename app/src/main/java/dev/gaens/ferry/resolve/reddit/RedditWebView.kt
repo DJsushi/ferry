@@ -31,9 +31,9 @@ object RedditWebView {
         const post = document.querySelector("shreddit-post")?.outerHTML || "";
         const m = (data + post).match(/https:\/\/v\.redd\.it\/([a-z0-9]+)/);
         if (!m) return null;
-        const meta = n => document.querySelector('meta[property="' + n + '"]')?.content || null;
+        const player = document.querySelector('shreddit-player[src*="/' + m[1] + '/"]');
         const title = document.querySelector('shreddit-post')?.getAttribute('post-title') || document.title.replace(/ : (r|u)\/\S+$/, '');
-        return { id: m[1], title: title || null, thumbnail: meta('og:image') };
+        return { id: m[1], title: title || null, thumbnail: player?.getAttribute('poster') || null };
     })()"""
 
     @SuppressLint("SetJavaScriptEnabled")
