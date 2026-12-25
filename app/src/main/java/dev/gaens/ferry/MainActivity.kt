@@ -52,7 +52,7 @@ class MainActivity : ComponentActivity() {
             val engine by model.engine.collectAsState()
             FerryTheme {
                 Tabs(
-                    recent = { RecentScreen(downloads, ::open, ::send) { lifecycleScope.launch { recent.remove(it) } } },
+                    recent = { RecentScreen(downloads, ::open, ::send) { lifecycleScope.launch { recent.remove(listOf(it)) } } },
                     settings = {
                         SettingsScreen(
                             defaults, engine, limits, model::change, model::remove, model::updateEngine,

@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -17,6 +18,7 @@ import dev.gaens.ferry.media.Choice
 import dev.gaens.ferry.share.ShareAction
 import java.io.File
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -39,10 +41,20 @@ data class Download(
     val mimeType: String,
     /** The notification id of the job that handed the file over last. */
     val job: Int,
+    /** The title of the post or playlist it came with. */
+    val post: String? = null,
+    /** Its place among the files of [job]. */
+    val place: Int = 0,
 ) {
+    /** One record per item, choice and action. */
+    val key get() = "$action ${choice.encode()} $item"
+
     fun uri(context: Context): Uri =
         if (action == ShareAction.SEND) SentFiles.uri(context, File(SentFiles.dir(context), location)) else Uri.parse(location)
 }
+
+/** The files of each share together, in the order they were picked; the share used last goes first. */
+fun List<Download>.groups(): List<List<Download>> = groupBy { it.job }.values.map { files -> files.sortedBy { it.place } }
 
 /** How long an unused download is remembered, and how much space Ferry's own copies may take. */
 data class Limits(val days: Int = 7, val megabytes: Int = 2000) {
@@ -62,6 +74,13 @@ class RecentDownloads(
     /** Last used first. */
     val all: Flow<List<Download>> = store.data.map { it.downloads() }.distinctUntilChanged()
     val limits: Flow<Limits> = store.data.map { it.limits() }.distinctUntilChanged()
+
+    /** Whether the list shows one row per share. */
+    val grouped: Flow<Boolean> = store.data.map { it[GROUPED] ?: true }.distinctUntilChanged()
+
+    suspend fun setGrouped(grouped: Boolean) {
+        store.edit { it[GROUPED] = grouped }
+    }
 
     suspend fun add(download: Download, now: Long = System.currentTimeMillis()) = add(listOf(download), now)
 
@@ -90,16 +109,32 @@ class RecentDownloads(
             store.edit { prefs ->
                 found = prefs.downloads().filter { it.item == item && it.choice == choice && exists(it) }
                     .sortedByDescending { it.action == action }.firstOrNull()
-                    ?.let { it.copy(used = now, job = if (action == ShareAction.SEND && job != null) job else it.job) }
+                    ?.let { it.copy(used = now, job = if (job != null && (action == ShareAction.SEND || it.action == action)) job else it.job) }
                     ?.also { prefs.put(it) }
             }
             found
         }
 
-    /** Forgets [download] and deletes Ferry's own copy; a saved file stays. */
-    suspend fun remove(download: Download) = withContext(Dispatchers.IO) {
-        store.edit { it.remove(key(download)) }
-        discard(download)
+    /**
+     * Forgets [downloads] at once, then deletes Ferry's own copies unless [undone] says that the user
+     * took it back; saved files stay. A cancel while waiting for that answer counts as a no.
+     */
+    suspend fun remove(downloads: List<Download>, undone: suspend () -> Boolean = { false }) {
+        // Not to be stopped halfway: a record without its file, or a file without its record, would stay.
+        withContext(NonCancellable) { store.edit { prefs -> downloads.forEach { prefs.remove(key(it)) } } }
+        var gone = downloads
+        try {
+            if (undone()) withContext(NonCancellable) {
+                store.edit { prefs ->
+                    // One that was downloaded again meanwhile has a new record and a file of its own.
+                    val (replaced, back) = downloads.partition { key(it) in prefs }
+                    back.forEach { prefs.put(it) }
+                    gone = replaced
+                }
+            }
+        } finally {
+            withContext(NonCancellable + Dispatchers.IO) { gone.forEach(::discard) }
+        }
     }
 
     suspend fun setLimits(limits: Limits, now: Long = System.currentTimeMillis()) {
@@ -146,6 +181,7 @@ class RecentDownloads(
         private const val DAY_MS = 24 * 3_600_000L
         private val DAYS = intPreferencesKey("days")
         private val MEGABYTES = intPreferencesKey("megabytes")
+        private val GROUPED = booleanPreferencesKey("grouped")
         private val JSON = ObjectMapper()
 
         private val Context.store by preferencesDataStore("recent-downloads")
@@ -154,13 +190,14 @@ class RecentDownloads(
             return RecentDownloads(app.store, SentFiles.dir(app), { MediaLibrary.exists(app, Uri.parse(it)) }, { Notifications.cancelResult(app, it) })
         }
 
-        private fun key(d: Download) = stringPreferencesKey("${d.action} ${d.choice.encode()} ${d.item}")
+        private fun key(d: Download) = stringPreferencesKey(d.key)
 
         private fun MutablePreferences.put(d: Download) {
             this[key(d)] = JSON.writeValueAsString(mapOf(
                 "item" to d.item, "title" to d.title, "site" to d.site, "thumbnail" to d.thumbnail,
                 "choice" to d.choice.encode(), "action" to d.action.name, "used" to d.used,
                 "location" to d.location, "mimeType" to d.mimeType, "job" to d.job,
+                "post" to d.post, "place" to d.place,
             ))
         }
 
@@ -176,6 +213,7 @@ class RecentDownloads(
                     choice = Choice.decode(json["choice"].asText())!!, action = ShareAction.valueOf(json["action"].asText()),
                     used = json["used"].asLong(), location = json["location"].asText(),
                     mimeType = json["mimeType"].asText(), job = json["job"].asInt(),
+                    post = json["post"]?.takeUnless { it.isNull }?.asText(), place = json["place"]?.asInt() ?: 0,
                 )
             }.getOrNull()
         }.sortedByDescending { it.used }

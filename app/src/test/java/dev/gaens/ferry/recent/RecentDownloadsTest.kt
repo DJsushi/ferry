@@ -1,6 +1,8 @@
 package dev.gaens.ferry.recent
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import dev.gaens.ferry.media.Choice
 import dev.gaens.ferry.media.Format
 import dev.gaens.ferry.media.MediaType
@@ -13,8 +15,11 @@ import java.io.RandomAccessFile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -153,7 +158,7 @@ class RecentDownloadsTest {
         val video = download("a")
         val song = download("b", action = SAVE)
         it.add(video, now); it.add(song, now)
-        it.remove(video); it.remove(song)
+        it.remove(listOf(video, song))
         assertEquals(emptyList<String>(), it.items())
         assertEquals(emptySet<String>(), files())
         assertEquals(setOf("content://media/b"), saved)
@@ -175,5 +180,85 @@ class RecentDownloadsTest {
         assertEquals(listOf("a", "b", "c"), it.items())
         assertEquals(setOf("a", "b", "c"), files())
         assertEquals(batch, it.handedOver(7))
+    }
+
+    @Test fun `files of one share form a group in the post's order, whatever was sent again since`() = reopened {
+        val post = listOf("a", "b", "c").mapIndexed { i, name -> download(name, daysAgo = 2).copy(job = 7, used = now - 2 * day - i, post = "Post by natgeo", place = i) }
+        it.add(post, now)
+        it.add(download("single", daysAgo = 1), now)
+        suspend fun groups() = it.all.first().groups().map { group -> group.map { file -> file.item } }
+        assertEquals(listOf(listOf("single"), listOf("a", "b", "c")), groups())
+        it.reuse("c", p720, SEND, null, now) // from the list
+        assertEquals(listOf(listOf("a", "b", "c"), listOf("single")), groups())
+        assertEquals("Post by natgeo", it.all.first().first().post)
+    }
+
+    @Test fun `a file handed over by a later share leaves its earlier group`() = reopened {
+        it.add(listOf("a", "b").map { name -> download(name).copy(job = 7) }, now)
+        it.add(listOf("c", "d").map { name -> download(name, action = SAVE).copy(job = 8) }, now)
+        it.reuse("a", p720, SEND, 9, now)
+        it.reuse("c", p720, SAVE, 10, now)
+        assertEquals(mapOf(7 to listOf("b"), 8 to listOf("d"), 9 to listOf("a"), 10 to listOf("c")),
+            it.all.first().groups().associate { group -> group[0].job to group.map { file -> file.item } })
+    }
+
+    @Test fun `a save that copies a sent file leaves that file's notification alone`() = reopened {
+        it.add(download("a").copy(job = 7), now)
+        assertEquals(7, it.reuse("a", p720, SAVE, 8, now)?.job)
+    }
+
+    @Test fun `a record from before groups had titles is still read`() = runBlocking {
+        val job = Job()
+        val store = PreferenceDataStoreFactory.create(scope = CoroutineScope(Dispatchers.IO + job)) { File(folder.root, "r.preferences_pb") }
+        store.edit {
+            it[stringPreferencesKey("SEND VIDEO 720 MP4 a")] = """{"item":"a","title":"A","site":"x.com","thumbnail":null,"choice":"VIDEO 720 MP4","action":"SEND","used":5,"location":"a.mp4","mimeType":"video/mp4","job":3}"""
+        }
+        job.cancelAndJoin()
+        assertEquals(Download("a", "A", "x.com", null, p720, SEND, 5, "a.mp4", "video/mp4", 3), reopened { it.all.first().single() })
+    }
+
+    @Test fun `the list starts grouped and keeps the last mode`() {
+        reopened { assertEquals(true, it.grouped.first()); it.setGrouped(false) }
+        assertEquals(false, reopened { it.grouped.first() })
+    }
+
+    @Test fun `a removal can be undone until its time is over`() = reopened {
+        val both = listOf(download("a"), download("b"))
+        it.add(both, now)
+        it.remove(both) {
+            assertEquals(emptyList<String>(), it.items())
+            assertEquals(setOf("a", "b"), files())
+            true
+        }
+        assertEquals(both, it.all.first())
+        assertEquals(setOf("a", "b"), files())
+        it.remove(both) { false }
+        assertEquals(emptyList<String>(), it.items())
+        assertEquals(emptySet<String>(), files())
+    }
+
+    @Test fun `leaving Ferry before the time is over removes for good`() = reopened {
+        val video = download("a")
+        it.add(video, now)
+        coroutineScope {
+            val removing = launch { it.remove(listOf(video)) { awaitCancellation() } }
+            it.all.first { list -> list.isEmpty() }
+            removing.cancelAndJoin()
+        }
+        assertEquals(emptyList<String>(), it.items())
+        assertEquals(emptySet<String>(), files())
+    }
+
+    @Test fun `undo does not replace a file downloaded meanwhile`() = reopened {
+        val old = download("a")
+        val new = old.copy(location = "a again.mp4", job = 5)
+        it.add(old, now)
+        it.remove(listOf(old)) {
+            File(sent, new.location).writeText("x")
+            it.add(new, now)
+            true
+        }
+        assertEquals(listOf(new), it.all.first())
+        assertEquals(listOf("a again.mp4"), sent.list()!!.toList())
     }
 }

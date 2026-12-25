@@ -2,8 +2,8 @@
 
 ## 1. Stored record
 
-- [ ] 1.1 Store the post's title, the place in the post and the list's mode, and group records by job; verify unit tests for groups, order, old records and a store reload
-- [ ] 1.2 Remove records at once and files later, with undo; verify unit tests for undo, for the file after the time is over, and for a file shared again meanwhile
+- [x] 1.1 Store the post's title, the place in the post and the list's mode, and group records by job; verify unit tests for groups, order, old records and a store reload
+- [x] 1.2 Remove records at once and files later, with undo; verify unit tests for undo, for the file after the time is over, and for a file shared again meanwhile
 
 ## 2. List
 
