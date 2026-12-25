@@ -4,6 +4,7 @@ import android.content.Context
 import com.yausername.youtubedl_android.YoutubeDLRequest
 import dev.gaens.ferry.R
 import dev.gaens.ferry.engine.Engine
+import dev.gaens.ferry.engine.fastYouTube
 import dev.gaens.ferry.media.MediaInfo
 import dev.gaens.ferry.resolve.reddit.Reddit
 import dev.gaens.ferry.resolve.reddit.RedditWebView
@@ -84,7 +85,9 @@ object Resolver {
     private fun embed(post: Reddit.Link.Post): Reddit.Video? = runCatching { Reddit.fetchEmbed(post) }.getOrNull()
 
     private suspend fun item(context: Context, url: String, site: String): MediaItem {
-        val info = Engine.run(context) { it.getInfo(YoutubeDLRequest(url).addOption("--no-playlist")) }
+        val info = fastYouTube(url) { options ->
+            Engine.run(context) { it.getInfo(YoutubeDLRequest(url).addOption("--no-playlist").addCommands(options)) }
+        }
         return MediaItem(url, MediaInfo.from(info, site))
     }
 }

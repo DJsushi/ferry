@@ -14,6 +14,7 @@ import dev.gaens.ferry.delivery.MediaLibrary
 import dev.gaens.ferry.delivery.SentFiles
 import dev.gaens.ferry.delivery.mimeType
 import dev.gaens.ferry.engine.Engine
+import dev.gaens.ferry.engine.fastYouTube
 import dev.gaens.ferry.media.Choice
 import dev.gaens.ferry.media.MediaType
 import dev.gaens.ferry.media.Options
@@ -46,7 +47,7 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
                 FetchTarget.of(item)
             }
             title = target.title
-            deliver(request.action, target, choice, fetch(target, choice))
+            deliver(request.action, target, choice, fastYouTube(target.url) { fetch(target, choice, it) })
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -70,8 +71,8 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         }
     }
 
-    private suspend fun fetch(target: FetchTarget, choice: Choice): File = coroutineScope {
-        dir.deleteRecursively() // left over when the process died and WorkManager runs the job again
+    private suspend fun fetch(target: FetchTarget, choice: Choice, youTubeOptions: List<String>): File = coroutineScope {
+        dir.deleteRecursively() // left over from a failed run, or when the process died and WorkManager runs the job again
         dir.mkdirs()
         val info = File(dir, "info.json").apply { writeText(target.infoJson()) }
         val progress = MutableStateFlow<Int?>(null)
@@ -85,7 +86,7 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         val reader = ProgressReader()
         val args = listOf("--load-info-json", info.path, "--no-playlist", "--playlist-items", "1", "-o", "$dir/media.%(ext)s",
             "--print-to-file", "%(artist|)s", "$dir/artist") +
-            EngineArgs.of(choice)
+            youTubeOptions + EngineArgs.of(choice)
         Engine.run(applicationContext) {
             it.execute(YoutubeDLRequest(emptyList<String>()).addCommands(args)) { _, _, line -> progress.value = reader.percent(line) }
         }

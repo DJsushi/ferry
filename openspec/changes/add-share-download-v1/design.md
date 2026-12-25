@@ -214,6 +214,15 @@ edits the same store.
 - Notifications: `POST_NOTIFICATIONS` is requested on API 33+ the first time Save or Send is used;
   if denied, both still work and only the notices are missing.
 
+### YouTube through a client without the script puzzle
+YouTube's usual clients need a JavaScript puzzle solved, which took a Pixel 8 Pro about 33 s in the
+engine's small JavaScript runtime, once to read the link and once to fetch. Ferry asks yt-dlp for
+its `visionos` client, which needs none and offered the same picture qualities in every video tried
+on 2026-12-25; surround sound comes as stereo. When a YouTube run fails that way, Ferry runs it
+once more with yt-dlp's own choice of clients, which is slow but follows the engine's updates.
+*Alternatives:* `android_vr` (offered only 360p); caching the solved puzzle (yt-dlp has that
+switched off); yt-dlp's defaults (the wait).
+
 ### Engine updates
 yt-dlp's stable channel, checked at most once a day by a periodic WorkManager job, and from an
 "Update now" button in settings. The library keeps the bundled version if an update fails.
@@ -248,8 +257,8 @@ ones.
 
 ## Open Questions
 
-- Which MIME types Instagram, Spotify, YouTube and Reddit actually use when sharing a link
-  (check with Intent Intercept); v1 assumes `text/plain`.
+- Which MIME type the YouTube app uses when sharing a link; v1 assumes `text/plain`, which
+  Instagram, Reddit and Spotify do use (seen on a Pixel 8 Pro, 2026-12-25).
 - Whether Instagram cookies or a login are needed for public posts, and how to offer them.
 - Whether song.link is worth adding as a fast path.
 - Whether real Reddit `/s/` share links redirect without a challenge (an invalid code returns a
