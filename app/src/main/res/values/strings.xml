@@ -55,6 +55,18 @@
     <string name="no_downloads">Nothing downloaded lately. What you save or send with Ferry shows up here, ready to send again.</string>
     <string name="recent_saved">%s · Saved</string>
     <string name="recent_sent">%s · Sent</string>
+    <string name="show_files">Show single files</string>
+    <string name="show_groups">Group by share</string>
+    <string name="back">Back</string>
+    <string name="select">Select</string>
+    <string name="stop_selecting">Stop selecting</string>
+    <string name="selected_count">%d selected</string>
+    <string name="removed_count">%d removed</string>
+    <string name="undo">Undo</string>
+    <plurals name="files_gone">
+        <item quantity="one">%d file no longer exists</item>
+        <item quantity="other">%d files no longer exist</item>
+    </plurals>
     <string name="no_app_opens">No app can open this file</string>
     <string name="already_downloaded">Already downloaded</string>
     <string name="keep_for">Keep unused downloads for</string>

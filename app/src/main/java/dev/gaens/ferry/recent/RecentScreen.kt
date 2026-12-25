@@ -1,30 +1,54 @@
 package dev.gaens.ferry.recent
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -32,18 +56,93 @@ import dev.gaens.ferry.R
 import dev.gaens.ferry.media.Choice
 import dev.gaens.ferry.media.Format
 import dev.gaens.ferry.media.MediaType
+import dev.gaens.ferry.media.Options
 import dev.gaens.ferry.media.Quality
 import dev.gaens.ferry.share.ShareAction
 import dev.gaens.ferry.share.choiceSummary
 import dev.gaens.ferry.share.rememberThumbnail
 import dev.gaens.ferry.ui.theme.FerryTheme
 
-/** What Ferry downloaded lately. A null [downloads] means it is still being read. */
+/**
+ * What Ferry downloaded lately, one row per share or per file. A null [downloads] means it is still
+ * being read. [onRemove] gets a function that waits until the user took the removal back or let it stand.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RecentScreen(downloads: List<Download>?, onOpen: (Download) -> Unit, onSend: (Download) -> Unit, onRemove: (Download) -> Unit) {
-    Scaffold(topBar = { CenterAlignedTopAppBar(title = { Text(stringResource(R.string.recent_title)) }) }) { padding ->
-        LazyColumn(contentPadding = padding) {
+fun RecentScreen(
+    downloads: List<Download>?,
+    grouped: Boolean,
+    onGrouped: (Boolean) -> Unit,
+    onOpen: (Download) -> Unit,
+    onSend: (List<Download>) -> Unit,
+    onRemove: (List<Download>, undone: suspend () -> Boolean) -> Unit,
+) {
+    val groups = remember(downloads) { downloads.orEmpty().groups() }
+    /** The job of the group whose page is open. */
+    var openJob by rememberSaveable { mutableStateOf<Int?>(null) }
+    val open = groups.find { it[0].job == openJob }
+    /** Null where the rows are groups, which cannot be selected. */
+    val files = open ?: downloads.orEmpty().takeIf { !grouped }
+    var selected by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    val picked = files.orEmpty().filter { it.key in selected }
+    val selecting = picked.isNotEmpty()
+    val back = { if (selecting) selected = emptyList() else openJob = null }
+    BackHandler(selecting || open != null, back)
+
+    val snackbar = remember { SnackbarHostState() }
+    // Without this screen nobody can undo any more.
+    DisposableEffect(Unit) { onDispose { snackbar.currentSnackbarData?.dismiss() } }
+    val resources = LocalResources.current
+    fun remove() {
+        val count = picked.size
+        onRemove(picked) {
+            snackbar.currentSnackbarData?.dismiss()
+            snackbar.showSnackbar(resources.getString(R.string.removed_count, count), resources.getString(R.string.undo), duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed
+        }
+        selected = emptyList()
+    }
+
+    Scaffold(
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = {
+                    Text(
+                        if (selecting) stringResource(R.string.selected_count, picked.size) else open?.let { groupTitle(it) } ?: stringResource(R.string.recent_title),
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                navigationIcon = {
+                    if (selecting) IconButton(back) { Icon(painterResource(R.drawable.ic_remove), stringResource(R.string.stop_selecting)) }
+                    else if (open != null) IconButton(back) { Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back)) }
+                },
+                actions = {
+                    if (!selecting && open == null) IconButton({ openJob = null; onGrouped(!grouped) }) {
+                        if (grouped) Icon(painterResource(R.drawable.ic_files), stringResource(R.string.show_files))
+                        else Icon(painterResource(R.drawable.ic_groups), stringResource(R.string.show_groups))
+                    }
+                },
+            )
+        },
+        floatingActionButton = {
+            if (selecting) Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                val colors = MaterialTheme.colorScheme
+                SmallFloatingActionButton(::remove, containerColor = colors.surfaceContainerHigh, contentColor = colors.onSurfaceVariant) {
+                    Icon(painterResource(R.drawable.ic_delete), stringResource(R.string.remove))
+                }
+                val send = stringResource(R.string.action_count, stringResource(R.string.action_send), picked.size)
+                ExtendedFloatingActionButton(
+                    text = { Text(send) },
+                    icon = { Icon(painterResource(R.drawable.ic_send), send) }, // the button hides its text from screen readers
+                    onClick = { onSend(picked); selected = emptyList() },
+                )
+            }
+        },
+        snackbarHost = { SnackbarHost(snackbar) },
+    ) { padding ->
+        // Kept while a group's page is open, so that going back leads to the same place.
+        val listState = key(grouped) { rememberLazyListState() }
+        val pageState = key(openJob) { rememberLazyListState() }
+        LazyColumn(state = if (open == null) listState else pageState, contentPadding = padding) {
             if (downloads?.isEmpty() == true) item {
                 Text(
                     stringResource(R.string.no_downloads),
@@ -52,41 +151,81 @@ fun RecentScreen(downloads: List<Download>?, onOpen: (Download) -> Unit, onSend:
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            items(downloads.orEmpty(), key = { "${it.action} ${it.choice.encode()} ${it.item}" }) { download ->
-                ListItem(
-                    leadingContent = { Thumbnail(download.thumbnail) },
-                    headlineContent = { Text(download.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-                    supportingContent = {
-                        Column {
-                            Text(stringResource(if (download.action == ShareAction.SAVE) R.string.recent_saved else R.string.recent_sent, download.site))
-                            Text(choiceSummary(download.choice))
-                        }
-                    },
-                    trailingContent = {
-                        Row {
-                            IconButton(onClick = { onSend(download) }) { Icon(painterResource(R.drawable.ic_send), stringResource(R.string.action_send)) }
-                            IconButton(onClick = { onRemove(download) }) { Icon(painterResource(R.drawable.ic_remove), stringResource(R.string.remove)) }
-                        }
-                    },
-                    modifier = Modifier.clickable { onOpen(download) },
+            if (files == null) items(groups, key = { it[0].job }) { group ->
+                val single = group.singleOrNull()
+                if (single != null) FileRow(single, onClick = { onOpen(single) }, onSend = { onSend(group) })
+                else Entry(group[0].thumbnail, groupTitle(group), groupDetails(group), onClick = { openJob = group[0].job }, onSend = { onSend(group) })
+            } else items(files, key = { it.key }) { file ->
+                val toggle = { selected = if (file.key in selected) selected - file.key else selected + file.key }
+                FileRow(
+                    file, if (selecting) file in picked else null,
+                    onClick = { if (selecting) toggle() else onOpen(file) }, onLongClick = toggle, onSend = { onSend(listOf(file)) },
                 )
             }
+            if (selecting) item { Spacer(Modifier.height(88.dp)) } // the buttons must not cover the last row
         }
     }
 }
 
 @Composable
-private fun Thumbnail(url: String?) = Box(Modifier.size(56.dp).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceVariant)) {
+private fun groupTitle(group: List<Download>) = group[0].post ?: stringResource(R.string.items, group.size)
+
+@Composable
+private fun groupDetails(group: List<Download>): String {
+    val site = group[0].site
+    // A send may include files that were saved before.
+    val source = if (group.all { it.action == group[0].action }) source(group[0]) else site
+    // Without a title the count stands in its place.
+    return if (group[0].post == null) source else "$source · ${stringResource(R.string.items, group.size)}"
+}
+
+/** "reddit.com · Sent" */
+@Composable
+private fun source(file: Download) = stringResource(if (file.action == ShareAction.SAVE) R.string.recent_saved else R.string.recent_sent, file.site)
+
+@Composable
+private fun FileRow(file: Download, checked: Boolean? = null, onClick: () -> Unit, onLongClick: (() -> Unit)? = null, onSend: () -> Unit) =
+    Entry(file.thumbnail, file.title, "${source(file)} · ${choiceSummary(file.choice)}", checked, onClick, onLongClick, onSend)
+
+/** [checked] is null unless the user is selecting. */
+@Composable
+private fun Entry(
+    thumbnail: String?, title: String, details: String, checked: Boolean? = null,
+    onClick: () -> Unit, onLongClick: (() -> Unit)? = null, onSend: () -> Unit,
+) = Row(
+    Modifier.fillMaxWidth().heightIn(min = 56.dp)
+        .then(
+            if (checked != null) Modifier.toggleable(checked, role = Role.Checkbox, onValueChange = { onClick() })
+            else Modifier.combinedClickable(onLongClickLabel = stringResource(R.string.select), onLongClick = onLongClick, onClick = onClick),
+        )
+        .padding(start = 16.dp, end = 4.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    if (checked != null) Checkbox(checked, onCheckedChange = null, Modifier.padding(end = 16.dp))
+    Thumbnail(thumbnail)
+    Column(Modifier.weight(1f).padding(start = 12.dp)) {
+        Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(details, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+    if (checked == null) IconButton(onSend) { Icon(painterResource(R.drawable.ic_send), stringResource(R.string.action_send)) }
+}
+
+@Composable
+private fun Thumbnail(url: String?) = Box(Modifier.size(40.dp).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceVariant)) {
     url?.let { rememberThumbnail(it) }?.let {
         Image(it.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
     }
 }
 
 private val previewDownloads = listOf(
-    Download("a", "The insurance claim will be interesting", "reddit.com", null, Choice(MediaType.VIDEO, Quality.Height(720), Format.MP4), ShareAction.SEND, 0, "a.mp4", "video/mp4", 0),
-    Download("b", "Never Gonna Give You Up", "open.spotify.com", null, Choice(MediaType.AUDIO, Quality.Bitrate(320), Format.MP3), ShareAction.SAVE, 0, "content://b", "audio/mpeg", 0),
+    Download("a", "The insurance claim will be interesting", "reddit.com", null, Choice(MediaType.VIDEO, Quality.Height(720), Format.MP4), ShareAction.SEND, 0, "a.mp4", "video/mp4", 1),
+    Download("b", "Video by natgeo", "instagram.com", null, Choice(MediaType.VIDEO, Quality.Best, Format.MP4), ShareAction.SEND, 0, "b.mp4", "video/mp4", 2, "Post by natgeo", 0),
+    Download("c", "Photo by natgeo", "instagram.com", null, Options.PHOTO, ShareAction.SEND, 0, "c.jpg", "image/jpeg", 2, "Post by natgeo", 1),
+    Download("d", "Never Gonna Give You Up", "open.spotify.com", null, Choice(MediaType.AUDIO, Quality.Bitrate(320), Format.MP3), ShareAction.SAVE, 0, "content://d", "audio/mpeg", 3),
 )
 
-@Preview(widthDp = 360, heightDp = 400) @Composable private fun ListPreview() = FerryTheme { RecentScreen(previewDownloads, {}, {}, {}) }
+@Preview(widthDp = 360, heightDp = 400) @Composable private fun GroupedPreview() = FerryTheme { RecentScreen(previewDownloads, true, {}, {}, {}, { _, _ -> }) }
 
-@Preview(widthDp = 360, heightDp = 400) @Composable private fun EmptyPreview() = FerryTheme { RecentScreen(emptyList(), {}, {}, {}) }
+@Preview(widthDp = 360, heightDp = 400) @Composable private fun FilesPreview() = FerryTheme { RecentScreen(previewDownloads, false, {}, {}, {}, { _, _ -> }) }
+
+@Preview(widthDp = 360, heightDp = 400) @Composable private fun EmptyPreview() = FerryTheme { RecentScreen(emptyList(), true, {}, {}, {}, { _, _ -> }) }

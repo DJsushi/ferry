@@ -27,6 +27,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.lifecycleScope
 import dev.gaens.ferry.delivery.SentFiles
+import dev.gaens.ferry.delivery.commonMimeType
 import dev.gaens.ferry.delivery.viewFile
 import dev.gaens.ferry.recent.Download
 import dev.gaens.ferry.recent.Limits
@@ -47,12 +48,21 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val downloads by recent.all.collectAsState(null)
+            val grouped by recent.grouped.collectAsState(null)
             val limits by recent.limits.collectAsState(Limits())
             val defaults by model.defaults.collectAsState(null)
             val engine by model.engine.collectAsState()
             FerryTheme {
                 Tabs(
-                    recent = { RecentScreen(downloads, ::open, ::send) { lifecycleScope.launch { recent.remove(listOf(it)) } } },
+                    recent = {
+                        RecentScreen(
+                            downloads.takeIf { grouped != null }, grouped ?: true,
+                            onGrouped = { lifecycleScope.launch { recent.setGrouped(it) } },
+                            onOpen = ::open,
+                            onSend = ::send,
+                            onRemove = { files, undone -> lifecycleScope.launch { recent.remove(files, undone) } },
+                        )
+                    },
                     settings = {
                         SettingsScreen(
                             defaults, engine, limits, model::change, model::remove, model::updateEngine,
@@ -75,11 +85,19 @@ class MainActivity : ComponentActivity() {
         Toast.makeText(this, R.string.no_app_opens, Toast.LENGTH_SHORT).show()
     }
 
-    private fun send(download: Download) {
+    private fun send(downloads: List<Download>) {
         lifecycleScope.launch {
-            val current = recent.reuse(download.item, download.choice, download.action, null)
-            if (current == null) recent.clean() // gone since the list was read
-            else startActivity(SentFiles.shareMenu(this@MainActivity, listOf(current.uri(this@MainActivity)), current.mimeType))
+            val now = System.currentTimeMillis()
+            // The first counts as used last, so that the list keeps their order.
+            val files = downloads.mapIndexedNotNull { i, it -> recent.reuse(it.item, it.choice, it.action, null, now - i) }.distinct()
+            val gone = downloads.size - files.size
+            if (gone > 0) { // since the list was read
+                recent.clean()
+                Toast.makeText(this@MainActivity, resources.getQuantityString(R.plurals.files_gone, gone, gone), Toast.LENGTH_LONG).show()
+            }
+            if (files.isNotEmpty()) {
+                startActivity(SentFiles.shareMenu(this@MainActivity, files.map { it.uri(this@MainActivity) }, commonMimeType(files.map { it.mimeType })))
+            }
         }
     }
 }

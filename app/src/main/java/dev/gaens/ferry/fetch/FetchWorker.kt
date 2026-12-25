@@ -44,7 +44,7 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
     private val recent = RecentDownloads.of(context)
     private val dir = File(context.cacheDir, "fetch/$id")
 
-    private class Pick(val target: FetchTarget, val choice: Choice, val listed: Boolean = false)
+    private class Pick(val target: FetchTarget, val choice: Choice, val listed: Boolean = false, val post: String? = null)
     /** Not handed over yet: a file from an earlier download, or one just fetched. */
     private class Fetched(val target: FetchTarget, val choice: Choice, val known: Download?, val file: File, val artist: String? = null)
     /** [download] is null when Ferry could not find the saved file again. */
@@ -58,12 +58,12 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
             foreground(title)
             dir.deleteRecursively() // left over when the process died and WorkManager runs the job again
             val picks = picks(request, link)
-            title = if (picks.size == 1) picks[0].target.title else applicationContext.getString(R.string.items, picks.size)
+            title = if (picks.size == 1) picks[0].target.title else picks[0].post ?: applicationContext.getString(R.string.items, picks.size)
             val failures = mutableListOf<Exception>()
             val fetched = reporting(title, picks.size) { progress ->
                 picks.mapIndexedNotNull { i, pick -> attempt(failures) { fetch(pick, i, request.action, link) { progress(i, it) } } }
             }
-            val delivered = deliver(fetched, request.action, link.site, failures)
+            val delivered = deliver(fetched, request.action, link.site, picks[0].post, failures)
             if (delivered.isEmpty()) throw failures.first()
             done(request.action, title, delivered, failures.size)
         } catch (e: CancellationException) {
@@ -85,7 +85,7 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         val address = Resolver.canonical(link)
         val known = links.get(address.url)
         suspend fun read() = Resolver.resolve(applicationContext, address).also { links.put(address.url, it) }
-        fun List<MediaItem>.picked() = filter { it.id.hashCode() in request.picks }.map { Pick(FetchTarget.of(it), Options.fit(request.choice, it.info), it.listed) }
+        fun List<MediaItem>.picked() = filter { it.id.hashCode() in request.picks }.map { Pick(FetchTarget.of(it), Options.fit(request.choice, it.info), it.listed, it.post) }
 
         if (request.picks.isNotEmpty()) {
             return known?.picked()?.ifEmpty { null } ?: read().picked().ifEmpty { throw ShareFailure(R.string.content_unavailable) }
@@ -170,7 +170,7 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
     }
 
     /** Puts all files where they belong; a cancel takes back those already there. */
-    private suspend fun deliver(fetched: List<Fetched>, action: ShareAction, site: String, failures: MutableList<Exception>): List<Delivered> {
+    private suspend fun deliver(fetched: List<Fetched>, action: ShareAction, site: String, post: String?, failures: MutableList<Exception>): List<Delivered> {
         val delivered = mutableListOf<Delivered>()
         try {
             fetched.forEach { item -> attempt(failures) { deliver(item, action, site) }?.let { delivered += it } }
@@ -180,7 +180,7 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         }
         val now = System.currentTimeMillis()
         // The first pick counts as used last, so the list and the share menu keep the post's order.
-        recent.add(delivered.mapNotNull { it.download }.mapIndexed { i, it -> it.copy(used = now - i) }, now)
+        recent.add(delivered.mapNotNull { it.download }.mapIndexed { i, it -> it.copy(used = now - i, post = post, place = i) }, now)
         return delivered
     }
 
