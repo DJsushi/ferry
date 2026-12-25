@@ -7,4 +7,20 @@
     <string name="collections_not_supported">Albums and playlists aren\'t supported yet</string>
     <string name="spotify_unreadable">Couldn\'t read the Spotify track</string>
     <string name="no_matching_song">No matching song found on YouTube Music</string>
+    <string name="reading_link">Reading the link…</string>
+    <string name="choice_type">Type</string>
+    <string name="choice_quality">Quality</string>
+    <string name="choice_format">Format</string>
+    <string name="type_audio">Audio</string>
+    <string name="type_video">Video</string>
+    <string name="quality_best">Best</string>
+    <string name="quality_height">%dp</string>
+    <string name="quality_bitrate">%dk</string>
+    <string name="quality_bitrate_spoken">%d kbps</string>
+    <string name="format_original">Original</string>
+    <string name="quality_loss_mp3">Converting to MP3 loses some quality. “Original” keeps it.</string>
+    <string name="remember_for_site">Remember for this site</string>
+    <string name="action_download">Download</string>
+    <string name="action_send">Send</string>
+    <string name="link_unreadable">Couldn\'t read the link</string>
 </resources>

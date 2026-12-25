@@ -1,0 +1,249 @@
+package dev.gaens.ferry
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import androidx.annotation.StringRes
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import java.net.HttpURLConnection
+import java.net.URL
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/** What the sheet shows: still reading the link, or the item with its offer. */
+sealed interface SheetState {
+    data object Loading : SheetState
+    data class Ready(val item: MediaItem, val offer: Offer) : SheetState
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ShareSheet(
+    action: ShareAction,
+    state: SheetState,
+    onConfirm: (Choice, remember: Boolean) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    // Fully open: the one action sits at the bottom, and a half-open sheet would hide it on small phones.
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        SheetContent(action, state, onConfirm)
+    }
+}
+
+/** The sheet's body, apart from the sheet itself so that previews and tests can show it. */
+@Composable
+fun SheetContent(
+    action: ShareAction,
+    state: SheetState,
+    onConfirm: (Choice, remember: Boolean) -> Unit,
+    thumbnail: Bitmap? = (state as? SheetState.Ready)?.item?.info?.thumbnail?.let { rememberThumbnail(it) },
+) {
+    val ready = state as? SheetState.Ready
+    // Keyed on the item, so a rotation keeps the choice but a new item starts from its offer.
+    var choice by rememberSaveable(ready?.item?.url, saver = ChoiceSaver) { mutableStateOf(ready?.offer?.initial) }
+    var remember by rememberSaveable { mutableStateOf(false) }
+
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp).animateContentSize(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Preview(ready?.item?.info, thumbnail)
+        if (ready == null) {
+            LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 8.dp))
+        } else {
+            val current = choice ?: ready.offer.initial
+            Spacer(Modifier.height(8.dp))
+            if (ready.offer.types.size > 1) {
+                Choices(R.string.choice_type, ready.offer.types, current.type, ::typeLabel) {
+                    choice = Options.defaultFor(it)
+                }
+            }
+            Choices(R.string.choice_quality, ready.offer.qualities(current.type), current.quality, { qualityLabel(it) }, { qualityDescription(it) }) {
+                choice = current.copy(quality = it)
+            }
+            Choices(R.string.choice_format, ready.offer.formats(current.type), current.format, ::formatLabel) {
+                choice = current.copy(format = it)
+            }
+            if (Options.losesQuality(ready.item.info, current)) {
+                Text(
+                    stringResource(R.string.quality_loss_mp3),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                    .toggleable(value = remember, role = Role.Checkbox, onValueChange = { remember = it }),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Checkbox(checked = remember, onCheckedChange = null)
+                Text(stringResource(R.string.remember_for_site), Modifier.padding(start = 16.dp), style = MaterialTheme.typography.bodyLarge)
+            }
+        }
+        Button(
+            onClick = { ready?.let { onConfirm(choice ?: it.offer.initial, remember) } },
+            enabled = ready != null,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(stringResource(if (action == ShareAction.SEND) R.string.action_send else R.string.action_download))
+        }
+    }
+}
+
+@Composable
+private fun Preview(info: MediaInfo?, thumbnail: Bitmap?) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        val shape = MaterialTheme.shapes.small
+        val ratio = thumbnail?.let { (it.width.toFloat() / it.height).coerceIn(1f, 16f / 9) } ?: (16f / 9)
+        Box(Modifier.height(56.dp).aspectRatio(ratio).clip(shape).background(MaterialTheme.colorScheme.surfaceVariant)) {
+            if (thumbnail != null) {
+                Image(thumbnail.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
+            }
+        }
+        Column(Modifier.padding(start = 16.dp).weight(1f)) {
+            Text(
+                info?.title ?: stringResource(R.string.reading_link),
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (info != null) {
+                Text(info.site, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+@Composable
+private fun <T> Choices(
+    @StringRes name: Int,
+    options: List<T>,
+    selected: T,
+    label: @Composable (T) -> String,
+    describe: @Composable (T) -> String = label,
+    onSelect: (T) -> Unit,
+) {
+    val description = stringResource(name)
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().semantics { contentDescription = description }) {
+        options.forEachIndexed { i, option ->
+            SegmentedButton(
+                selected = option == selected,
+                onClick = { onSelect(option) },
+                shape = SegmentedButtonDefaults.itemShape(i, options.size),
+            ) {
+                val spoken = describe(option)
+                Text(label(option), Modifier.semantics { contentDescription = spoken }, maxLines = 1)
+            }
+        }
+    }
+}
+
+@Composable
+private fun typeLabel(type: MediaType) = stringResource(if (type == MediaType.AUDIO) R.string.type_audio else R.string.type_video)
+
+@Composable
+private fun formatLabel(format: Format) = when (format) {
+    Format.MP3 -> "MP3"
+    Format.MP4 -> "MP4"
+    Format.ORIGINAL -> stringResource(R.string.format_original)
+}
+
+@Composable
+private fun qualityLabel(quality: Quality) = when (quality) {
+    Quality.Best -> stringResource(R.string.quality_best)
+    is Quality.Height -> stringResource(R.string.quality_height, quality.px)
+    is Quality.Bitrate -> stringResource(R.string.quality_bitrate, quality.kbps)
+}
+
+@Composable
+private fun qualityDescription(quality: Quality) =
+    if (quality is Quality.Bitrate) stringResource(R.string.quality_bitrate_spoken, quality.kbps) else qualityLabel(quality)
+
+private val ChoiceSaver = androidx.compose.runtime.saveable.Saver<androidx.compose.runtime.MutableState<Choice?>, List<Any>>(
+    save = { s ->
+        val c = s.value ?: return@Saver emptyList()
+        val q = when (val q = c.quality) { Quality.Best -> 0; is Quality.Height -> q.px; is Quality.Bitrate -> -q.kbps }
+        listOf(c.type.name, q, c.format.name)
+    },
+    restore = { l ->
+        if (l.isEmpty()) return@Saver mutableStateOf(null)
+        val q = (l[1] as Int).let { if (it == 0) Quality.Best else if (it > 0) Quality.Height(it) else Quality.Bitrate(-it) }
+        mutableStateOf(Choice(MediaType.valueOf(l[0] as String), q, Format.valueOf(l[2] as String)))
+    },
+)
+
+/** Null until loaded, and on any failure: the preview then keeps its plain placeholder. */
+@Composable
+private fun rememberThumbnail(url: String): Bitmap? = produceState<Bitmap?>(null, url) {
+    value = withContext(Dispatchers.IO) {
+        runCatching {
+            val conn = (URL(url).openConnection() as HttpURLConnection).apply { connectTimeout = 10_000; readTimeout = 10_000 }
+            try { conn.inputStream.use(BitmapFactory::decodeStream) } finally { conn.disconnect() }
+        }.getOrNull()
+    }
+}.value
+
+private fun previewItem(site: String, title: String, hasVideo: Boolean, audioCodec: String?) = MediaInfo(
+    title = title, thumbnail = null, site = site, hasVideo = hasVideo,
+    heights = if (hasVideo) setOf(360, 720, 1080) else emptySet(), audioCodec = audioCodec, videoCodec = null,
+).let { SheetState.Ready(MediaItem("https://example.com", it), Options.offer(it)) }
+
+@Composable
+private fun SheetPreview(action: ShareAction, state: SheetState) = FerryTheme {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) { SheetContent(action, state, { _, _ -> }, thumbnail = null) }
+}
+
+@Preview(widthDp = 360) @Composable private fun LoadingPreview() = SheetPreview(ShareAction.SAVE, SheetState.Loading)
+
+@Preview(widthDp = 360) @Composable private fun VideoPreview() =
+    SheetPreview(ShareAction.SAVE, previewItem("reddit.com", "The insurance claim will be interesting", true, "mp4a.40.2"))
+
+@Preview(widthDp = 360) @Composable private fun AudioPreview() =
+    SheetPreview(ShareAction.SEND, previewItem("music.youtube.com", "Never Gonna Give You Up", true, "opus"))
+
+@Preview(widthDp = 360) @Composable private fun AudioOnlyPreview() =
+    SheetPreview(ShareAction.SAVE, previewItem("soundcloud.com", "A very long track title that goes on and on until it needs two lines or more", false, "mp3"))

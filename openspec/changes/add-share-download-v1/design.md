@@ -59,6 +59,41 @@ not mix with the launcher task (settings). The same activity shows either the ch
 when a default applies to Send, a progress-only sheet. Save with a default finishes the
 activity immediately after starting the work.
 
+### Sheet layout follows Material 3
+Checked 2026-12-25 against the m3.material.io guidelines (bottom sheets, segmented buttons,
+checkbox, compact breakpoint, spacing), developer.android.com (grids and units, accessibility)
+and the sources of Compose Material3 1.4.0, the version the BOM gives.
+
+- Stock components, no size overrides, so their official tokens apply:
+  - `ModalBottomSheet`: 28 dp top corners, 32×4 dp drag handle with 22 dp above and below,
+    `surfaceContainerLow`, elevation level 1, 640 dp maximum width, full width on phones.
+  - `SingleChoiceSegmentedButtonRow` for type, quality and format: 40 dp high, fully rounded,
+    1 dp `outline` border, `labelLarge`, a checkmark on the selected segment.
+  - `Button` (filled) for the one action: 40 dp minimum height, 24 dp side padding, fully
+    rounded. It spans the margins; the guidelines set no rule here, this is Ferry's choice.
+  - `Checkbox`: its 48 dp touch target comes from `minimumInteractiveComponentSize`.
+- Layout: 16 dp side margins (compact breakpoint); spacing on the 8 dp grid, icons and type on
+  4 dp; every touch target at least 48 dp; text contrast at least 4.5:1.
+- Colours: dynamic colour on Android 12+, the app theme below; only `colorScheme` roles.
+- Height: the guidelines open a modal sheet at no more than half the screen, so its top actions
+  stay in reach. Ferry's one action sits at the bottom, and on a 360×800 dp phone the sheet
+  needs about 56 % of the screen (65 % with the quality-loss notice), so a half-open sheet would
+  hide the button. The sheet therefore opens fully (`skipPartiallyExpanded`), a deliberate
+  departure. It stays compact: the preview is one row (thumbnail 56 dp high, title in at most two
+  lines, site below it), and the three segmented rows carry no headings (their labels say what
+  they are; screen readers get a row description). On a 411 dp wide phone it takes under half.
+- Segment labels are short and never wrap, checked on a 360 dp wide screen: bitrates read "320k"
+  (spoken "320 kbps") because "320 kbps" plus the selection checkmark does not fit there.
+- Segmented buttons are "no longer recommended" in M3 Expressive, which uses the connected
+  button group instead. Ferry uses baseline Material 3 (`MaterialTheme`), and Material3 1.4.0 has
+  no stable button group, so segmented buttons stay until Ferry moves to the Expressive theme.
+- "Remember for this site" is a checkbox, not a switch: Material keeps switches for settings that
+  apply at once, and this one applies only when the action button is pressed. The whole row
+  toggles it.
+
+*Alternatives:* chips for the choices (meant for more than five options or filters); a
+full-screen dialog (the share should feel like a quick choice over the other app).
+
 ### Engine: youtubedl-android with ffmpeg, one APK per ABI
 Dependencies `io.github.junkfood02.youtubedl-android:library` and `:ffmpeg` (0.18.1, Maven
 Central; the artifacts Seal publishes). Measured per ABI: library 14.5 MB, yt-dlp 3 MB, ffmpeg
