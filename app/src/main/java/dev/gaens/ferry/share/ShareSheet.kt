@@ -1,6 +1,7 @@
 package dev.gaens.ferry.share
 
 import android.content.res.Configuration.UI_MODE_NIGHT_YES
+import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.text.format.Formatter
@@ -57,6 +58,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -77,8 +79,10 @@ import dev.gaens.ferry.resolve.MediaItem
 import dev.gaens.ferry.ui.theme.FerryTheme
 import java.net.HttpURLConnection
 import java.net.URL
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 
 /** What the sheet shows: still reading the link, the item with its offer, or a send under way. */
 sealed interface SheetState {
@@ -261,7 +265,13 @@ fun ChoiceRows(offer: Offer, choice: Choice, onChange: (Choice) -> Unit) {
 
 /** "Video · 720p · MP4" */
 @Composable
-fun choiceSummary(choice: Choice) = if (choice.type == MediaType.PHOTO) typeLabel(choice.type) else listOf(typeLabel(choice.type), qualityLabel(choice.quality), formatLabel(choice.format)).joinToString(" · ")
+fun choiceSummary(choice: Choice) = choiceSummary(LocalResources.current, choice)
+
+fun choiceSummary(resources: Resources, choice: Choice): String {
+    val type = typeLabel(resources, choice.type)
+    return if (choice.type == MediaType.PHOTO) type
+    else listOf(type, qualityLabel(resources, choice.quality), formatLabel(resources, choice.format)).joinToString(" · ")
+}
 
 @Composable
 private fun <T> Choices(
@@ -287,25 +297,26 @@ private fun <T> Choices(
     }
 }
 
-@Composable
-private fun typeLabel(type: MediaType) = stringResource(when (type) {
+@Composable private fun typeLabel(type: MediaType) = typeLabel(LocalResources.current, type)
+@Composable private fun formatLabel(format: Format) = formatLabel(LocalResources.current, format)
+@Composable private fun qualityLabel(quality: Quality) = qualityLabel(LocalResources.current, quality)
+
+private fun typeLabel(resources: Resources, type: MediaType) = resources.getString(when (type) {
     MediaType.AUDIO -> R.string.type_audio
     MediaType.VIDEO -> R.string.type_video
     MediaType.PHOTO -> R.string.type_photo
 })
 
-@Composable
-private fun formatLabel(format: Format) = when (format) {
+private fun formatLabel(resources: Resources, format: Format) = when (format) {
     Format.MP3 -> "MP3"
     Format.MP4 -> "MP4"
-    Format.ORIGINAL -> stringResource(R.string.format_original)
+    Format.ORIGINAL -> resources.getString(R.string.format_original)
 }
 
-@Composable
-private fun qualityLabel(quality: Quality) = when (quality) {
-    Quality.Best -> stringResource(R.string.quality_best)
-    is Quality.Height -> stringResource(R.string.quality_height, quality.px)
-    is Quality.Bitrate -> stringResource(R.string.quality_bitrate, quality.kbps)
+private fun qualityLabel(resources: Resources, quality: Quality) = when (quality) {
+    Quality.Best -> resources.getString(R.string.quality_best)
+    is Quality.Height -> resources.getString(R.string.quality_height, quality.px)
+    is Quality.Bitrate -> resources.getString(R.string.quality_bitrate, quality.kbps)
 }
 
 @Composable
@@ -320,8 +331,14 @@ val ChoiceSaver = androidx.compose.runtime.saveable.Saver<androidx.compose.runti
 /** Null until loaded, and on any failure: the preview then keeps its plain placeholder. */
 @Composable
 fun rememberThumbnail(url: String): Bitmap? = produceState(thumbnails[url], url) {
-    if (value == null) value = withContext(Dispatchers.IO) { runCatching { loadThumbnail(url) }.getOrNull() }?.also { thumbnails.put(url, it) }
+    if (value == null) value = loadThumbnail(url)
 }.value
+
+/** Null on any failure. A caller that stops waiting leaves the load running, for whoever asks next. */
+suspend fun loadThumbnail(url: String): Bitmap? =
+    thumbnails[url] ?: loading.async { runCatching { fetchThumbnail(url) }.getOrNull()?.also { thumbnails.put(url, it) } }.await()
+
+private val loading = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
 /** So that scrolling back in a list does not load them again. */
 private val thumbnails = object : LruCache<String, Bitmap>(16_000_000) {
@@ -329,7 +346,7 @@ private val thumbnails = object : LruCache<String, Bitmap>(16_000_000) {
 }
 
 /** Scaled down while decoding: a full-size photo takes 12 MB of memory, and a list shows many. */
-private fun loadThumbnail(url: String): Bitmap? {
+private fun fetchThumbnail(url: String): Bitmap? {
     val conn = (URL(url).openConnection() as HttpURLConnection).apply { connectTimeout = 10_000; readTimeout = 10_000 }
     val bytes = try { conn.inputStream.use { it.readBytes() } } finally { conn.disconnect() }
     val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }

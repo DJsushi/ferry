@@ -6,8 +6,10 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
+import android.text.format.Formatter
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -15,9 +17,15 @@ import androidx.core.content.ContextCompat
 import androidx.work.WorkManager
 import dev.gaens.ferry.MainActivity
 import dev.gaens.ferry.R
+import dev.gaens.ferry.delivery.MediaLibrary
 import dev.gaens.ferry.delivery.SentFiles
+import dev.gaens.ferry.delivery.fileSize
 import dev.gaens.ferry.delivery.viewFile
+import dev.gaens.ferry.media.Choice
+import dev.gaens.ferry.share.choiceSummary
+import dev.gaens.ferry.share.loadThumbnail
 import java.util.UUID
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** The notifications of one fetch job, all under the job's own id. */
 class Notifications(private val context: Context, private val job: UUID) {
@@ -33,10 +41,21 @@ class Notifications(private val context: Context, private val job: UUID) {
         ))
     }
 
+    /** The picture for a notification; null when it does not come soon, because no notification should wait long for it. */
+    suspend fun picture(url: String?): Bitmap? = url?.let { withTimeoutOrNull(3_000) { loadThumbnail(it) } }
+
+    /** What does not change while item [number] of [count] is fetched, of [size] bytes in all: text that changes with the bar cannot be read. */
+    fun progressText(number: Int, count: Int, size: Long?): String? = listOfNotNull(
+        if (count > 1) context.getString(R.string.item_number, number, count) else null,
+        size?.let { context.getString(R.string.about_size, Formatter.formatShortFileSize(context, it)) },
+    ).joinToString(" · ").ifEmpty { null }
+
     /** A null [percent] shows a bar without a known end. */
-    fun progress(title: String, percent: Int?): Notification = NotificationCompat.Builder(context, PROGRESS)
+    fun progress(title: String, percent: Int?, text: String? = null, picture: Bitmap? = null): Notification = NotificationCompat.Builder(context, PROGRESS)
         .setSmallIcon(android.R.drawable.stat_sys_download)
         .setContentTitle(title)
+        .setContentText(text)
+        .setLargeIcon(picture)
         .setProgress(100, percent ?: 0, percent == null)
         .setOngoing(true)
         .setOnlyAlertOnce(true)
@@ -44,36 +63,60 @@ class Notifications(private val context: Context, private val job: UUID) {
         .build()
 
     /** Tapping it opens the file; [uri] is null when Android could not index it. */
-    fun saved(title: String, uri: Uri?, mimeType: String): Notification = result(title, context.getString(R.string.saved), android.R.drawable.stat_sys_download_done)
-        .apply {
+    fun saved(title: String, uri: Uri?, mimeType: String, choice: Choice, picture: Bitmap? = null): Notification {
+        val details = listOfNotNull(
+            context.getString(R.string.saved), choiceSummary(context.resources, choice),
+            uri?.let { fileSize(context, it) }?.let { Formatter.formatShortFileSize(context, it) }, MediaLibrary.folder(choice.type),
+        ).joinToString(" · ")
+        return result(title, listOf(details), android.R.drawable.stat_sys_download_done, picture).apply {
             if (uri != null) {
                 setContentIntent(PendingIntent.getActivity(context, id, viewFile(uri, mimeType), PendingIntent.FLAG_IMMUTABLE))
             }
         }.build()
+    }
 
-    /** Tapping it opens Ferry's list. */
-    fun savedSeveral(title: String, count: Int, failed: Int): Notification = result(
+    /** Tapping it opens Ferry's list. [failed] more items could not be fetched, for [reasons]. */
+    fun savedSeveral(title: String, uris: List<Uri>, failed: Int = 0, reasons: List<Int> = emptyList(), picture: Bitmap? = null): Notification = result(
         title,
-        if (failed == 0) context.getString(R.string.saved) else context.getString(R.string.saved_some, count, count + failed),
+        listOfNotNull("${context.getString(R.string.saved)} · ${contents(uris)}", failures(uris.size, failed, reasons)),
         if (failed == 0) android.R.drawable.stat_sys_download_done else android.R.drawable.stat_notify_error,
+        picture,
     ).setContentIntent(PendingIntent.getActivity(context, id, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)).build()
 
     /** For a send whose sheet the user left; tapping it opens the share menu. */
-    fun readyToSend(title: String, uris: List<Uri>, mimeType: String, failed: Int = 0): Notification =
-        result(title, listOfNotNull(
-            if (failed > 0) context.getString(R.string.some_failed, failed, uris.size + failed) else null, context.getString(R.string.ready_to_send),
-        ).joinToString(" "), android.R.drawable.stat_sys_download_done, READY)
+    fun readyToSend(title: String, uris: List<Uri>, mimeType: String, failed: Int = 0, reasons: List<Int> = emptyList(), picture: Bitmap? = null): Notification =
+        result(
+            title,
+            listOfNotNull("${context.getString(R.string.channel_ready)} · ${contents(uris)}", failures(uris.size, failed, reasons), context.getString(R.string.tap_to_pick)),
+            android.R.drawable.stat_sys_download_done, picture, READY,
+        )
             .setPriority(NotificationCompat.PRIORITY_HIGH) // Android 7, which has no channels
             .setContentIntent(PendingIntent.getActivity(
                 context, id, SentFiles.shareMenu(context, uris, mimeType).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE,
             ))
             .build()
 
-    fun failed(title: String, reason: String): Notification = result(title, reason, android.R.drawable.stat_notify_error)
-        .setStyle(NotificationCompat.BigTextStyle().bigText(reason)).build()
+    fun failed(title: String, reason: String, picture: Bitmap? = null): Notification =
+        result(title, listOf(reason), android.R.drawable.stat_notify_error, picture).build()
 
-    private fun result(title: String, text: String, icon: Int, channel: String = RESULT) = NotificationCompat.Builder(context, channel)
-        .setSmallIcon(icon).setContentTitle(title).setContentText(text).setAutoCancel(true)
+    /** "2 videos, 1 photo · 13 MB"; without the size when that of one file is unknown. */
+    private fun contents(uris: List<Uri>): String {
+        val counts = uris.groupingBy { context.contentResolver.getType(it)?.substringBefore('/').takeIf { type -> type in KINDS } }.eachCount()
+        val kinds = (KINDS.keys + null).mapNotNull { kind ->
+            counts[kind]?.let { context.resources.getQuantityString(KINDS[kind] ?: R.plurals.files, it, it) }
+        }.joinToString()
+        val sizes = uris.map { fileSize(context, it) }
+        return if (null in sizes) kinds else "$kinds · ${Formatter.formatShortFileSize(context, sizes.sumOf { it!! })}"
+    }
+
+    private fun failures(fetched: Int, failed: Int, reasons: List<Int>): String? =
+        if (failed == 0) null
+        else (listOf(context.getString(R.string.some_failed, failed, fetched + failed)) + reasons.map(context::getString)).joinToString(" ")
+
+    /** The first of [lines] shows at once, the others when the notification is unfolded. */
+    private fun result(title: String, lines: List<String>, icon: Int, picture: Bitmap?, channel: String = RESULT) = NotificationCompat.Builder(context, channel)
+        .setSmallIcon(icon).setContentTitle(title).setContentText(lines[0]).setLargeIcon(picture).setAutoCancel(true)
+        .setStyle(NotificationCompat.BigTextStyle().bigText(lines.joinToString("\n")))
         .setOnlyAlertOnce(true) // the job and a sheet just left may both show the same end
 
     /** Under a tag, because WorkManager removes the progress notification of the same id at the end. */
@@ -93,6 +136,8 @@ class Notifications(private val context: Context, private val job: UUID) {
         private const val RESULT = "result"
         private const val READY = "ready"
         private const val TAG = "result"
+        /** MIME types and what a file of each is called. */
+        private val KINDS = mapOf("video" to R.plurals.videos, "image" to R.plurals.photos, "audio" to R.plurals.audio_files)
 
         /** Takes back what [showResult] showed for the job with this notification [id]. */
         fun cancelResult(context: Context, id: Int) = NotificationManagerCompat.from(context).cancel(TAG, id)

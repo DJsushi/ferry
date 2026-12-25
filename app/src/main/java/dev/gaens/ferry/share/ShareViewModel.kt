@@ -35,8 +35,10 @@ sealed interface ShareEnd {
     data class Message(val res: Int) : ShareEnd
     /** Go on in the background. */
     data class Save(val request: FetchRequest) : ShareEnd
-    /** Hand the files to the Android share menu; [failed] more could not be fetched. */
-    data class Send(val title: String, val uris: List<Uri>, val mimeType: String, val failed: Int = 0) : ShareEnd
+    /** Hand the files to the Android share menu; [failed] more could not be fetched, for [reasons]. */
+    data class Send(
+        val title: String, val uris: List<Uri>, val mimeType: String, val failed: Int = 0, val reasons: List<Int> = emptyList(), val thumbnail: String? = null,
+    ) : ShareEnd
     data object Close : ShareEnd
 }
 
@@ -65,8 +67,10 @@ class ShareViewModel(
     private var reading: Job? = null
     /** A default whose link is still being read here, so that no job knows of it yet. */
     private var unread: Choice? = null
-    /** Names the share in a notification: the item once known, its site before that. */
-    val title: String get() = (state.value as? SheetState.Fetching)?.item?.info?.title ?: link.site
+    private val fetching get() = state.value as? SheetState.Fetching
+    /** Names the share in a notification: the post or item once known, its site before that. */
+    val title: String get() = fetching?.let { (if (it.count > 1) it.item?.post else null) ?: it.item?.info?.title } ?: link.site
+    val thumbnail: String? get() = fetching?.item?.info?.thumbnail
 
     fun start(link: SharedLink, action: ShareAction) {
         if (::link.isInitialized) return
@@ -178,7 +182,7 @@ class ShareViewModel(
         send(id, request).collect {
             when (it) {
                 is FetchState.Running -> state.value = SheetState.Fetching(item, it.percent, count)
-                is FetchState.Done -> end.value = ShareEnd.Send(it.title, it.uris, it.mimeType, it.failed)
+                is FetchState.Done -> end.value = ShareEnd.Send(it.title, it.uris, it.mimeType, it.failed, it.reasons, it.thumbnail)
                 is FetchState.Failed -> end.value = ShareEnd.Message(it.messageRes)
                 FetchState.Cancelled -> end.value = ShareEnd.Close
             }

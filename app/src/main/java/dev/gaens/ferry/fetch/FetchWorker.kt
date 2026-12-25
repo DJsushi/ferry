@@ -2,6 +2,7 @@ package dev.gaens.ferry.fetch
 
 import android.content.Context
 import android.content.pm.ServiceInfo
+import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
 import android.util.Log
@@ -20,6 +21,7 @@ import dev.gaens.ferry.engine.fastYouTube
 import dev.gaens.ferry.media.Choice
 import dev.gaens.ferry.media.MediaType
 import dev.gaens.ferry.media.Options
+import dev.gaens.ferry.media.SizeEstimate
 import dev.gaens.ferry.recent.Download
 import dev.gaens.ferry.recent.RecentDownloads
 import dev.gaens.ferry.resolve.MediaItem
@@ -35,6 +37,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -44,34 +48,38 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
     private val recent = RecentDownloads.of(context)
     private val dir = File(context.cacheDir, "fetch/$id")
 
-    private class Pick(val target: FetchTarget, val choice: Choice, val listed: Boolean = false, val post: String? = null)
+    private class Pick(val target: FetchTarget, val choice: Choice, val size: Long?, val listed: Boolean = false, val post: String? = null)
     /** Not handed over yet: a file from an earlier download, or one just fetched. */
     private class Fetched(val target: FetchTarget, val choice: Choice, val known: Download?, val file: File, val artist: String? = null)
     /** [download] is null when Ferry could not find the saved file again. */
-    private class Delivered(val uri: Uri?, val mimeType: String, val download: Download?, val undo: () -> Unit = {})
+    private class Delivered(val uri: Uri?, val mimeType: String, val choice: Choice, val download: Download?, val undo: () -> Unit = {})
 
     override suspend fun doWork(): Result {
         val request = FetchRequest.from(inputData)
         val link = SharedLink.parse(request.link)!!
         var title = request.target?.title ?: link.site
+        var thumbnail = request.target?.thumbnail
         return try {
             foreground(title)
             dir.deleteRecursively() // left over when the process died and WorkManager runs the job again
             val picks = picks(request, link)
             title = if (picks.size == 1) picks[0].target.title else picks[0].post ?: applicationContext.getString(R.string.items, picks.size)
+            thumbnail = picks[0].target.thumbnail
             val failures = mutableListOf<Exception>()
-            val fetched = reporting(title, picks.size) { progress ->
+            val fetched = reporting(title, thumbnail, picks) { progress ->
                 picks.mapIndexedNotNull { i, pick -> attempt(failures) { fetch(pick, i, request.action, link) { progress(i, it) } } }
             }
+            // Before the files are handed over: after that a cancel could no longer take them back.
+            val picture = if (request.action == ShareAction.SAVE || id !in Fetches.onScreen) notifications.picture(thumbnail) else null
             val delivered = deliver(fetched, request.action, link.site, picks[0].post, failures)
             if (delivered.isEmpty()) throw failures.first()
-            done(request.action, title, delivered, failures.size)
+            done(request.action, title, picture, delivered, failures)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.w(TAG, "fetch failed", e)
-            val reason = (e as? ShareFailure)?.messageRes ?: R.string.fetch_failed
-            if (id !in Fetches.onScreen) notifications.showResult(notifications.failed(title, applicationContext.getString(reason)))
+            val reason = reason(e)
+            if (id !in Fetches.onScreen) notifications.showResult(notifications.failed(title, applicationContext.getString(reason), notifications.picture(thumbnail)))
             Result.failure(workDataOf(ERROR to reason))
         } finally {
             dir.deleteRecursively()
@@ -80,19 +88,20 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
     }
 
     private suspend fun picks(request: FetchRequest, link: SharedLink): List<Pick> {
-        if (request.target != null) return listOf(Pick(request.target, request.choice))
+        if (request.target != null) return listOf(Pick(request.target, request.choice, request.size))
         val links = ReadLinks.of(applicationContext)
         val address = Resolver.canonical(link)
         val known = links.get(address.url)
         suspend fun read() = Resolver.resolve(applicationContext, address).also { links.put(address.url, it) }
-        fun List<MediaItem>.picked() = filter { it.id.hashCode() in request.picks }.map { Pick(FetchTarget.of(it), Options.fit(request.choice, it.info), it.listed, it.post) }
+        fun pick(item: MediaItem) = Options.fit(request.choice, item.info).let { Pick(FetchTarget.of(item), it, SizeEstimate.of(item.info, it), item.listed, item.post) }
+        fun List<MediaItem>.picked() = filter { it.id.hashCode() in request.picks }.map(::pick)
 
         if (request.picks.isNotEmpty()) {
             return known?.picked()?.ifEmpty { null } ?: read().picked().ifEmpty { throw ShareFailure(R.string.content_unavailable) }
         }
         val item = known?.singleOrNull()?.takeIf { Options.fit(request.choice, it.info) in recent.choices(it.id) }
             ?: read().singleOrNull() ?: throw ShareFailure(R.string.several_items)
-        return listOf(Pick(FetchTarget.of(item), Options.fit(request.choice, item.info)))
+        return listOf(pick(item))
     }
 
     private suspend fun foreground(title: String) {
@@ -105,17 +114,23 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         }
     }
 
-    /** Shows the progress over all [count] items while [work] runs, which tells how far the current one is. */
-    private suspend fun <T> reporting(title: String, count: Int, work: suspend (progress: (item: Int, percent: Int?) -> Unit) -> T): T = coroutineScope {
-        val progress = MutableStateFlow<Int?>(null)
+    /** Shows the progress over all [picks] while [work] runs, which tells how far the current one is. */
+    private suspend fun <T> reporting(title: String, thumbnail: String?, picks: List<Pick>, work: suspend (progress: (item: Int, percent: Int?) -> Unit) -> T): T = coroutineScope {
+        val count = picks.size
+        // Only when all are known: the total of some would mislead.
+        val size = picks.map { it.size }.takeIf { null !in it }?.sumOf { it!! }
+        val progress = MutableStateFlow<Pair<Int, Int?>>(0 to null)
+        val picture = MutableStateFlow<Bitmap?>(null)
         val reporter = launch {
-            progress.collect {
-                setProgress(workDataOf(PERCENT to (it ?: -1)))
-                notifications.show(notifications.progress(title, it))
+            launch { picture.value = notifications.picture(thumbnail) }
+            combine(progress, picture, ::Pair).conflate().collect { (at, picture) ->
+                val percent = overallPercent(at.first, at.second, count)
+                setProgress(workDataOf(PERCENT to (percent ?: -1)))
+                notifications.show(notifications.progress(title, percent, notifications.progressText(at.first + 1, count, size), picture))
                 delay(500) // Android drops notification updates that come faster
             }
         }
-        work { item, percent -> progress.value = overallPercent(item, percent, count) }.also { reporter.cancel() }
+        work { item, percent -> progress.value = item to percent }.also { reporter.cancel() }
     }
 
     /** Finds the file of an earlier download, or fetches it. */
@@ -124,7 +139,7 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         reuse(pick, action)?.let { return it }
         if (pick.listed) {
             val item = Resolver.item(applicationContext, pick.target.url, link.site)
-            return fetch(Pick(FetchTarget.of(item), Options.fit(pick.choice, item.info)), number, action, link, progress)
+            return fetch(Pick(FetchTarget.of(item), Options.fit(pick.choice, item.info), pick.size), number, action, link, progress)
         }
         Log.i(TAG, "$action ${pick.target.id}: fetch")
         val dir = File(dir, "$number")
@@ -187,7 +202,7 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
     private suspend fun deliver(item: Fetched, action: ShareAction, site: String): Delivered {
         val known = item.known
         if (known != null && (action == ShareAction.SEND || known.action == ShareAction.SAVE)) {
-            return Delivered(known.uri(applicationContext), known.mimeType, known)
+            return Delivered(known.uri(applicationContext), known.mimeType, known.choice, known)
         }
         val type = item.choice.type
         val file = item.file
@@ -216,19 +231,24 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         val download = location?.let {
             Download(item.target.id, item.target.title, site, item.target.thumbnail, item.choice, action, 0, it, mimeType, notifications.id)
         }
-        return Delivered(uri, mimeType, download, undo)
+        return Delivered(uri, mimeType, item.choice, download, undo)
     }
 
-    private fun done(action: ShareAction, title: String, delivered: List<Delivered>, failed: Int): Result {
+    private fun done(action: ShareAction, title: String, picture: Bitmap?, delivered: List<Delivered>, failures: List<Exception>): Result {
+        val failed = failures.size
+        val reasons = failures.map(::reason).distinct() - R.string.fetch_failed // which says nothing more
         val mimeType = commonMimeType(delivered.map { it.mimeType })
         if (action == ShareAction.SAVE) {
             val single = delivered.singleOrNull()?.takeIf { failed == 0 }
-            notifications.showResult(if (single != null) notifications.saved(title, single.uri, mimeType) else notifications.savedSeveral(title, delivered.size, failed))
+            notifications.showResult(
+                if (single != null) notifications.saved(title, single.uri, mimeType, single.choice, picture)
+                else notifications.savedSeveral(title, delivered.mapNotNull { it.uri }, failed, reasons, picture),
+            )
             return Result.success()
         }
-        if (id !in Fetches.onScreen) notifications.showResult(notifications.readyToSend(title, delivered.map { it.uri!! }, mimeType, failed))
+        if (id !in Fetches.onScreen) notifications.showResult(notifications.readyToSend(title, delivered.map { it.uri!! }, mimeType, failed, reasons, picture))
         // Not the URIs: a job's output is limited to 10 KB. `RecentDownloads.handedOver` has them.
-        return Result.success(workDataOf(TITLE to title, MIME_TYPE to mimeType, FAILED to failed))
+        return Result.success(workDataOf(TITLE to title, MIME_TYPE to mimeType, FAILED to failed, REASONS to reasons.toIntArray()))
     }
 
     companion object {
@@ -242,6 +262,10 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         const val MIME_TYPE = "mimeType"
         /** How many of the picked items could not be fetched. */
         const val FAILED = "failed"
+        /** Why, as string resources. */
+        const val REASONS = "reasons"
+
+        private fun reason(e: Exception) = (e as? ShareFailure)?.messageRes ?: R.string.fetch_failed
     }
 }
 

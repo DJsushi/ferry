@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
 import androidx.annotation.RequiresApi
 import androidx.core.content.contentValuesOf
@@ -22,22 +23,24 @@ import kotlinx.coroutines.withContext
 
 /** Copies finished files into the device's shared media: `Music/Ferry`, `Movies/Ferry` and `Pictures/Ferry`. */
 object MediaLibrary {
+    /** Within the shared storage, e.g. "Movies/Ferry". */
+    fun folder(type: MediaType) = when (type) {
+        MediaType.AUDIO -> Environment.DIRECTORY_MUSIC
+        MediaType.VIDEO -> Environment.DIRECTORY_MOVIES
+        MediaType.PHOTO -> Environment.DIRECTORY_PICTURES
+    } + "/Ferry"
+
     /**
      * The saved file's content URI; null when an old Android could not index it, though it is saved.
      * [name] picks the file name, given which names are taken.
      */
     suspend fun save(context: Context, file: File, type: MediaType, name: (taken: (String) -> Boolean) -> String): Uri? =
         withContext(Dispatchers.IO) {
-            val root = when (type) {
-                MediaType.AUDIO -> Environment.DIRECTORY_MUSIC
-                MediaType.VIDEO -> Environment.DIRECTORY_MOVIES
-                MediaType.PHOTO -> Environment.DIRECTORY_PICTURES
-            }
             @Suppress("DEPRECATION") // the replacement cannot reach shared folders
-            val dir = File(Environment.getExternalStoragePublicDirectory(root), "Ferry")
+            val dir = Environment.getExternalStoragePublicDirectory(folder(type))
             // From Android 10 on this may miss other apps' files; MediaStore then adds its own number.
             val free = name { File(dir, it).exists() }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) insert(context, file, type, "$root/Ferry", free)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) insert(context, file, type, folder(type), free)
             else copy(context, file, File(dir, free))
         }
 
@@ -97,6 +100,11 @@ object MediaLibrary {
 /** Opens a file in the app the user has for it. */
 fun viewFile(uri: Uri, mimeType: String): Intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, mimeType)
     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+
+/** In bytes; null when the file is gone. */
+fun fileSize(context: Context, uri: Uri): Long? = runCatching {
+    context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { if (it.moveToFirst()) it.getLong(0) else null }
+}.getOrNull()?.takeIf { it > 0 }
 
 /** The MIME type for a file's extension; a general one for types this Android does not know. */
 fun mimeType(file: File, type: MediaType): String =

@@ -1,25 +1,65 @@
 package dev.gaens.ferry.fetch
 
 import android.app.Application
+import android.app.Notification
 import android.app.NotificationManager
+import android.content.ContentProvider
+import android.content.ContentValues
 import android.content.Intent
+import android.database.MatrixCursor
+import android.graphics.Bitmap
 import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.core.app.NotificationCompat
 import androidx.core.content.IntentCompat
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.work.testing.WorkManagerTestInitHelper
+import dev.gaens.ferry.R
 import dev.gaens.ferry.delivery.SentFiles
 import dev.gaens.ferry.delivery.commonMimeType
+import dev.gaens.ferry.media.Choice
+import dev.gaens.ferry.media.Format
+import dev.gaens.ferry.media.MediaType
+import dev.gaens.ferry.media.Options
+import dev.gaens.ferry.media.Quality
 import java.io.File
 import java.util.UUID
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 
 @RunWith(AndroidJUnit4::class)
 class NotificationsTest {
     private val app = ApplicationProvider.getApplicationContext<Application>()
+    private val notifications = Notifications(app, UUID.randomUUID())
+
+    /** Its files have the size and name in their address; `FileProvider` keeps the folder of the first test. */
+    class Files : ContentProvider() {
+        override fun onCreate() = true
+        override fun getType(uri: Uri) = when (uri.path!!.substringAfterLast('.')) { "mp4" -> "video/mp4"; "jpg" -> "image/jpeg"; else -> "audio/mpeg" }
+        override fun query(uri: Uri, projection: Array<String>?, selection: String?, args: Array<String>?, order: String?) =
+            MatrixCursor(arrayOf(OpenableColumns.SIZE)).apply { addRow(arrayOf(uri.pathSegments[0].toLong() * 1_000_000)) }
+        override fun insert(uri: Uri, values: ContentValues?) = null
+        override fun delete(uri: Uri, selection: String?, args: Array<String>?) = 0
+        override fun update(uri: Uri, values: ContentValues?, selection: String?, args: Array<String>?) = 0
+    }
+    private fun sent(name: String, mb: Int): Uri = Uri.parse("content://files/$mb/$name")
+
+    /** The line that always shows. */
+    private val Notification.text get() = extras.getCharSequence(NotificationCompat.EXTRA_TEXT)?.toString()
+    /** All lines, once unfolded. */
+    private val Notification.lines get() = extras.getCharSequence(NotificationCompat.EXTRA_BIG_TEXT).toString().lines()
+
+    @Before fun setUp() {
+        Robolectric.setupContentProvider(Files::class.java, "files")
+        WorkManagerTestInitHelper.initializeTestWorkManager(app)
+    }
 
     @Test fun `ready to send pops up and opens the share menu with the file`() {
         val file = File(SentFiles.dir(app).apply { mkdirs() }, "Clip.mp4").apply { writeText("x") }
@@ -36,14 +76,48 @@ class NotificationsTest {
     }
 
     @Test fun `several files go to the share menu together`() {
-        val uris = listOf("a.mp4", "b.jpg", "c.mp4").map { Uri.parse("content://dev.gaens.ferry.sent/sent/$it") }
+        val uris = listOf("a.mp4", "b.jpg", "c.mp4").map { sent(it, 0) }
         val notification = Notifications(app, UUID.randomUUID()).readyToSend("4 items", uris, commonMimeType(listOf("video/mp4", "image/jpeg", "video/mp4")), failed = 1)
 
-        assertEquals("1 of 4 couldn't be downloaded. Ready to send. Tap to pick an app.", notification.extras.getString(NotificationCompat.EXTRA_TEXT))
+        assertEquals(listOf("Ready to send · 2 videos, 1 photo", "1 of 4 couldn't be downloaded.", "Tap to pick an app"), notification.lines)
         val send = IntentCompat.getParcelableExtra(shadowOf(notification.contentIntent).savedIntent, Intent.EXTRA_INTENT, Intent::class.java)!!
         assertEquals(Intent.ACTION_SEND_MULTIPLE, send.action)
         assertEquals("*/*", send.type)
         assertEquals(uris, IntentCompat.getParcelableArrayListExtra(send, Intent.EXTRA_STREAM, Uri::class.java))
+    }
+
+    @Test fun `a mixed post says what is in it and how large it is`() {
+        val picture = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888)
+        val uris = listOf(sent("a.mp4", 6), sent("b.jpg", 1), sent("c.mp4", 6))
+        val ready = notifications.readyToSend("Post by natgeo", uris, "*/*", picture = picture)
+        assertEquals("Post by natgeo", ready.extras.getString(NotificationCompat.EXTRA_TITLE))
+        assertEquals("Ready to send · 2 videos, 1 photo · 13 MB", ready.text)
+        assertNotNull(ready.getLargeIcon())
+        assertEquals("Saved · 2 videos, 1 photo · 13 MB", notifications.savedSeveral("Post by natgeo", uris).text)
+        assertEquals("Ready to send · 1 audio file · 3.0 MB", notifications.readyToSend("Song", listOf(sent("d.mp3", 3)), "audio/mpeg").text)
+    }
+
+    @Test fun `failed items are counted, with the reason`() {
+        val uris = listOf(sent("a.mp4", 6), sent("b.mp4", 6))
+        val lines = notifications.savedSeveral("Post by natgeo", uris, failed = 1, reasons = listOf(R.string.content_unavailable)).lines
+        assertEquals(listOf("Saved · 2 videos · 12 MB", "1 of 3 couldn't be downloaded. This content was removed or isn't available"), lines)
+    }
+
+    @Test fun `a saved file shows its settings, size and folder`() {
+        val choice = Choice(MediaType.VIDEO, Quality.Height(720), Format.MP4)
+        assertEquals("Saved · Video · 720p · MP4 · 7.0 MB · Movies/Ferry", notifications.saved("Clip", sent("e.mp4", 7), "video/mp4", choice).text)
+        // Not indexed, on an old Android.
+        assertEquals("Saved · Photo · Pictures/Ferry", notifications.saved("Photo", null, "image/jpeg", Options.PHOTO).text)
+    }
+
+    @Test fun `progress names the item and the size of all, as far as they are known`() {
+        assertEquals("2 of 3 · about 13 MB", notifications.progressText(2, 3, 13_000_000))
+        assertEquals("2 of 3", notifications.progressText(2, 3, null))
+        assertEquals("about 7.0 MB", notifications.progressText(1, 1, 7_000_000))
+        assertNull(notifications.progressText(1, 1, null))
+        val shown = notifications.progress("Post by natgeo", 45, "2 of 3")
+        assertEquals("Post by natgeo", shown.extras.getString(NotificationCompat.EXTRA_TITLE))
+        assertEquals("2 of 3", shown.text)
     }
 
     @Test fun `one type covers files sent together`() {

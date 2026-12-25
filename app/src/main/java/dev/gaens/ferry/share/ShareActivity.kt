@@ -139,8 +139,10 @@ class ShareActivity : ComponentActivity() {
             val end = model.end.filterNotNull().first { it !is ShareEnd.Save }
             val notifications = Notifications(this@ShareActivity, model.id)
             when (end) {
-                is ShareEnd.Send -> notifications.showResult(notifications.readyToSend(end.title, end.uris, end.mimeType, end.failed))
-                is ShareEnd.Message -> notifications.showResult(notifications.failed(model.title, getString(end.res)))
+                is ShareEnd.Send -> notifications.showResult(notifications.readyToSend(
+                    end.title, end.uris, end.mimeType, end.failed, end.reasons, notifications.picture(end.thumbnail),
+                ))
+                is ShareEnd.Message -> notifications.showResult(notifications.failed(model.title, getString(end.res), notifications.picture(model.thumbnail)))
                 else -> {}
             }
             finish()

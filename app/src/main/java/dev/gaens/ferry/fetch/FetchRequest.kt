@@ -5,6 +5,7 @@ import androidx.work.workDataOf
 import com.fasterxml.jackson.databind.ObjectMapper
 import dev.gaens.ferry.media.Choice
 import dev.gaens.ferry.media.Options
+import dev.gaens.ferry.media.SizeEstimate
 import dev.gaens.ferry.resolve.MediaItem
 import dev.gaens.ferry.share.ShareAction
 
@@ -70,6 +71,8 @@ data class FetchRequest(
     val link: String,
     val target: FetchTarget? = null,
     val picks: List<Int> = emptyList(),
+    /** About how many bytes [target] will take, where that is known. */
+    val size: Long? = null,
 ) {
     fun toData(): Data = workDataOf(
         "action" to action.name,
@@ -85,12 +88,13 @@ data class FetchRequest(
         "thumbnail" to target?.thumbnail,
         "index" to (target?.index ?: 1),
         "picks" to picks.toIntArray(),
+        "size" to (size ?: 0L),
     )
 
     companion object {
         /** [items] are all of the link's; the choice is fitted to each picked one. */
         fun of(action: ShareAction, choice: Choice, link: String, items: List<MediaItem>, picked: List<MediaItem>) =
-            if (items.size == 1) FetchRequest(action, Options.fit(choice, items[0].info), link, FetchTarget.of(items[0]))
+            if (items.size == 1) Options.fit(choice, items[0].info).let { FetchRequest(action, it, link, FetchTarget.of(items[0]), size = SizeEstimate.of(items[0].info, it)) }
             else FetchRequest(action, choice, link, picks = picked.map { it.id.hashCode() })
 
         fun from(data: Data) = FetchRequest(
@@ -111,6 +115,7 @@ data class FetchRequest(
                 )
             },
             picks = data.getIntArray("picks")?.toList().orEmpty(),
+            size = data.getLong("size", 0).takeIf { it > 0 },
         )
     }
 }

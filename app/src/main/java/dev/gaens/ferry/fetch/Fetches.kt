@@ -16,8 +16,10 @@ import kotlinx.coroutines.flow.map
 sealed interface FetchState {
     /** A null [percent] means there is nothing to count: waiting, joining or converting. */
     data class Running(val percent: Int?) : FetchState
-    /** [failed] counts the picked items that are not among [uris]. */
-    data class Done(val title: String, val uris: List<Uri>, val mimeType: String, val failed: Int = 0) : FetchState
+    /** [failed] counts the picked items that are not among [uris], and [reasons] says why, as string resources. */
+    data class Done(
+        val title: String, val uris: List<Uri>, val mimeType: String, val failed: Int = 0, val reasons: List<Int> = emptyList(), val thumbnail: String? = null,
+    ) : FetchState
     data class Failed(val messageRes: Int) : FetchState
     data object Cancelled : FetchState
 }
@@ -44,10 +46,13 @@ object Fetches {
     }
 
     private suspend fun state(context: Context, info: WorkInfo): FetchState = when (info.state) {
-        WorkInfo.State.SUCCEEDED -> RecentDownloads.of(context).handedOver(info.id.hashCode()).map { it.uri(context) }.let { uris ->
+        WorkInfo.State.SUCCEEDED -> RecentDownloads.of(context).handedOver(info.id.hashCode()).let { files ->
             val out = info.outputData
-            if (uris.isEmpty()) FetchState.Failed(R.string.fetch_failed) // removed in the same moment
-            else FetchState.Done(out.getString(FetchWorker.TITLE)!!, uris, out.getString(FetchWorker.MIME_TYPE)!!, out.getInt(FetchWorker.FAILED, 0))
+            if (files.isEmpty()) FetchState.Failed(R.string.fetch_failed) // removed in the same moment
+            else FetchState.Done(
+                out.getString(FetchWorker.TITLE)!!, files.map { it.uri(context) }, out.getString(FetchWorker.MIME_TYPE)!!,
+                out.getInt(FetchWorker.FAILED, 0), out.getIntArray(FetchWorker.REASONS)?.toList().orEmpty(), files[0].thumbnail,
+            )
         }
         WorkInfo.State.FAILED -> FetchState.Failed(info.outputData.getInt(FetchWorker.ERROR, R.string.fetch_failed))
         WorkInfo.State.CANCELLED -> FetchState.Cancelled

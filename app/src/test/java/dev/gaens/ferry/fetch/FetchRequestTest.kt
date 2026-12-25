@@ -9,6 +9,7 @@ import dev.gaens.ferry.resolve.Listing
 import dev.gaens.ferry.resolve.MediaItem
 import dev.gaens.ferry.share.ShareAction
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class FetchRequestTest {
@@ -27,5 +28,13 @@ class FetchRequestTest {
         val request = FetchRequest.of(ShareAction.SEND, choice, "https://example.com/a", items.take(1), items.take(1))
         assertEquals("site 1", request.target?.id)
         assertEquals(request, FetchRequest.from(request.toData()))
+        assertNull(request.size)
+    }
+
+    @Test fun `the size goes along where it is known`() {
+        val photo = Listing.photo("site 1", "https://example.com/a.jpg", null, "Photo", "example.com", null)
+        val item = photo.copy(info = photo.info.copy(streams = photo.info.streams.map { it.copy(size = 5000) }))
+        val request = FetchRequest.of(ShareAction.SEND, choice, "https://example.com/a", listOf(item), listOf(item))
+        assertEquals(5000L, FetchRequest.from(request.toData()).size)
     }
 }

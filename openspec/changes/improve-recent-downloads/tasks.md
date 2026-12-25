@@ -13,8 +13,8 @@
 
 ## 3. Notifications
 
-- [ ] 3.1 Progress with picture, title, item and estimated size, where only the bar moves; verify unit tests of the text, and on the emulator that it stays the same during an item
-- [ ] 3.2 Finished and failed notifications with picture, contents, size, folder and reason; verify unit tests per scenario, and on the emulator for a send left behind and for a save
+- [x] 3.1 Progress with picture, title, item and estimated size, where only the bar moves; verify unit tests of the text, and on the emulator that it stays the same during an item
+- [x] 3.2 Finished and failed notifications with picture, contents, size, folder and reason; verify unit tests per scenario, and on the emulator for a send left behind and for a save
 
 ## 4. Integration
 
