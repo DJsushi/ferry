@@ -5,4 +5,6 @@
     <string name="no_link_found">No link found</string>
     <string name="link_not_supported">This link isn\'t supported</string>
     <string name="collections_not_supported">Albums and playlists aren\'t supported yet</string>
+    <string name="spotify_unreadable">Couldn\'t read the Spotify track</string>
+    <string name="no_matching_song">No matching song found on YouTube Music</string>
 </resources>

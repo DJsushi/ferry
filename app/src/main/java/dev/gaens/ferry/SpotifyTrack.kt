@@ -18,7 +18,7 @@ data class SpotifyTrack(
     companion object {
         private val META = Regex("""<meta\s[^>]*>""")
         private fun attr(tag: String, name: String) =
-            Regex("""\b$name="([^"]*)"""").find(tag)?.groupValues?.get(1)?.let(::unescape)
+            Regex("""\b$name="([^"]*)"""").find(tag)?.groupValues?.get(1)?.let(::unescapeHtml)
 
         /** Null when the page lacks the title or the duration: "could not read the Spotify track". */
         fun parse(html: String): SpotifyTrack? {
@@ -60,7 +60,9 @@ data class SpotifyTrack(
             }
         }
 
-        private fun unescape(s: String) = s.replace("&quot;", "\"").replace("&#x27;", "'").replace("&#39;", "'")
-            .replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
     }
 }
+
+/** The entities that show up in the attribute and text values Ferry reads from web pages. */
+internal fun unescapeHtml(s: String) = s.replace("&quot;", "\"").replace("&#x27;", "'").replace("&#39;", "'")
+    .replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")

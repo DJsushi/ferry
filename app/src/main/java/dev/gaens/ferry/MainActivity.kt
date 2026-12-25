@@ -16,8 +16,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -35,7 +33,7 @@ fun FerryPlaceholder() {
                     Text("Ferry")
                     if (BuildConfig.DEBUG) {
                         EngineVersion()
-                        YtMusicCheck()
+                        ResolverCheck()
                     }
                 }
             }
@@ -52,16 +50,22 @@ private fun EngineVersion() {
     Text("engine: yt-dlp $version", style = MaterialTheme.typography.bodySmall)
 }
 
-/** Debug check that the YouTube Music search works from the device. */
+/** Debug check of the whole resolve step for a Reddit post and a Spotify track, from the device. */
 @Composable
-private fun YtMusicCheck() {
-    val result by produceState("searching…") {
-        value = runCatching {
-            val songs = withContext(Dispatchers.IO) { YtMusic.search("Rick Astley Never Gonna Give You Up") }
-            "${songs.size} songs, first: ${songs.firstOrNull()?.let { "${it.title} (${it.durationSeconds} s)" }}"
-        }.getOrElse { "failed: ${it.message}" }
+private fun ResolverCheck() {
+    val context = LocalContext.current
+    val result by produceState("resolving…") {
+        value = listOf(
+            "https://www.reddit.com/r/Unexpected/comments/1cl9h0u/the_insurance_claim_will_be_interesting/",
+            "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=x",
+        ).map { url ->
+            runCatching {
+                val item = Resolver.resolve(context, SharedLink.parse(url)!!).single()
+                "${item.info.site}: ${item.info.title} | ${item.info.heights.maxOrNull()}p ${item.info.audioCodec} | ${item.url}"
+            }.getOrElse { "${url.take(30)}: failed: ${(it as? ShareFailure)?.let { f -> context.getString(f.messageRes) } ?: it.message}" }
+        }.joinToString("\n")
     }
-    Text("ytmusic: $result", style = MaterialTheme.typography.bodySmall)
+    Text("resolve:\n$result", style = MaterialTheme.typography.bodySmall)
 }
 
 @Preview

@@ -1,0 +1,64 @@
+package dev.gaens.ferry
+
+import android.content.Context
+import com.yausername.youtubedl_android.YoutubeDLException
+import com.yausername.youtubedl_android.YoutubeDLRequest
+import java.io.IOException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/** One thing to fetch: the URL yt-dlp gets, what the sheet shows, and Spotify tags if any. */
+data class MediaItem(val url: String, val info: MediaInfo, val spotify: SpotifyTrack? = null)
+
+/** A share that cannot go on, with the message the user sees. */
+class ShareFailure(val messageRes: Int, cause: Throwable? = null) : Exception(cause)
+
+/**
+ * Turns a shared link into items. A list from the start, so albums and playlists later add a
+ * resolver, not a new flow; v1 always returns one item.
+ */
+object Resolver {
+    suspend fun resolve(context: Context, link: SharedLink): List<MediaItem> = withContext(Dispatchers.IO) {
+        when (val kind = link.kind) {
+            is SharedLink.Kind.SpotifyTrack -> listOf(spotify(context, link, kind.id))
+            SharedLink.Kind.SpotifyCollection -> throw ShareFailure(R.string.collections_not_supported)
+            SharedLink.Kind.Other -> {
+                val reddit = Reddit.classify(link.url)
+                listOf(if (reddit != null) reddit(context, link, reddit) else item(context, link.url, link.site))
+            }
+        }
+    }
+
+    private suspend fun spotify(context: Context, link: SharedLink, id: String): MediaItem {
+        val track = try {
+            SpotifyTrack.fetch(id)
+        } catch (e: IOException) {
+            throw ShareFailure(R.string.spotify_unreadable, e)
+        }
+        val song = Match.best(track, YtMusic.search(Match.query(track)))
+            ?: throw ShareFailure(R.string.no_matching_song)
+        val item = item(context, "https://music.youtube.com/watch?v=${song.videoId}", link.site)
+        return item.copy(spotify = track)
+    }
+
+    private suspend fun reddit(context: Context, link: SharedLink, reddit: Reddit.Link): MediaItem {
+        val video = when (reddit) {
+            is Reddit.Link.Video -> Reddit.Video(reddit.id, null, null)
+            is Reddit.Link.Post -> Reddit.fetchEmbed(reddit)
+            is Reddit.Link.Share -> Reddit.resolveShare(reddit)?.let(Reddit::fetchEmbed)
+        } ?: throw ShareFailure(R.string.link_not_supported) // shortcut: WebView fallback comes in task 4.7
+        val item = item(context, Reddit.manifestUrl(video.videoId), link.site)
+        return item.copy(info = item.info.copy(title = video.title ?: item.info.title, thumbnail = video.thumbnail ?: item.info.thumbnail))
+    }
+
+    private suspend fun item(context: Context, url: String, site: String): MediaItem {
+        val dl = Engine.ready(context)
+        val info = try {
+            dl.getInfo(YoutubeDLRequest(url).addOption("--no-playlist"))
+        } catch (e: YoutubeDLException) {
+            if (EngineError.from(e.message.orEmpty()) == EngineError.Unsupported) throw ShareFailure(R.string.link_not_supported, e)
+            throw e
+        }
+        return MediaItem(url, MediaInfo.from(info, site))
+    }
+}

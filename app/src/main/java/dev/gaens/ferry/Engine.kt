@@ -26,14 +26,6 @@ object Engine {
         YoutubeDL
     }
 
-    /** One `--dump-json` call; it drives the preview, the offered qualities and the notice. */
-    suspend fun info(context: Context, link: SharedLink): MediaInfo {
-        val dl = ready(context)
-        return withContext(Dispatchers.IO) {
-            MediaInfo.from(dl.getInfo(YoutubeDLRequest(link.url).addOption("--no-playlist")), link.site)
-        }
-    }
-
     /** Asks yt-dlp itself: the library only records a version after an update. */
     suspend fun version(context: Context): String {
         val dl = ready(context)

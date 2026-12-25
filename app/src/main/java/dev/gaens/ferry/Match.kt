@@ -27,6 +27,9 @@ object Match {
             .filter { it.second >= MIN_SCORE }
             .maxByOrNull { it.second }?.first
 
+    /** What Ferry searches YouTube Music for: the track's artists, then its title. */
+    fun query(track: SpotifyTrack) = (track.artists + track.title).joinToString(" ")
+
     /** 0..100: title similarity, share of the track's artists found, closeness of duration. */
     fun score(track: SpotifyTrack, song: YtMusicSong): Int {
         val title = titleSimilarity(track.title, song.title)
