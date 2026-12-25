@@ -12,8 +12,8 @@ Re-measure after every engine library bump; every APK must stay under 100 MB.
 
 | ABI | Release APK | Installed, after first engine use |
 |---|---|---|
-| arm64-v8a | 51.1 MB | about 235 MB |
-| armeabi-v7a | 44.4 MB | about 190 MB |
+| arm64-v8a | 55.2 MB | about 235 MB |
+| armeabi-v7a | 48.5 MB | about 190 MB |
 
 Installed size = APK + native libraries extracted at install (the engine needs them as files)
 + Python and ffmpeg unpacked on first use. Measured 2026-12-25: on the x86_64 emulator the

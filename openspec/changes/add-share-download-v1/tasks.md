@@ -72,7 +72,9 @@
 
 Checks v1 still owes, found while building it.
 
-- [ ] 11.1 Capture a real yt-dlp error for a private YouTube video and add it to the error-kind tests; verify it maps to "private or needs a login" (today only keywords cover it)
-- [ ] 11.2 Look at the sheet in dark mode on the emulator or a phone; verify contrast of segments, notice and button (only the `@Preview`s have shown it)
-- [ ] 11.3 Test that a Reddit post with no Reddit-hosted video ends in "This link isn't supported"; verify with a fake resolver or a Resolver test (the mapping is one untested line)
-- [ ] 11.4 A fresh install ships yt-dlp 2025.11.12, and YouTube answers it with 403 partway through a download until the first engine update is in; decide whether the first share waits for that update, and verify a YouTube save right after a fresh install
+- [x] 11.1 Capture a real yt-dlp error for a private YouTube video and add it to the error-kind tests; verify it maps to "private or needs a login" (today only keywords cover it)
+- [x] 11.2 Look at the sheet in dark mode on the emulator or a phone; verify contrast of segments, notice and button (only the `@Preview`s have shown it)
+- [x] 11.3 Test that a Reddit post with no Reddit-hosted video ends in "This link isn't supported"; verify with a fake resolver or a Resolver test (the mapping is one untested line)
+- [x] 11.4 A fresh install ships yt-dlp 2025.11.12, which YouTube answers with 403 partway through a download; verify a YouTube save right after a fresh install (works on API 28: the first engine update starts with the app, and a fetch waits for it)
+- [ ] 11.5 A Reddit post without a video takes about 26 s to end in "This link isn't supported", because the hidden WebView waits out its 25 s even when the embed page loaded fine; decide whether a readable embed page without a video ends the share at once
+- [ ] 11.6 A post with several videos (an Instagram carousel) fetches its first one, while `design.md` says "more than one item -> not supported yet"; decide which it should be and verify with a real carousel

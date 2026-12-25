@@ -12,6 +12,7 @@ import androidx.compose.ui.test.swipeDown
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.gaens.ferry.R
 import dev.gaens.ferry.defaults.SiteDefault
 import dev.gaens.ferry.defaults.SiteDefaults
 import dev.gaens.ferry.fetch.FetchRequest
@@ -22,6 +23,7 @@ import dev.gaens.ferry.media.MediaInfo
 import dev.gaens.ferry.media.MediaType
 import dev.gaens.ferry.media.Quality
 import dev.gaens.ferry.resolve.MediaItem
+import dev.gaens.ferry.resolve.ShareFailure
 import dev.gaens.ferry.resolve.spotify.SpotifyTrack
 import dev.gaens.ferry.resolve.spotify.YtMusicSong
 import dev.gaens.ferry.ui.theme.FerryTheme
@@ -177,5 +179,12 @@ class ShareSheetTest {
         compose.onNodeWithText("Download").performClick()
         compose.waitForIdle()
         assertEquals(emptyList<SiteDefault>(), runBlocking { defaults.all.first() })
+    }
+
+    @Test fun `a post without a video ends in not supported`() {
+        val model = ShareViewModel(defaults) { throw ShareFailure(R.string.link_not_supported) }
+        model.start(SharedLink.parse("https://www.reddit.com/r/AskReddit/comments/ablzuq/")!!, ShareAction.SAVE)
+        compose.waitUntil { model.end.value != null }
+        assertEquals(ShareEnd.Message(R.string.link_not_supported), model.end.value)
     }
 }

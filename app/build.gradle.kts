@@ -22,6 +22,7 @@ android {
             optimization {
                 enable = true
             }
+            proguardFiles("proguard-rules.pro")
         }
     }
     compileOptions {

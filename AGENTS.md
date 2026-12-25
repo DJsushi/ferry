@@ -33,6 +33,13 @@ video or audio. Spotify tracks are matched to YouTube Music.
 - Emulator, headless:
   `steam-run ~/Android/Sdk/emulator/emulator -avd Medium_Phone_API_37.0 -no-snapshot-save -no-boot-anim -no-window -gpu swiftshader_indirect`
   then `adb wait-for-device` and wait for `getprop sys.boot_completed` = 1. Stop it when done.
+- Second AVD `Ferry_API_28` (Android 9, storage permission and media scan); add `-port 5556` to run
+  both, then pick one with `adb -s emulator-5556`. Grant storage through Ferry's own dialog:
+  `pm grant` of the write permission alone leaves the storage unwritable there.
+- The minified release breaks where debug works (reflection in the engine library, see
+  `app/proguard-rules.pro`), so run it after dependency changes: `./gradlew :app:assembleRelease
+  :app:assembleDebug` also builds an unsigned x86_64 release APK; sign it with
+  `~/.android/debug.keystore`.
 - Install: `adb install -r app/build/outputs/apk/debug/app-x86_64-debug.apk`.
 - Share a link to Ferry:
   `adb shell am start -a android.intent.action.SEND -t text/plain -n dev.gaens.ferry/.ShareSave --es android.intent.extra.TEXT "'<url>'"`
