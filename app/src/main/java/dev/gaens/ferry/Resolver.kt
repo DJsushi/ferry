@@ -44,12 +44,15 @@ object Resolver {
     private suspend fun reddit(context: Context, link: SharedLink, reddit: Reddit.Link): MediaItem {
         val video = when (reddit) {
             is Reddit.Link.Video -> Reddit.Video(reddit.id, null, null)
-            is Reddit.Link.Post -> Reddit.fetchEmbed(reddit)
-            is Reddit.Link.Share -> Reddit.resolveShare(reddit)?.let(Reddit::fetchEmbed)
-        } ?: throw ShareFailure(R.string.link_not_supported) // shortcut: WebView fallback comes in task 4.7
+            is Reddit.Link.Post -> embed(reddit)
+            is Reddit.Link.Share -> runCatching { Reddit.resolveShare(reddit) }.getOrNull()?.let { embed(it) }
+        } ?: RedditWebView.video(context, link.url) ?: throw ShareFailure(R.string.link_not_supported)
         val item = item(context, Reddit.manifestUrl(video.videoId), link.site)
         return item.copy(info = item.info.copy(title = video.title ?: item.info.title, thumbnail = video.thumbnail ?: item.info.thumbnail))
     }
+
+    /** Null on any failure of the embed route, so the WebView gets its turn. */
+    private fun embed(post: Reddit.Link.Post): Reddit.Video? = runCatching { Reddit.fetchEmbed(post) }.getOrNull()
 
     private suspend fun item(context: Context, url: String, site: String): MediaItem {
         val dl = Engine.ready(context)

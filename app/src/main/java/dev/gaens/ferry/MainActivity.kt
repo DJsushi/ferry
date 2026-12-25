@@ -63,7 +63,12 @@ private fun ResolverCheck() {
                 val item = Resolver.resolve(context, SharedLink.parse(url)!!).single()
                 "${item.info.site}: ${item.info.title} | ${item.info.heights.maxOrNull()}p ${item.info.audioCodec} | ${item.url}"
             }.getOrElse { "${url.take(30)}: failed: ${(it as? ShareFailure)?.let { f -> context.getString(f.messageRes) } ?: it.message}" }
-        }.joinToString("\n")
+        }.plus(
+            // The embed route forced off: the WebView fallback alone.
+            runCatching {
+                RedditWebView.video(context, "https://www.reddit.com/r/aww/comments/90bu6w/")?.let { "webview: ${it.videoId} | ${it.title?.take(40)}" } ?: "webview: no video"
+            }.getOrElse { "webview: failed: ${it.message}" }
+        ).joinToString("\n")
     }
     Text("resolve:\n$result", style = MaterialTheme.typography.bodySmall)
 }

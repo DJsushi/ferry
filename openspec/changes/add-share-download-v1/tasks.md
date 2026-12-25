@@ -29,7 +29,7 @@
 - [x] 4.4 Collect a fixture set of 10 real tracks (pop, non-Latin titles, remixes, live, featured artists) and tune tolerance and threshold; verify every fixture picks the expected result, and record the final values in `design.md`
 - [x] 4.5 Resolve Reddit `/s/` share links by following the redirect, and map post URLs (www, old, m, with a title slug or a query) to `embed.reddit.com/r/<sub>/comments/<id>/`; verify unit tests on each URL shape
 - [x] 4.6 Read the `v.redd.it` video ID, title and thumbnail from the embed page fetched with a browser User-Agent, and hand `https://v.redd.it/<id>/DASHPlaylist.mpd` to the engine; verify a unit test on a saved embed-page fixture, and a test that a page without a Reddit video gives "This link isn't supported"
-- [ ] 4.7 Fall back to a hidden WebView that loads the post page and reads the same video ID when the embed route fails; verify on the emulator with the embed route forced to fail
+- [x] 4.7 Fall back to a hidden WebView that loads the post page and reads the same video ID when the embed route fails; verify on the emulator with the embed route forced to fail
 
 ## 5. Share sheet UI
 
