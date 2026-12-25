@@ -1,0 +1,21 @@
+# Tasks
+
+## 1. Stored record
+
+- [ ] 1.1 Store the post's title, the place in the post and the list's mode, and group records by job; verify unit tests for groups, order, old records and a store reload
+- [ ] 1.2 Remove records at once and files later, with undo; verify unit tests for undo, for the file after the time is over, and for a file shared again meanwhile
+
+## 2. List
+
+- [ ] 2.1 Compact rows, the grouped mode and the button that switches; verify Compose UI tests per scenario, an `@Preview` per state, and the number of rows on the emulator
+- [ ] 2.2 A page per group; verify Compose UI tests for opening, going back and removing the last file
+- [ ] 2.3 Select, send and remove several with undo; verify Compose UI tests per scenario, and on the emulator that the share menu gets all files
+
+## 3. Notifications
+
+- [ ] 3.1 Progress with picture, title, item and estimated size, where only the bar moves; verify unit tests of the text, and on the emulator that it stays the same during an item
+- [ ] 3.2 Finished and failed notifications with picture, contents, size, folder and reason; verify unit tests per scenario, and on the emulator for a send left behind and for a save
+
+## 4. Integration
+
+- [ ] 4.1 Run the minified release on API 37 and the debug build on API 28: send a post, send it again as a group, send two files of different posts, remove and undo; verify the APK size stays under 100 MB
