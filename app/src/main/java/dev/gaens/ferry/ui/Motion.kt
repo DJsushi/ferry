@@ -3,6 +3,7 @@ package dev.gaens.ferry.ui
 import android.content.Context
 import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -20,12 +21,14 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -97,20 +100,29 @@ fun LazyItemScope.moving(): Modifier {
     return Modifier.animateItem(effects(), spatial(), fastEffects())
 }
 
-/** A bottom sheet for as long as there is a [value]. When that turns null it slides away, still showing the last one. */
+/**
+ * A bottom sheet for as long as there is a [value]. When that turns null it slides away, still showing the last one.
+ * With [onRefuse] the user cannot close it: it springs back and calls that instead of [onDismiss].
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun <T : Any> Sheet(value: T?, onDismiss: () -> Unit, content: @Composable ColumnScope.(T) -> Unit) {
+fun <T : Any> Sheet(value: T?, onDismiss: () -> Unit, onRefuse: (() -> Unit)? = null, content: @Composable ColumnScope.(T) -> Unit) {
     var shown by remember { mutableStateOf(value) }
     if (value != null) shown = value
     val held = shown ?: return
+    val refuse by rememberUpdatedState(onRefuse.takeIf { value != null })
+    // Remembered: a new function would make a new state, and the sheet would slide in again.
+    val mayChange = remember { { to: SheetValue -> to != SheetValue.Hidden || refuse == null || false.also { refuse?.invoke() } } }
     // Fully open: a half-open sheet would hide the buttons at its end on small phones.
-    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true, mayChange)
     LaunchedEffect(value == null) {
         if (value == null) {
             sheet.hide()
             shown = null
         }
     }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet) { content(held) }
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet) {
+        BackHandler(refuse != null) { refuse?.invoke() } // on back the sheet would close without asking its state
+        content(held)
+    }
 }

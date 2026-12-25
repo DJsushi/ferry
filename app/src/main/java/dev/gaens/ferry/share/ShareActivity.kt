@@ -14,6 +14,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -123,6 +124,10 @@ class ShareActivity : ComponentActivity() {
                     if (model.state.value == SheetState.Closed) return@ShareSheet
                     // At once: Android may stop a finished activity only seconds later.
                     Fetches.onScreen -= model.id
+                    if (model.state.value is SheetState.Fetching) {
+                        val seen = NotificationManagerCompat.from(this).areNotificationsEnabled()
+                        Toast.makeText(this, if (seen) R.string.goes_on_notice else R.string.goes_on_list, Toast.LENGTH_LONG).show()
+                    }
                     model.close()?.let { Fetches.start(this, model.id, it) }
                     slideAway()
                 },

@@ -4,12 +4,15 @@ import android.net.Uri
 import android.os.Looper
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -49,7 +52,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -353,13 +358,15 @@ class ShareSheetTest {
     private fun photo(n: Int) = Listing.photo("Instagram $n", "https://example.com/$n.jpg", null, "Photo by someone", postLink.site, "Post by someone")
         .let { it.copy(info = it.info.copy(streams = it.info.streams.map { s -> s.copy(size = 1_000_000) })) }
 
+    private var dismissed = 0
+
     /** What was fetched, once the button is pressed. */
     private fun sharePost(items: List<MediaItem>, sent: MutableList<FetchRequest> = mutableListOf(), downloaded: (String) -> Set<Choice> = { emptySet() }): MutableList<FetchRequest> {
         val model = ShareViewModel(defaults, { _, r -> sent += r; flowOf(FetchState.Running(null)) }, downloaded = downloaded) { items }
         model.start(postLink, ShareAction.SEND)
         compose.setContent {
             val state by model.state.collectAsState()
-            FerryTheme { if (state != SheetState.Closed) ShareSheet(ShareAction.SEND, state, model::confirm, {}, {}) }
+            FerryTheme { if (state != SheetState.Closed) ShareSheet(ShareAction.SEND, state, model::confirm, {}, { dismissed++ }) }
         }
         return sent
     }
@@ -425,6 +432,76 @@ class ShareSheetTest {
         compose.onNodeWithText("Show less").performClick()
         compose.onNodeWithContentDescription("Part 3, Video").assertIsOn()
         compose.onNodeWithText("instagram.com · 3 of 80 picked").assertExists()
+    }
+
+    private fun swipeAway() = compose.onNodeWithText("Post by someone").performTouchInput { swipeDown(startY = 0f, endY = 3000f) }
+    private fun tapBeside() = compose.onNodeWithContentDescription("Close sheet").performTouchInput { click(topCenter) }
+
+    @Test fun `closing asks once something was picked, and stay keeps it`() {
+        sharePost(listOf(video(1), photo(2)))
+        compose.onNodeWithContentDescription("2 of 2, Photo").performClick()
+        compose.waitForIdle() // Espresso does not wait for Compose
+        for (close in listOf({ Espresso.pressBack() }, { swipeAway(); Unit }, { tapBeside(); Unit })) {
+            close()
+            compose.onNodeWithText("Leave without sending?").assertExists()
+            compose.onNodeWithText("Stay").performClick()
+            compose.onNodeWithText("Leave without sending?").assertDoesNotExist()
+            compose.onNodeWithText("instagram.com · 2 of 2 picked").assertIsDisplayed()
+        }
+        assertEquals(0, dismissed)
+        Espresso.pressBack()
+        compose.onNodeWithText("Leave").performClick()
+        compose.waitForIdle()
+        assertEquals(1, dismissed)
+        compose.onNodeWithText("Leave without sending?").assertDoesNotExist()
+    }
+
+    @Test fun `a changed quality or a ticked remember is asked about too`() {
+        for (change in listOf("480p", "Remember for this site")) assertTrue(change, asksAfter { compose.onNodeWithText(change).performClick() })
+    }
+
+    @Test fun `nothing changed is not asked about, nor a send under way`() {
+        assertFalse(asksAfter {})
+        assertFalse(asksAfter { compose.onNodeWithText("MP4").performClick() }) // chosen already
+        assertFalse(asksAfter {
+            compose.onNodeWithText("480p").performClick()
+            compose.onNodeWithText("Send - about 20 MB").performClick()
+        })
+    }
+
+    private var shared by mutableStateOf<ShareViewModel?>(null)
+    /** Whether the back button leads to the question after [action] in a new sheet. */
+    private fun asksAfter(action: () -> Unit): Boolean {
+        val first = shared == null
+        shared = ShareViewModel(defaults, { _, _ -> flowOf(FetchState.Running(null)) }) { listOf(sizedItem) }.apply { start(spotifyLink, ShareAction.SEND) }
+        if (first) compose.setContent {
+            key(shared) {
+                val model = shared!!
+                val state by model.state.collectAsState()
+                FerryTheme { ShareSheet(ShareAction.SEND, state, model::confirm, {}, { dismissed++ }) }
+            }
+        }
+        compose.waitForIdle()
+        action()
+        compose.waitForIdle()
+        val before = dismissed
+        Espresso.pressBack()
+        compose.waitForIdle()
+        val asks = compose.onAllNodesWithText("Leave without sending?").fetchSemanticsNodes().isNotEmpty()
+        assertEquals(if (asks) before else before + 1, dismissed)
+        return asks
+    }
+
+    @Test fun `scrolling the list past its top keeps the sheet`() {
+        sharePost((1..80).map { video(it, "Part $it") })
+        compose.onNodeWithText("Show all").performClick()
+        compose.onNodeWithText("Part 1").performTouchInput { swipeDown(startY = 0f, endY = 3000f) }
+        compose.waitForIdle()
+        assertEquals(0, dismissed)
+        compose.onNodeWithText("Part 1").assertIsDisplayed()
+        tapBeside()
+        compose.waitForIdle()
+        assertEquals(1, dismissed)
     }
 
     @Test fun `already downloaded needs all picks`() {

@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.LinearProgressIndicator
@@ -41,6 +42,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -59,6 +61,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -68,6 +73,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import dev.gaens.ferry.R
 import dev.gaens.ferry.media.Choice
@@ -113,7 +119,7 @@ private val SheetState.item: MediaItem?
         SheetState.Loading, SheetState.Closed -> null
     }
 
-/** Slides away when [state] turns to closed. [onScreen] hears when it is there and when it is gone. */
+/** Slides away when [state] turns to closed. Before the user loses choices it asks. [onScreen] hears when it is there and when it is gone. */
 @Composable
 fun ShareSheet(
     action: ShareAction,
@@ -123,16 +129,26 @@ fun ShareSheet(
     onDismiss: () -> Unit,
     onScreen: (Boolean) -> Unit = {},
 ) {
-    Sheet(state.takeIf { it != SheetState.Closed }, onDismiss) {
+    var changed by rememberSaveable { mutableStateOf(false) }
+    var asking by rememberSaveable { mutableStateOf(false) }
+    val losing = changed && state is SheetState.Ready
+    Sheet(state.takeIf { it != SheetState.Closed }, onDismiss, onRefuse = { asking = true }.takeIf { losing }) {
         DisposableEffect(Unit) {
             onScreen(true)
             onDispose { onScreen(false) }
         }
-        SheetContent(action, it, onConfirm, onCancel)
+        SheetContent(action, it, onConfirm, onCancel, onChange = { changed = true })
     }
+    if (asking && losing) AlertDialog(
+        onDismissRequest = { asking = false },
+        title = { Text(stringResource(if (action == ShareAction.SEND) R.string.leave_sending else R.string.leave_saving)) },
+        text = { Text(stringResource(R.string.leave_choices)) },
+        confirmButton = { TextButton({ asking = false; changed = false; onDismiss() }) { Text(stringResource(R.string.leave)) } },
+        dismissButton = { TextButton({ asking = false }) { Text(stringResource(R.string.stay)) } },
+    )
 }
 
-/** The sheet's body, apart from the sheet itself so that previews and tests can show it. */
+/** The sheet's body, apart from the sheet itself so that previews and tests can show it. [onChange] hears of picks and changed choices. */
 @Composable
 fun SheetContent(
     action: ShareAction,
@@ -140,6 +156,7 @@ fun SheetContent(
     onConfirm: (picked: List<MediaItem>, Choice, remember: Boolean) -> Unit,
     onCancel: () -> Unit,
     thumbnail: Bitmap? = state.item?.info?.thumbnail?.let { rememberThumbnail(it) },
+    onChange: () -> Unit = {},
 ) {
     // Kept while its choices fade out for the progress.
     var last by remember { mutableStateOf<SheetState.Ready?>(null) }
@@ -147,7 +164,7 @@ fun SheetContent(
     val ready = last
     // Keyed on the first item, so a rotation keeps the choice and the picks but a new link starts from its offer.
     var picks by rememberSaveable(ready?.item?.id) { mutableStateOf(listOfNotNull(ready?.item?.id)) }
-    val toggle = { id: String -> picks = if (id in picks) picks - id else picks + id }
+    val toggle = { id: String -> picks = if (id in picks) picks - id else picks + id; onChange() }
     var showAll by rememberSaveable { mutableStateOf(false) }
     val picked = ready?.items?.filter { it.id in picks }.orEmpty()
     val several = ready != null && ready.items.size > 1
@@ -156,7 +173,9 @@ fun SheetContent(
 
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
         // On a small screen this part scrolls, and the button stays in reach.
-        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+        Column(
+            Modifier.weight(1f, fill = false).then(if (showAll && several) Modifier.nestedScroll(KeepLeftovers) else Modifier).verticalScroll(rememberScrollState()),
+        ) {
             Fade(several && state is SheetState.Ready, resize = true) { picking ->
                 if (picking && ready != null) Picker(ready.items, picked, showAll, onShowAll = { showAll = it }, toggle)
                 else Preview(state.item, thumbnail, (state as? SheetState.Fetching)?.count ?: 1)
@@ -168,7 +187,7 @@ fun SheetContent(
                 val hasChoices = ready.offer.initial != Options.PHOTO && (picked.isEmpty() || picked.any { !it.info.photo })
                 val choosing = state is SheetState.Ready
                 Appear(choosing && hasChoices) {
-                    Column(Modifier.padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { ChoiceRows(ready.offer, current) { choice = it } }
+                    Column(Modifier.padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { ChoiceRows(ready.offer, current) { if (it != current) onChange(); choice = it } }
                 }
                 val notice = when {
                     picked.isNotEmpty() && picked.all { Options.fit(current, it.info) in ready.downloaded[it.id].orEmpty() } -> R.string.already_downloaded
@@ -188,7 +207,7 @@ fun SheetContent(
                 Appear(choosing && hasChoices) {
                     Row(
                         Modifier.padding(top = 8.dp).fillMaxWidth().heightIn(min = 48.dp)
-                            .toggleable(value = rememberChoice, role = Role.Checkbox, onValueChange = { rememberChoice = it }),
+                            .toggleable(value = rememberChoice, role = Role.Checkbox, onValueChange = { rememberChoice = it; onChange() }),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Checkbox(checked = rememberChoice, onCheckedChange = null)
@@ -220,6 +239,12 @@ fun SheetContent(
             }
         }
     }
+}
+
+/** Keeps what is left of a scroll at the end of a list from dragging the sheet away. */
+private object KeepLeftovers : NestedScrollConnection {
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource) = available
+    override suspend fun onPostFling(consumed: Velocity, available: Velocity) = available
 }
 
 @Composable

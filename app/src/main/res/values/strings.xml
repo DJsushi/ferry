@@ -33,6 +33,13 @@
     <string name="channel_progress">Downloads in progress</string>
     <string name="channel_result">Finished downloads</string>
     <string name="cancel">Cancel</string>
+    <string name="leave_sending">Leave without sending?</string>
+    <string name="leave_saving">Leave without downloading?</string>
+    <string name="leave_choices">What you picked or changed here will be lost.</string>
+    <string name="leave">Leave</string>
+    <string name="stay">Stay</string>
+    <string name="goes_on_notice">Still downloading. Watch for a notification when it\'s ready to send.</string>
+    <string name="goes_on_list">Still downloading. You\'ll find it in Ferry when it\'s ready.</string>
     <string name="update_failed">Update failed. The current version stays in use.</string>
     <string name="saved">Saved</string>
     <string name="storage_needed">Ferry needs storage access to save files</string>

@@ -49,3 +49,9 @@ the job and the sheet need not pass it around. The estimate for the progress com
 - [Without the notification permission none of this is seen] -> as today; the list has the files.
 - [A cancelled share that reused files of an earlier one] -> those files stay split off from their old
   group, because the job claims them before it downloads the rest; that protects them from the clean-up.
+
+## Open Questions
+
+- Better names for groups, proposed to the user on 2026-12-25 and not answered yet: an Instagram post by its account
+  and caption ("natgeo - Monkeys & humans…"; yt-dlp gives the caption as `description` with every item), and a
+  group stored without a title by its first file's title instead of "2 items".
