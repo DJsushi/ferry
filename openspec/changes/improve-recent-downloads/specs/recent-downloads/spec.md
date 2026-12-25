@@ -49,6 +49,18 @@ a single file's at a glance: stacked pictures with the number of files on them.
 - **WHEN** a file of an earlier share is sent again with another share
 - **THEN** it is listed only with the later share
 
+### Requirement: Name of an Instagram post
+Where Ferry names an Instagram post, it SHALL use the account and the first line of the caption, without a leading credit of
+the pictures. Without a caption it SHALL say whose post it is.
+
+#### Scenario: Post with a caption
+- **WHEN** several items of a post by natgeo with the caption "Videos by @michaelgeorge | Monkeys & humans, humans & monkeys." are sent
+- **THEN** the group is called "natgeo - Monkeys & humans, humans & monkeys."
+
+#### Scenario: No caption
+- **WHEN** the post has no caption
+- **THEN** the group is called "Post by natgeo"
+
 ### Requirement: Send a group again
 A group's row SHALL have a send button that opens the Android share menu once with all of its files, in
 the post's order, without a download.

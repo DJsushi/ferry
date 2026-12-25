@@ -25,6 +25,9 @@ build the same one.
 - Selecting starts with a long press, only where rows are single files. Send is at the bottom right,
   remove to its left, smaller and plain. Rows have no remove button.
 - Removing shows "Undo" for a few seconds.
+- An Instagram post is named by its account and the first line of its caption, "natgeo - Monkeys & humans…", without
+  a leading credit such as "Videos by @someone |", which would fill the line. Without a caption it stays "Post by natgeo".
+  Groups stored before keep their name; Ferry is not released, so old data needs no care.
 - Only the bar moves in the progress notification. Numbers that change twice a second cannot be read.
 
 ### A group is a job
@@ -49,9 +52,3 @@ the job and the sheet need not pass it around. The estimate for the progress com
 - [Without the notification permission none of this is seen] -> as today; the list has the files.
 - [A cancelled share that reused files of an earlier one] -> those files stay split off from their old
   group, because the job claims them before it downloads the rest; that protects them from the clean-up.
-
-## Open Questions
-
-- Better names for groups, proposed to the user on 2026-12-25 and not answered yet: an Instagram post by its account
-  and caption ("natgeo - Monkeys & humans…"; yt-dlp gives the caption as `description` with every item), and a
-  group stored without a title by its first file's title instead of "2 items".

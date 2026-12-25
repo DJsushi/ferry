@@ -11,6 +11,7 @@
 - [x] 2.2 A page per group; verify Compose UI tests for opening, going back and removing the last file
 - [x] 2.3 Select, send and remove several with undo; verify Compose UI tests per scenario, and on the emulator that the share menu gets all files
 - [x] 2.4 "Groups | Files" at the top, stacked pictures with a count, and the file's own title on the page of an untitled group with one file left; verify Compose UI tests per scenario, and screenshots in light and dark
+- [x] 2.5 Name Instagram posts by account and caption; verify unit tests on a real post, and the list on the emulator
 
 ## 3. Notifications
 

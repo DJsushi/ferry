@@ -1,5 +1,7 @@
 package dev.gaens.ferry.resolve
 
+import com.fasterxml.jackson.databind.node.ObjectNode
+import com.yausername.youtubedl_android.YoutubeDL
 import dev.gaens.ferry.media.Choice
 import dev.gaens.ferry.media.Format
 import dev.gaens.ferry.media.MediaType
@@ -31,6 +33,20 @@ class ListingTest {
         assertTrue(items.all { it.info.photo && !it.info.hasVideo && it.url.startsWith("https://instagram.") && it.url.endsWith(".jpg") })
         assertEquals(3, items.map { it.url }.toSet().size)
         assertEquals("Photo by natgeo", items[0].info.title)
+    }
+
+    @Test fun `an instagram post is named by its account and caption, without the credit in front`() {
+        val out = out("instagram_caption")
+        assertEquals(setOf("natgeo - Monkeys & humans, humans & monkeys. Both doing what they do best."), Listing.parse(out, POST, "instagram.com").map { it.post }.toSet())
+        fun name(caption: String?): String? {
+            val item = YoutubeDL.objectMapper.readTree(out.lines()[0]) as ObjectNode
+            return Listing.parse(item.put("description", caption).toString(), POST, "instagram.com")[0].post
+        }
+        assertEquals("natgeo - A walk by @someone", name("\n A walk by @someone \nand more"))
+        assertEquals("natgeo - Monkeys", name("Photos by @one and @two | Monkeys"))
+        assertEquals("natgeo - Photos by @someone", name("Photos by @someone")) // nothing else to say
+        assertEquals("Post by natgeo", name(" \n"))
+        assertEquals("Post by natgeo", name(null))
     }
 
     @Test fun `a playlist gives titles, lengths and each video's own address`() {

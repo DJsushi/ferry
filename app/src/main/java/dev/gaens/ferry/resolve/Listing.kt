@@ -18,6 +18,9 @@ object Listing {
     /** Sites with sound only, for items whose formats are not known yet. */
     private val AUDIO_SITES = listOf("Soundcloud", "Bandcamp", "Audiomack", "Mixcloud")
 
+    /** "Videos by @someone | " before what a caption is about. */
+    private val CREDIT = Regex("""^\w+ by @[^|]*\|\s*(?=\S)""")
+
     fun parse(out: String, url: String, site: String): List<MediaItem> = out.lineSequence()
         .filter { it.startsWith("{") }
         .map { item(JSON.readTree(it), url, site) }
@@ -40,7 +43,7 @@ object Listing {
         val video = JSON.treeToValue(json, VideoInfo::class.java)
         val id = itemId(url, video).let { if (it == url && index > 1) "$url $index" else it }
         val info = MediaInfo.from(video, site)
-        val post = json.text("playlist_title")
+        val post = postName(json)
         // Instagram's photos come as videos without formats; the last picture is the photo itself.
         if (video.extractor == "Instagram" && info.streams.isEmpty() && pictures.isNotEmpty()) {
             return photo(id, pictures.last(), info.thumbnail, info.title.replaceFirst("Video by", "Photo by"), site, post)
@@ -54,6 +57,16 @@ object Listing {
             streams = listOf(Stream(false, false, null, null, null, 0, null, url))),
         id = id, post = post,
     )
+
+    /** On Instagram "account - caption", because the title there only says whose post it is. */
+    private fun postName(json: JsonNode): String? {
+        val title = json.text("playlist_title")
+        if (title == null || json.text("extractor") != "Instagram") return title
+        val account = json.text("channel") ?: return title
+        val caption = json.text("description")?.lineSequence()?.map { it.trim() }?.firstOrNull { it.isNotEmpty() } ?: return title
+        // Cut, because a job's data has little room and a caption may have thousands of letters.
+        return "$account - ${caption.replace(CREDIT, "")}".take(200)
+    }
 
     /** The generic extractor takes the id from the URL's end, which is the same for every Reddit video. */
     internal fun itemId(url: String, info: VideoInfo) =
