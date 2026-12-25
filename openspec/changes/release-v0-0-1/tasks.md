@@ -14,7 +14,7 @@
 
 ## 3. Release workflow
 
-- [ ] 3.1 Add release-please's configuration and manifest; verify a dry run proposes 0.0.1 with a short changelog (after 5.1 if it needs the repository)
+- [x] 3.1 Add release-please's configuration and manifest; verify a dry run proposes 0.0.1 with a short changelog (after 5.1 if it needs the repository)
 - [x] 3.2 Add the workflow with its test, release-please and build jobs, actions pinned to commits; verify `actionlint` passes and that the build job's commands run locally and give two APKs with the expected names
 
 ## 4. README
@@ -24,7 +24,7 @@
 
 ## 5. Publish
 
-- [ ] 5.1 Look through the files and the history for secrets and personal data once more, then create the public repository `DJsushi/ferry` with a description, let Actions create pull requests, and push; verify the test job passes on GitHub
+- [x] 5.1 Look through the files and the history for secrets and personal data once more, then create the public repository `DJsushi/ferry` with a description, let Actions create pull requests, and push; verify the test job passes on GitHub
 - [ ] 5.2 The user sets the two secrets with the commands given to them; verify `gh secret list` shows both
 - [ ] 5.3 Try the minified release signed with the real key on the user's phone: save, send, a Spotify track; verify the user confirms it
 - [ ] 5.4 After the user's go-ahead, merge the release pull request; verify `v0.0.1` is public with both APKs and that their certificate matches the README
@@ -37,3 +37,4 @@
 ## 7. Follow-ups
 
 - [ ] 7.1 With the second release, check that Obtainium offers it and that the update keeps settings and list
+- [ ] 7.2 With the second release pull request, check that it raises the version in `app/build.gradle.kts`; the first one had nothing to change there
