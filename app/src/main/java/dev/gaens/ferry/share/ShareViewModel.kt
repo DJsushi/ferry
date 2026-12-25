@@ -15,15 +15,18 @@ import dev.gaens.ferry.media.MediaInfo
 import dev.gaens.ferry.media.Options
 import dev.gaens.ferry.resolve.LinkResolver
 import dev.gaens.ferry.resolve.MediaItem
+import dev.gaens.ferry.resolve.ReadLinks
 import dev.gaens.ferry.resolve.ShareFailure
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** How a share ends in the activity: the sheet closes and this happens. */
 sealed interface ShareEnd {
@@ -43,6 +46,9 @@ class ShareViewModel(
     private val askSizes: suspend (MediaInfo) -> MediaInfo = { it },
     /** The choices whose file is already there, for a `MediaItem.id`. */
     private val downloaded: suspend (String) -> Set<Choice> = { emptySet() },
+    private val links: ReadLinks? = null,
+    /** The link as [links] knows it. */
+    private val canonical: suspend (SharedLink) -> SharedLink = { it },
     private val resolver: LinkResolver,
 ) : ViewModel() {
     /** The share's id, and its job's. */
@@ -72,26 +78,46 @@ class ShareViewModel(
             }
             unread = default
             state.value = if (default == null) SheetState.Loading else SheetState.Fetching(null, null)
+            val address = canonical(link)
+            val known = links?.let { withContext(Dispatchers.IO) { it.get(address.url) } }
+            if (known != null && default == null) state.value = ready(known)
+            if (known != null && default != null) {
+                val choice = Options.fit(default, known.info)
+                if (choice in downloaded(known.id)) {
+                    unread = null
+                    return@launch send(known, choice)
+                }
+            }
             val item = try {
-                resolver.resolve(link).single() // v1: one item per share
+                resolver.resolve(address).single() // v1: one item per share
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.w("FerryShare", "resolve failed", e)
+                if (known != null && default == null) return@launch // the sheet goes on with what it has
                 unread = null
                 end.value = ShareEnd.Message((e as? ShareFailure)?.messageRes ?: R.string.link_unreadable)
                 return@launch
             }
+            keep(address, item)
             if (default == null) {
-                state.value = SheetState.Ready(item, Options.offer(item.info), downloaded(item.id))
-                val info = askSizes(item.info)
+                if (known == null) state.value = ready(item)
+                val sized = item.copy(info = askSizes(item.info))
+                keep(address, sized)
+                val ready = ready(sized)
                 // The user may have pressed the button meanwhile.
-                state.update { if (it is SheetState.Ready) it.copy(item = item.copy(info = info)) else it }
+                state.update { if (it is SheetState.Ready) ready else it }
             } else {
                 unread = null
                 send(item, Options.fit(default, item.info))
             }
         }
+    }
+
+    private suspend fun ready(item: MediaItem) = SheetState.Ready(item, Options.offer(item.info), downloaded(item.id))
+
+    private suspend fun keep(address: SharedLink, item: MediaItem) {
+        if (links != null) withContext(Dispatchers.IO) { links.put(address.url, item) }
     }
 
     /**
@@ -107,6 +133,7 @@ class ShareViewModel(
 
     /** The sheet's action button. */
     fun confirm(item: MediaItem, choice: Choice, remember: Boolean) {
+        reading?.cancel() // at most a second read or the sizes, and the job should not wait for the engine
         state.value = if (action == ShareAction.SEND) SheetState.Fetching(item, null) else SheetState.Closed
         viewModelScope.launch {
             // Before the end: closing the activity would cancel the write.

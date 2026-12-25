@@ -1,6 +1,7 @@
 package dev.gaens.ferry.share
 
 import android.net.Uri
+import android.os.Looper
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.assertIsEnabled
@@ -25,6 +26,7 @@ import dev.gaens.ferry.media.MediaType
 import dev.gaens.ferry.media.Quality
 import dev.gaens.ferry.media.Stream
 import dev.gaens.ferry.resolve.MediaItem
+import dev.gaens.ferry.resolve.ReadLinks
 import dev.gaens.ferry.resolve.ShareFailure
 import dev.gaens.ferry.resolve.spotify.SpotifyTrack
 import dev.gaens.ferry.resolve.spotify.YtMusicSong
@@ -43,6 +45,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 
 @RunWith(AndroidJUnit4::class)
 class ShareSheetTest {
@@ -118,6 +121,57 @@ class ShareSheetTest {
         compose.onNodeWithText("Already downloaded").assertExists()
         compose.onNodeWithText("1080p").performClick()
         compose.onNodeWithText("Already downloaded").assertDoesNotExist()
+    }
+
+    private val links by lazy { ReadLinks(File(folder.root, "links")) }
+
+    /** For work that hops to a background thread and back. */
+    private fun await(condition: () -> Boolean) = compose.waitUntil(5_000) { shadowOf(Looper.getMainLooper()).idle(); condition() }
+
+    @Test fun `a known link is ready at once and gains what is new, keeping the choice`() {
+        links.put(spotifyLink.url, sizedItem.copy(info = sizedItem.info.copy(heights = setOf(480))))
+        val answer = CompletableDeferred<List<MediaItem>>()
+        val model = ShareViewModel(defaults, links = links) { answer.await() }
+        model.start(spotifyLink, ShareAction.SEND)
+        await { model.state.value is SheetState.Ready }
+        showSheet(model, ShareAction.SEND)
+
+        compose.onNodeWithText("Send - about 60 MB").assertIsEnabled()
+        compose.onNodeWithText("480p").performClick()
+        compose.onNodeWithText("1080p").assertDoesNotExist()
+        answer.complete(listOf(sizedItem))
+        await { (model.state.value as SheetState.Ready).item == sizedItem }
+        compose.onNodeWithText("1080p").assertExists()
+        compose.onNodeWithText("Send - about 20 MB").assertIsEnabled()
+        assertEquals(sizedItem, links.get(spotifyLink.url))
+    }
+
+    @Test fun `a known link stays usable when reading it again fails`() {
+        links.put(spotifyLink.url, sizedItem)
+        var failed = false
+        val model = ShareViewModel(defaults, links = links) { failed = true; throw ShareFailure(R.string.no_network) }
+        model.start(spotifyLink, ShareAction.SEND)
+        await { failed }
+        showSheet(model, ShareAction.SEND)
+        compose.onNodeWithText("Send - about 60 MB").assertIsEnabled()
+        assertNull(model.end.value)
+    }
+
+    @Test fun `a send default trusts a known link only when the file is there`() {
+        val stored = Choice(MediaType.VIDEO, Quality.Height(480), Format.MP4)
+        runBlocking { defaults.set(SiteDefault(spotifyLink.site, ShareAction.SEND, stored)) }
+        links.put(spotifyLink.url, sizedItem)
+        fun readings(have: Set<Choice>): Int {
+            var reads = 0
+            val sent = mutableListOf<FetchRequest>()
+            val model = ShareViewModel(defaults, { _, r -> sent += r; flowOf(FetchState.Running(null)) }, downloaded = { have }, links = links) { reads++; listOf(sizedItem) }
+            model.start(spotifyLink, ShareAction.SEND)
+            await { sent.isNotEmpty() }
+            assertEquals(stored, sent.single().choice)
+            return reads
+        }
+        assertEquals(0, readings(setOf(stored)))
+        assertEquals(1, readings(emptySet()))
     }
 
     @Test fun `the button works before its size is known`() {

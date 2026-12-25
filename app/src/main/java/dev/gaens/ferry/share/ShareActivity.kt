@@ -26,6 +26,7 @@ import dev.gaens.ferry.fetch.FetchRequest
 import dev.gaens.ferry.fetch.Fetches
 import dev.gaens.ferry.fetch.Notifications
 import dev.gaens.ferry.recent.RecentDownloads
+import dev.gaens.ferry.resolve.ReadLinks
 import dev.gaens.ferry.resolve.Resolver
 import dev.gaens.ferry.resolve.StreamSizes
 import dev.gaens.ferry.ui.theme.FerryTheme
@@ -43,7 +44,12 @@ enum class ShareAction { SAVE, SEND }
 class ShareActivity : ComponentActivity() {
     private val model: ShareViewModel by viewModels {
         viewModelFactory {
-            initializer { ShareViewModel(SiteDefaults.of(applicationContext), { id, request -> Fetches.send(applicationContext, id, request) }, StreamSizes::ask, RecentDownloads.of(applicationContext)::choices) { Resolver.resolve(applicationContext, it) } }
+            initializer {
+                ShareViewModel(
+                    SiteDefaults.of(applicationContext), { id, request -> Fetches.send(applicationContext, id, request) }, StreamSizes::ask,
+                    RecentDownloads.of(applicationContext)::choices, ReadLinks.of(applicationContext), Resolver::canonical,
+                ) { Resolver.resolve(applicationContext, it) }
+            }
         }
     }
 

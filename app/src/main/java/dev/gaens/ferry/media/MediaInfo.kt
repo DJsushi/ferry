@@ -2,6 +2,7 @@ package dev.gaens.ferry.media
 
 import com.yausername.youtubedl_android.mapper.VideoFormat
 import com.yausername.youtubedl_android.mapper.VideoInfo
+import java.io.Serializable
 
 /** One stream yt-dlp could fetch. [kbps] is 0 and [size] (bytes) null when unknown. */
 data class Stream(
@@ -13,7 +14,7 @@ data class Stream(
     val kbps: Int,
     val size: Long?,
     val url: String?,
-)
+) : Serializable
 
 /**
  * What the sheet needs to know about one item, read from yt-dlp's `--dump-json`.
@@ -34,7 +35,7 @@ data class MediaInfo(
     val duration: Int? = null,
     /** In yt-dlp's order, worst first. */
     val streams: List<Stream> = emptyList(),
-) {
+) : Serializable {
     companion object {
         fun from(info: VideoInfo, site: String): MediaInfo {
             val formats = info.formats.orEmpty()

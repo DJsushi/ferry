@@ -3,8 +3,10 @@ package dev.gaens.ferry
 import android.app.Application
 import dev.gaens.ferry.engine.UpdateWorker
 import dev.gaens.ferry.recent.RecentDownloads
+import dev.gaens.ferry.resolve.ReadLinks
 import java.io.File
 import kotlin.concurrent.thread
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 
 class FerryApp : Application() {
@@ -13,7 +15,11 @@ class FerryApp : Application() {
         UpdateWorker.schedule(this)
         thread {
             File(cacheDir, "sent").deleteRecursively() // where version 0.0.1 kept sent files
-            runBlocking { RecentDownloads.of(this@FerryApp).clean() }
+            runBlocking {
+                val recent = RecentDownloads.of(this@FerryApp)
+                recent.clean()
+                ReadLinks.of(this@FerryApp).deleteOlderThan(System.currentTimeMillis() - recent.limits.first().days * 24 * 3_600_000L)
+            }
         }
     }
 }

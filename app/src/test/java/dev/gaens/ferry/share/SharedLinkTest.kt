@@ -58,4 +58,13 @@ class SharedLinkTest {
         assertEquals(Kind.Other, parse("https://open.spotify.com/").kind)
         assertEquals(Kind.Other, parse("https://spotify.com/track/abc").kind)
     }
+
+    @Test fun `tracking parameters are no part of what a link means`() {
+        fun clean(url: String) = parse(url).withoutTracking().url
+        assertEquals("https://youtu.be/abc", clean("https://youtu.be/abc?si=x1"))
+        assertEquals("https://youtu.be/abc?t=10", clean("https://youtu.be/abc?si=x1&t=10"))
+        assertEquals("https://www.youtube.com/watch?v=abc", clean("https://www.youtube.com/watch?v=abc&feature=shared"))
+        assertEquals("https://www.instagram.com/reel/A/", clean("https://www.instagram.com/reel/A/?igsh=MWQ1&utm_source=ig_web_copy_link"))
+        assertEquals("https://x.com/a?size=2&side=1#top", clean("https://x.com/a?size=2&side=1#top"))
+    }
 }

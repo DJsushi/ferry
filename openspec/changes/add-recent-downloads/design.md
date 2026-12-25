@@ -32,8 +32,18 @@ defaults. An entry whose file is gone is dropped when the list is read.
 Match on extractor and media ID as yt-dlp reports them, plus the encoded choice after
 `Options.fit`. Two exceptions: where yt-dlp's generic extractor is used the ID means nothing (every
 Reddit video is called "DASHPlaylist"), so the URL given to yt-dlp counts; and a Spotify track counts
-by its own ID, because its file has other tags than the YouTube song it was matched to. Ferry still reads the link first, so reuse saves the download but not those seconds.
-*Alternative:* also remember raw links and skip reading; faster, but one more thing to go stale.
+by its own ID, because its file has other tags than the YouTube song it was matched to.
+
+### A known link opens the sheet at once
+Asked for by the user on 2026-12-25. What reading a link found is kept as a file in the cache for the
+chosen period. The next share of that link shows it immediately, and Ferry reads the link again in the
+background and updates the sheet, because a new upload may gain qualities later. A failed second read
+is ignored. Where no sheet is shown (site defaults), the kept reading is used only if the file is
+already there; otherwise the link is read first, so that a default never picks from old qualities.
+
+Links are compared without tracking parameters (`si`, `igsh`, `utm_*`). Reddit makes a new `/s/` link
+for every share, so Ferry first asks where it leads, one short request, and compares the post.
+*Alternative:* read again only after a day; no background work, but old qualities until then.
 
 ### Reuse happens in the job
 `FetchWorker` looks for a match before it starts yt-dlp, so the sheet, site defaults and background

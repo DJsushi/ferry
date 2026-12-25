@@ -16,6 +16,7 @@ import dev.gaens.ferry.resolve.spotify.YtMusicSong
 import dev.gaens.ferry.resolve.spotify.YtMusic
 import dev.gaens.ferry.share.SharedLink
 import java.io.IOException
+import java.io.Serializable
 import java.net.UnknownHostException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -32,7 +33,7 @@ data class MediaItem(
     val cover: String? = null,
     /** The same for every link that leads to this item, and for no other item. */
     val id: String = url,
-)
+) : Serializable
 
 /** Turns a shared link into items; the seam that lets tests give the sheet a fake. */
 fun interface LinkResolver {
@@ -47,6 +48,19 @@ class ShareFailure(val messageRes: Int, cause: Throwable? = null) : Exception(ca
  * resolver, not a new flow; v1 always returns one item.
  */
 object Resolver {
+    /**
+     * The same item under an address that stays the same from share to share: no tracking parameters,
+     * and a Reddit post instead of the share link that Reddit makes anew each time.
+     */
+    suspend fun canonical(link: SharedLink): SharedLink = withContext(Dispatchers.IO) {
+        val post = when (val reddit = Reddit.classify(link.url)) {
+            is Reddit.Link.Post -> reddit
+            is Reddit.Link.Share -> runCatching { Reddit.resolveShare(reddit) }.getOrNull()
+            else -> null
+        }
+        if (post != null) link.copy(url = Reddit.postUrl(post)) else link.withoutTracking()
+    }
+
     suspend fun resolve(context: Context, link: SharedLink): List<MediaItem> = withContext(Dispatchers.IO) {
         when (val kind = link.kind) {
             is SharedLink.Kind.SpotifyTrack -> listOf(spotify(context, link, kind.id))

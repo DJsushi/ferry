@@ -67,4 +67,9 @@ class RedditTest {
         assertEquals(Reddit.Link.Share(share), Reddit.classify(share))
         assertEquals(null, Reddit.classify("https://www.reddit.com/user/Voodoo_io/"))
     }
+
+    @Test fun `a post's own address leads back to the post`() {
+        for (post in listOf(Reddit.Link.Post("Unexpected", "1cl9h0u"), Reddit.Link.Post("u_Voodoo_io", "1yfntnu")))
+            assertEquals(post, Reddit.classify(Reddit.postUrl(post)))
+    }
 }

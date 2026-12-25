@@ -47,6 +47,7 @@ object Reddit {
     }
 
     fun embedUrl(post: Link.Post) = "https://embed.reddit.com/r/${post.subreddit}/comments/${post.id}/"
+    fun postUrl(post: Link.Post) = "https://www.reddit.com/r/${post.subreddit}/comments/${post.id}/"
     fun manifestUrl(videoId: String) = "https://v.redd.it/$videoId/DASHPlaylist.mpd"
 
     /** Null when the page holds no Reddit-hosted video ("This link isn't supported"). */

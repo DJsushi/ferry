@@ -2,6 +2,7 @@ package dev.gaens.ferry.resolve.spotify
 
 import dev.gaens.ferry.resolve.unescapeHtml
 import java.io.IOException
+import java.io.Serializable
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -13,7 +14,7 @@ data class SpotifyTrack(
     val releaseDate: String?,
     val durationSeconds: Int,
     val coverUrl: String?,
-) {
+) : Serializable {
     val year: Int? get() = releaseDate?.take(4)?.toIntOrNull()
 
     companion object {

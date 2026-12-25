@@ -3,6 +3,7 @@ package dev.gaens.ferry.resolve.spotify
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
 import java.io.IOException
+import java.io.Serializable
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -12,7 +13,7 @@ data class YtMusicSong(
     val artists: List<String>,
     val album: String?,
     val durationSeconds: Int,
-)
+) : Serializable
 
 /** YouTube Music song search through its own InnerTube API, as ytmusicapi does. No account. */
 object YtMusic {

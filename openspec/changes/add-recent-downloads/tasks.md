@@ -25,8 +25,12 @@
 
 - [x] 5.1 On the emulator, send, save, send again, remove, and delete a saved file in the gallery; verify the list and the storage used after each step
 
-## 6. Follow-ups
+## 6. Known links
 
-- [x] 6.1 Reddit videos read through the hidden WebView had no picture, so no thumbnail in the list and no cover in audio files (the likely cause of 4.2 in `add-size-estimate`); take it from the page's player, verified with the embed route forced off
-- [ ] 6.2 Check on the phone that a video sent again from the list arrives in a chat
-- [ ] 6.3 Instagram's thumbnail links expire after some days, so older entries may show a plain box; use a frame of the file if that bothers
+- [x] 6.1 Keep what reading a link found, show it at once and read again in the background; verify unit tests per scenario, and on the emulator that a second share is ready within about a second
+
+## 7. Follow-ups
+
+- [x] 7.1 Reddit videos read through the hidden WebView had no picture, so no thumbnail in the list and no cover in audio files (the likely cause of 4.2 in `add-size-estimate`); take it from the page's player, verified with the embed route forced off
+- [x] 7.2 Check on the phone that a video sent again from the list arrives in a chat
+- [ ] 7.3 Instagram's thumbnail links expire after some days, so older entries may show a plain box; use a frame of the file if that bothers

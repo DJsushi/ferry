@@ -21,6 +21,7 @@ import dev.gaens.ferry.media.MediaType
 import dev.gaens.ferry.media.Options
 import dev.gaens.ferry.recent.Download
 import dev.gaens.ferry.recent.RecentDownloads
+import dev.gaens.ferry.resolve.ReadLinks
 import dev.gaens.ferry.resolve.Resolver
 import dev.gaens.ferry.resolve.ShareFailure
 import dev.gaens.ferry.share.ShareAction
@@ -45,7 +46,10 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
             foreground(title)
             var choice = request.choice
             val target = request.target ?: run {
-                val item = Resolver.resolve(applicationContext, link).single()
+                val links = ReadLinks.of(applicationContext)
+                val address = Resolver.canonical(link)
+                val item = links.get(address.url)?.takeIf { Options.fit(choice, it.info) in RecentDownloads.of(applicationContext).choices(it.id) }
+                    ?: Resolver.resolve(applicationContext, address).single().also { links.put(address.url, it) }
                 choice = Options.fit(choice, item.info)
                 FetchTarget.of(item)
             }

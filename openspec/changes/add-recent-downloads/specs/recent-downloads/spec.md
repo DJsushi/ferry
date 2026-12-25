@@ -57,6 +57,24 @@ Links that differ only in form but lead to the same item SHALL count as the same
 - **WHEN** a video sent from a `youtu.be` link is shared as a `youtube.com/watch` link with the same settings
 - **THEN** the existing file is used
 
+### Requirement: Known links open at once
+When a shared link was read within the chosen period, the sheet SHALL show its item and choices without
+reading the link first. Ferry SHALL read it again in the background and update what changed, keeping
+the user's choice. Links that differ only in tracking parameters, and Reddit share links to the same
+post, SHALL count as the same link.
+
+#### Scenario: Same link again
+- **WHEN** the user shares a link that was shared yesterday
+- **THEN** the sheet shows the item and an enabled button at once
+
+#### Scenario: New quality since
+- **WHEN** a known video has gained 1080p since it was last read
+- **THEN** the sheet offers 1080p once the link was read again
+
+#### Scenario: Reading again fails
+- **WHEN** the link cannot be read again, for example without a network connection
+- **THEN** the sheet stays open and an already downloaded file can still be sent
+
 ### Requirement: Remove an entry
 The user SHALL be able to remove an entry. Removing a sent item SHALL delete Ferry's private copy;
 removing a saved item SHALL leave the saved file on the device. The next share of that item SHALL

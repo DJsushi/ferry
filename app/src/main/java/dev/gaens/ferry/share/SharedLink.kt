@@ -12,7 +12,14 @@ data class SharedLink(val url: String, val site: String, val kind: Kind) {
         data object Other : Kind
     }
 
+    fun withoutTracking(): SharedLink {
+        val (page, fragment) = url.substringBefore('#') to url.substringAfter('#', "")
+        val query = page.substringAfter('?', "").split('&').filterNot { it.isEmpty() || TRACKING.matches(it.substringBefore('=')) }.joinToString("&")
+        return copy(url = page.substringBefore('?') + (if (query.isEmpty()) "" else "?$query") + if (fragment.isEmpty()) "" else "#$fragment")
+    }
+
     companion object {
+        private val TRACKING = Regex("si|igsh|igshid|feature|utm_.*")
         private val LINK = Regex("""https?://\S+""", RegexOption.IGNORE_CASE)
         private val SPOTIFY_PATH =
             Regex("""^/(?:intl-[a-z-]+/)?(track|album|playlist|artist|show)/([A-Za-z0-9]+)""")
