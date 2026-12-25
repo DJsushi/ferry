@@ -1,0 +1,20 @@
+# Spec Delta
+
+## MODIFIED Requirements
+
+### Requirement: Sent files cleaned up
+Ferry SHALL NOT keep sent files indefinitely. Sent files older than the chosen period SHALL be deleted
+the next time Ferry runs. When sent files take more than the chosen space, the oldest SHALL be
+deleted first, but never the newest one.
+
+#### Scenario: Period over
+- **WHEN** Ferry runs after a sent file got older than the chosen period
+- **THEN** that file is no longer in Ferry's storage
+
+#### Scenario: Space used up
+- **WHEN** a new sent file brings the total over the chosen space
+- **THEN** the oldest sent files are deleted until the total fits
+
+#### Scenario: One file larger than the space
+- **WHEN** a single new sent file is larger than the chosen space
+- **THEN** that file is kept and can be sent, and all older sent files are deleted

@@ -1,0 +1,61 @@
+# Design
+
+## Context
+
+See proposal.md for the motivation. Today a sent file goes to `cacheDir/sent/` and is deleted after
+24 hours; a saved one goes to MediaStore and Ferry forgets it. Opening Ferry shows the settings.
+Sizes seen while testing v1: a song 7 MB, a Reddit clip 12 MB, a 10-minute video in 480p 63 MB.
+
+Agreed with the user on 2026-12-25: the list holds sent and saved items; one week and 2 GB, both
+adjustable; reuse only when the settings match; saved files outlive their entry.
+
+## Goals / Non-Goals
+
+**Goals:** send again without waiting; bounded storage; no second copy of saved files.
+
+**Non-Goals:** a download queue, search, folders, or syncing between devices.
+
+## Decisions
+
+### Private copies move to `noBackupFilesDir`
+Android may clear `cacheDir` whenever storage runs low, which would break the promise of a week.
+`noBackupFilesDir` is left alone and stays out of cloud backups. The `FileProvider` paths change
+with it.
+*Alternative:* stay in the cache; free space for Android, but entries vanish at random.
+
+### One small record per download, in DataStore
+Item URL as given to yt-dlp, title, site, thumbnail, choice, action, time, and either the private
+file's path or the MediaStore URI. A week holds tens of entries, so no database, as for site
+defaults. An entry whose file is gone is dropped when the list is read.
+
+### The key is the resolved item, not the shared link
+Match on site and media ID as yt-dlp reports them, plus the encoded choice after
+`Options.fit`. Ferry still reads the link first, so reuse saves the download but not those seconds.
+*Alternative:* also remember raw links and skip reading; faster, but one more thing to go stale.
+
+### Reuse happens in the job
+`FetchWorker` looks for a match before it starts yt-dlp, so the sheet, site defaults and background
+sends all get it. Send to Save copies the private file into MediaStore. Save to Send shares the
+MediaStore URI. Save to Save points the "Saved" notice at the existing file.
+
+### Cleaning up
+On every start, after every send, and when a setting is lowered: first by age, then oldest first
+until the total fits, never the newest. The "Ready to send" notification of a deleted file is
+removed with it; its fixed 24-hour timeout goes.
+
+## Proposed, not yet confirmed by the user
+
+Task 1.1 settles these before anything is built.
+
+- Opening Ferry shows recent downloads and settings as two tabs at the bottom, recent first.
+- An item's age counts from its download; sending it again does not extend it.
+- Tapping an entry opens the file; "Send" and "Remove" are separate actions on it.
+- Choices for the period: 1 day, 1 week, 1 month. For the space: 500 MB, 1, 2, 5 and 10 GB.
+
+## Risks / Trade-offs
+
+- [The site replaced the video since] -> remove the entry and share again.
+- [The list shows private things to anyone holding the phone] -> entries can be removed; a "keep
+  nothing" period can be added if wanted.
+- [A receiving app still reads a file being deleted] -> an already opened file stays readable on Android.
+- [A saved file from an earlier install is no longer Ferry's to read] -> treated as gone; it downloads again.

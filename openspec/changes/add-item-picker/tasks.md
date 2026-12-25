@@ -1,0 +1,27 @@
+# Tasks
+
+## 1. Settle the unknowns
+
+- [ ] 1.1 Go through "Proposed, not yet confirmed" in `design.md` with the user; verify each point is moved to "Decisions" or changed, and the specs still match
+- [ ] 1.2 Read a real Instagram carousel (videos and photos), an X post with several videos and a YouTube playlist with yt-dlp, and save the responses as fixtures; verify `design.md` states what each gives, and whether photos can be fetched without a login
+
+## 2. Several items per link
+
+- [ ] 2.1 Parse a listing into items with title, length, thumbnail and kind (video or photo); verify unit tests on the fixtures from 1.2, and that `watch?v=...&list=...` stays one item
+- [ ] 2.2 Fit one choice to each picked item; verify unit tests for mixed qualities and photos
+
+## 3. Picker in the sheet
+
+- [ ] 3.1 Show the strip with picks and the count on the button; verify Compose UI tests per scenario, an `@Preview` per state, a screen reader label per item, and the layout on a 360 dp wide screen
+- [ ] 3.2 Add "Show all" as a list in the same sheet; verify a Compose UI test that picks survive switching
+- [ ] 3.3 Open the sheet with the stored choice when a site default meets several items; verify tests for one item and for several
+
+## 4. Fetch and deliver
+
+- [ ] 4.1 Fetch all picks in one job with overall progress and cancel; verify on the emulator that cancel leaves no file
+- [ ] 4.2 Hand several files to the share menu, or save each, photos into `Pictures/Ferry`; verify on the emulator on API 37 and API 28
+- [ ] 4.3 Deliver what worked and say how many failed; verify unit tests for some and for all failing
+
+## 5. Integration
+
+- [ ] 5.1 On a real phone, send a mixed carousel and an X post to a Telegram chat, and save three videos of a playlist; verify every file arrives and note any app that refuses them as a new task
