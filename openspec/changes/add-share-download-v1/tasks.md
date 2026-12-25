@@ -66,7 +66,7 @@
 ## 10. Integration on a real phone
 
 - [ ] 10.1 Check which MIME types Instagram, Spotify, YouTube and Reddit use when sharing a link (Intent Intercept); verify the findings are recorded in `design.md` and the intent filters still match all four (Instagram, Reddit and Spotify seen on 2026-12-25; the YouTube app was not installed)
-- [ ] 10.2 Run the main journeys on a real arm64 phone: Instagram post to a Telegram chat through Ferry Send, Spotify track saved as MP3, Reddit video shared from the Reddit app (`/s/` link) saved, YouTube video saved at 720p, a site default skipping the sheet; verify each against its spec scenarios and note any failure as a new task (done on a Pixel 8 Pro on 2026-12-25: saves from Instagram, Reddit, Spotify and YouTube at 720p; left: a send into a chat, a Reddit `/s/` link seen in the log, a site default)
+- [ ] 10.2 Run the main journeys on a real arm64 phone: Instagram post to a Telegram chat through Ferry Send, Spotify track saved as MP3, Reddit video shared from the Reddit app (`/s/` link) saved, YouTube video saved at 720p, a site default skipping the sheet; verify each against its spec scenarios and note any failure as a new task (done on a Pixel 8 Pro on 2026-12-25: saves from Instagram, Reddit, Spotify and YouTube at 720p, and a send that arrived in a chat; left: a Reddit `/s/` link seen in the log, a site default)
 
 ## 11. Follow-ups
 
