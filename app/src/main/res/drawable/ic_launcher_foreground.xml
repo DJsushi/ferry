@@ -1,0 +1,9 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- The smoke is the share sign. -->
+    <path android:strokeColor="#FFF7E6" android:strokeWidth="4" android:pathData="M62,45L45,30M62,45L35,48" />
+    <path android:fillColor="#FFF7E6" android:pathData="M56.5,45a5.5,5.5 0,1 0,11.0,0a5.5,5.5 0,1 0,-11.0,0zM38,30a7,7 0,1 0,14,0a7,7 0,1 0,-14,0zM28,48a7,7 0,1 0,14,0a7,7 0,1 0,-14,0z" />
+    <path android:fillColor="#F4B53F" android:pathData="M57,49h10v11h-10z" />
+    <path android:fillColor="#FFF7E6" android:pathData="M40,58h34v8h-34z" />
+    <path android:fillColor="#14283C" android:pathData="M27,65h57l-9,17h-42z" />
+    <path android:fillColor="#17605F" android:pathData="M0,76q6,-5 12,0t12,0t12,0t12,0t12,0t12,0t12,0t12,0t12,0V108H0z" />
+</vector>

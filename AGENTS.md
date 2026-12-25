@@ -26,8 +26,8 @@ video or audio. Spotify tracks are matched to YouTube Music.
   open decisions go into `design.md` "Open Questions". `shortcut:` comments only for code limits.
 - Ask before a `design.md` edit that changes or adds a decision; recording something already
   agreed needs no ask.
-- The app icon (signal flag "F") is a placeholder. The user will design the real one and does not want
-  AI-made art, so do not design another or polish this one unasked.
+- The app icon (ferry whose smoke is the share sign) is a placeholder. The user will design the real one
+  and does not want AI-made art, so do not design another or polish this one unasked.
 - UI follows Material 3 as recorded in `design.md` ("Sheet layout follows Material 3").
 
 ## Running it on this machine (NixOS)

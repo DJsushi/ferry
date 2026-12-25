@@ -1,5 +1,14 @@
-<!-- The same placeholder for Android 7, which has no adaptive icons. -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
-    <path android:fillColor="#FFFFFF" android:pathData="M4,4h40v40h-40z" />
-    <path android:fillColor="#C8102E" android:pathData="M24,4L44,24L24,44L4,24z" />
+<!-- The same placeholder for Android 7, which has no adaptive icons: the middle 72 of 108, as a circle. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp" android:viewportWidth="72" android:viewportHeight="72">
+    <group android:translateX="-18" android:translateY="-18">
+        <clip-path android:pathData="M18,54a36,36 0,1 0,72,0a36,36 0,1 0,-72,0z" />
+        <path android:fillColor="#E8694A" android:pathData="M0,0h108v108h-108z" />
+        <!-- The smoke is the share sign. -->
+        <path android:strokeColor="#FFF7E6" android:strokeWidth="4" android:pathData="M62,45L45,30M62,45L35,48" />
+        <path android:fillColor="#FFF7E6" android:pathData="M56.5,45a5.5,5.5 0,1 0,11.0,0a5.5,5.5 0,1 0,-11.0,0zM38,30a7,7 0,1 0,14,0a7,7 0,1 0,-14,0zM28,48a7,7 0,1 0,14,0a7,7 0,1 0,-14,0z" />
+        <path android:fillColor="#F4B53F" android:pathData="M57,49h10v11h-10z" />
+        <path android:fillColor="#FFF7E6" android:pathData="M40,58h34v8h-34z" />
+        <path android:fillColor="#14283C" android:pathData="M27,65h57l-9,17h-42z" />
+        <path android:fillColor="#17605F" android:pathData="M0,76q6,-5 12,0t12,0t12,0t12,0t12,0t12,0t12,0t12,0t12,0V108H0z" />
+    </group>
 </vector>

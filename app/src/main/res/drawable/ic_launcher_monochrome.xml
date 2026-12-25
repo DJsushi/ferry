@@ -1,0 +1,8 @@
+<!-- For themed icons, which have one colour: the waves are cut out of the hull. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="4" android:pathData="M62,45L45,30M62,45L35,48" />
+    <path android:fillColor="#FFFFFF" android:pathData="M56.5,45a5.5,5.5 0,1 0,11.0,0a5.5,5.5 0,1 0,-11.0,0zM38,30a7,7 0,1 0,14,0a7,7 0,1 0,-14,0zM28,48a7,7 0,1 0,14,0a7,7 0,1 0,-14,0z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M57,49h10v11h-10z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M40,58h34v5h-34z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M27,65h57l-5.8,11q-5.7,-5 -11.35,0t-11.35,0t-11.35,0t-11.35,0z" />
+</vector>
