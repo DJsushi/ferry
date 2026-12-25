@@ -4,11 +4,11 @@
 
 See proposal.md for the motivation. The resolver already returns a list, but it always holds one
 item: yt-dlp runs with `--no-playlist`, the first JSON line is read, and the fetch adds
-`--playlist-items 1`. Until this change ships, taking the first item is the agreed behaviour.
+`--playlist-items 1`. Before this change, taking the first item was the agreed behaviour.
 
 Checked 2026-12-25 with yt-dlp 2026.12.12, without a login, on real public posts (responses saved
 in `app/src/test/resources/items`, signatures removed from the addresses):
-- **YouTube playlist:** `-J --flat-playlist` gives title, length, address and thumbnails per entry,
+- **YouTube playlist:** `--dump-json --flat-playlist` gives title, length, address and thumbnails per entry,
   but no formats.
 - **Instagram, videos:** every item comes with formats and pictures, but no length, and all have the
   same title ("Video by ..."). This also works without yt-dlp's browser imitation, as on the phone.
@@ -16,7 +16,7 @@ in `app/src/test/resources/items`, signatures removed from the addresses):
   last picture in the list is the full-size photo (1080 to 2047 px wide in the post tried).
 - **X, videos:** every item comes with formats, length and picture; titles are numbered.
 - **X, photos:** yt-dlp drops them, and where the post contains a link it reads the linked page
-  instead. The response it fetches does list every photo, and `--write-pages` saves that response.
+  instead. The response it fetches does list every photo, and `--dump-pages` prints that response.
   X's public embed address answered "Forbidden".
 
 Not tried: a post that mixes photos and videos, on either site.
@@ -47,6 +47,15 @@ end, so cancel, progress, the notification and the share menu stay one each.
 `ACTION_SEND_MULTIPLE` with all file URIs. The type is the common one: `video/*`, `image/*`, or
 `*/*` when mixed. Which apps appear is up to them.
 
+### X photos from the page yt-dlp fetches
+Confirmed by the user on 2026-12-25. For X, yt-dlp also prints the pages it reads (`--dump-pages`),
+and Ferry takes the photos from the post's own data there. When X changes that format only the
+photos are lost, not the videos.
+
+### Items without names of their own are numbered
+Confirmed by the user on 2026-12-25. Where all items of a link share one title, as on Instagram and
+for X photos, "Show all" and the screen reader call them "1 of 9", "2 of 9" and so on.
+
 ### Links to one item stay one item
 `watch?v=...&list=...` remains the single video (`--no-playlist`); only a pure playlist link opens
 the picker.
@@ -68,4 +77,12 @@ Instagram items, which have no titles of their own, would look alike.
 
 ## Open Questions
 
-- X photos: read them from the response that yt-dlp saves with `--write-pages`, or leave them out?
+Built this way, but not confirmed by the user yet:
+
+- **A save default looks first where a link may hold several.** A save with a site default used to go straight to the job. It still does for links that hold one
+item (Reddit, reels, a YouTube video, a Spotify track, TikTok). For any other link the sheet shows
+"Reading the link" until the number of items is known.
+- **The job gets the picks, not the items.** A job's input is limited to 10 KB, too little for the addresses of a long playlist. It gets a hash
+of each picked item's ID and takes the items from the kept reading of the link (`ReadLinks`), or
+reads the link again when that is gone. A photo whose address has expired is found the same way.
+- **A playlist ends at 300 videos.** Later ones are not shown, and nothing says so.

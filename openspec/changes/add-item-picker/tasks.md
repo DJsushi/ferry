@@ -7,21 +7,30 @@
 
 ## 2. Several items per link
 
-- [ ] 2.1 Parse a listing into items with title, length, thumbnail and kind (video or photo); verify unit tests on the fixtures from 1.2, and that `watch?v=...&list=...` stays one item
-- [ ] 2.2 Fit one choice to each picked item; verify unit tests for mixed qualities and photos
+- [x] 2.1 Parse a listing into items with title, length, thumbnail and kind (video or photo); verify unit tests on the fixtures from 1.2, and that `watch?v=...&list=...` stays one item
+- [x] 2.2 Fit one choice to each picked item; verify unit tests for mixed qualities and photos
 
 ## 3. Picker in the sheet
 
-- [ ] 3.1 Show the strip with picks and the count on the button; verify Compose UI tests per scenario, an `@Preview` per state, a screen reader label per item, and the layout on a 360 dp wide screen
-- [ ] 3.2 Add "Show all" as a list in the same sheet; verify a Compose UI test that picks survive switching
-- [ ] 3.3 Open the sheet with the stored choice when a site default meets several items; verify tests for one item and for several
+- [x] 3.1 Show the strip with picks and the count on the button; verify Compose UI tests per scenario, an `@Preview` per state, a screen reader label per item, and the layout on a 360 dp wide screen
+- [x] 3.2 Add "Show all" as a list in the same sheet; verify a Compose UI test that picks survive switching
+- [x] 3.3 Open the sheet with the stored choice when a site default meets several items; verify tests for one item and for several
 
 ## 4. Fetch and deliver
 
-- [ ] 4.1 Fetch all picks in one job with overall progress and cancel; verify on the emulator that cancel leaves no file
-- [ ] 4.2 Hand several files to the share menu, or save each, photos into `Pictures/Ferry`; verify on the emulator on API 37 and API 28
-- [ ] 4.3 Deliver what worked and say how many failed; verify unit tests for some and for all failing
+- [x] 4.1 Fetch all picks in one job with overall progress and cancel; verify on the emulator that cancel leaves no file
+- [x] 4.2 Hand several files to the share menu, or save each, photos into `Pictures/Ferry`; verify on the emulator on API 37 and API 28
+- [x] 4.3 Deliver what worked and say how many failed; verify unit tests for some and for all failing
 
 ## 5. Integration
 
 - [ ] 5.1 On a real phone, send a mixed carousel and an X post to a Telegram chat, and save three videos of a playlist; verify every file arrives and note any app that refuses them as a new task
+
+## Follow-ups
+
+Not verified yet:
+
+- A real post that mixes photos and videos, on Instagram or X; the order is only tested on a made-up X response.
+- Which apps take several files at once, and photos and videos together (part of 5.1).
+- Fetching a photo again when its address has expired after some days.
+- Fetching many items, such as 50 or more playlist videos, in one job.
