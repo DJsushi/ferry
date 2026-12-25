@@ -23,4 +23,5 @@
     <string name="action_download">Download</string>
     <string name="action_send">Send</string>
     <string name="link_unreadable">Couldn\'t read the link</string>
+    <string name="matched_song">%1$s · YouTube Music</string>
 </resources>

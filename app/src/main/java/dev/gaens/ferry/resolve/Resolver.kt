@@ -11,14 +11,28 @@ import dev.gaens.ferry.resolve.reddit.Reddit
 import dev.gaens.ferry.resolve.reddit.RedditWebView
 import dev.gaens.ferry.resolve.spotify.Match
 import dev.gaens.ferry.resolve.spotify.SpotifyTrack
+import dev.gaens.ferry.resolve.spotify.YtMusicSong
 import dev.gaens.ferry.resolve.spotify.YtMusic
 import dev.gaens.ferry.share.SharedLink
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** One thing to fetch: the URL yt-dlp gets, what the sheet shows, and Spotify tags if any. */
-data class MediaItem(val url: String, val info: MediaInfo, val spotify: SpotifyTrack? = null)
+/**
+ * One thing to fetch: the URL yt-dlp gets, what the sheet shows, and for a Spotify track its tags
+ * and the YouTube Music song it was matched to.
+ */
+data class MediaItem(
+    val url: String,
+    val info: MediaInfo,
+    val spotify: SpotifyTrack? = null,
+    val match: YtMusicSong? = null,
+)
+
+/** Turns a shared link into items; the seam that lets tests give the sheet a fake. */
+fun interface LinkResolver {
+    suspend fun resolve(link: SharedLink): List<MediaItem>
+}
 
 /** A share that cannot go on, with the message the user sees. */
 class ShareFailure(val messageRes: Int, cause: Throwable? = null) : Exception(cause)
@@ -48,7 +62,7 @@ object Resolver {
         val song = Match.best(track, YtMusic.search(Match.query(track)))
             ?: throw ShareFailure(R.string.no_matching_song)
         val item = item(context, "https://music.youtube.com/watch?v=${song.videoId}", link.site)
-        return item.copy(spotify = track)
+        return item.copy(spotify = track, match = song)
     }
 
     private suspend fun reddit(context: Context, link: SharedLink, reddit: Reddit.Link): MediaItem {

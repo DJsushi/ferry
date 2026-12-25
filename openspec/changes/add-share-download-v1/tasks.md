@@ -34,8 +34,8 @@
 ## 5. Share sheet UI
 
 - [x] 5.1 Build the sheet in Compose (`ModalBottomSheet`): loading state, preview, type, quality, format, quality-loss notice, "Remember for this site", one action button labelled by action; verify an `@Preview` per state
-- [ ] 5.2 Show the matched YouTube Music track in the preview for Spotify links; verify a Compose UI test with a fake resolver
-- [ ] 5.3 Wire dismissal (swipe, back) to cancel and finish; verify a Compose UI test that dismissing starts no fetch
+- [x] 5.2 Show the matched YouTube Music track in the preview for Spotify links; verify a Compose UI test with a fake resolver
+- [x] 5.3 Wire dismissal (swipe, back) to cancel and finish; verify a Compose UI test that dismissing starts no fetch
 
 ## 6. Fetch
 

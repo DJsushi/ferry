@@ -102,7 +102,7 @@ fun SheetContent(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp).animateContentSize(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Preview(ready?.item?.info, thumbnail)
+        Preview(ready?.item, thumbnail)
         if (ready == null) {
             LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 8.dp))
         } else {
@@ -146,7 +146,8 @@ fun SheetContent(
 }
 
 @Composable
-private fun Preview(info: MediaInfo?, thumbnail: Bitmap?) {
+private fun Preview(item: MediaItem?, thumbnail: Bitmap?) {
+    val info = item?.info
     Row(verticalAlignment = Alignment.CenterVertically) {
         val shape = MaterialTheme.shapes.small
         val ratio = thumbnail?.let { (it.width.toFloat() / it.height).coerceIn(1f, 16f / 9) } ?: (16f / 9)
@@ -163,7 +164,9 @@ private fun Preview(info: MediaInfo?, thumbnail: Bitmap?) {
                 overflow = TextOverflow.Ellipsis,
             )
             if (info != null) {
-                Text(info.site, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                // A Spotify track shows the song that will actually be fetched, and where it comes from.
+                val source = item.match?.let { stringResource(R.string.matched_song, it.artists.joinToString(", ")) } ?: info.site
+                Text(source, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }

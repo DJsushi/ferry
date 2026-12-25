@@ -10,6 +10,9 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import dev.gaens.ferry.resolve.Resolver
 import dev.gaens.ferry.R
 import dev.gaens.ferry.ui.theme.FerryTheme
 
@@ -20,7 +23,9 @@ enum class ShareAction { SAVE, SEND }
  * fixes the action; the activity floats over the sharing app and shows the sheet.
  */
 class ShareActivity : ComponentActivity() {
-    private val model: ShareViewModel by viewModels()
+    private val model: ShareViewModel by viewModels {
+        viewModelFactory { initializer { ShareViewModel { Resolver.resolve(applicationContext, it) } } }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
