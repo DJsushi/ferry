@@ -27,7 +27,7 @@
     <string name="no_network">No internet connection</string>
     <string name="login_required">This content is private or needs a login</string>
     <string name="content_unavailable">This content was removed or isn\'t available</string>
-    <string name="broken_extractor">Ferry can\'t read this site right now. An engine update may fix it.</string>
+    <string name="broken_extractor">Ferry can\'t read this site right now. Updating the engine in Ferry\'s settings may fix it.</string>
     <string name="fetch_failed">The download failed</string>
     <string name="channel_progress">Downloads in progress</string>
     <string name="channel_result">Finished downloads</string>
@@ -35,4 +35,15 @@
     <string name="update_failed">Update failed. The current version stays in use.</string>
     <string name="saved">Saved</string>
     <string name="storage_needed">Ferry needs storage access to save files</string>
+    <string name="no_defaults">No site defaults yet. Tick “Remember for this site” when you share a link, and the next share from that site skips the choices.</string>
+    <string name="default_save">Save</string>
+    <string name="default_send">Send</string>
+    <string name="remove">Remove</string>
+    <string name="done">Done</string>
+    <string name="engine">Download engine</string>
+    <string name="engine_version">yt-dlp %s</string>
+    <string name="update_now">Update now</string>
+    <string name="updating">Updating…</string>
+    <string name="update_installed">Updated</string>
+    <string name="update_current">Already the newest version</string>
 </resources>

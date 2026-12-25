@@ -57,11 +57,11 @@
 - [x] 8.1 Store defaults in DataStore keyed by `(site, action)`; verify unit tests that a save default does not apply to send and that values survive a store reload
 - [x] 8.2 Write a default when "Remember for this site" is ticked, and skip the sheet when one applies (Save: start and finish; Send: progress-only sheet); verify Robolectric tests for both actions
 - [x] 8.3 Implement the stored-quality fallback (nearest lower, else lowest; video default on an audio-only item fetches audio); verify unit tests for each case
-- [ ] 8.4 Build the settings screen in `MainActivity`: defaults grouped by site, edit with the sheet's choices, remove, empty state, and remove the debug engine and resolver checks (they call Reddit, Spotify and YouTube Music on every launch); verify Compose UI tests and an `@Preview` per state
+- [x] 8.4 Build the settings screen in `MainActivity`: defaults grouped by site, edit with the sheet's choices, remove, empty state, and remove the debug engine and resolver checks (they call Reddit, Spotify and YouTube Music on every launch); verify Compose UI tests and an `@Preview` per state
 
 ## 9. Engine updates
 
-- [ ] 9.1 Check yt-dlp's stable channel at most once a day with a periodic WorkManager job, and add "Update now" plus the current version to settings; verify on the emulator that "Update now" reports the result and a forced failure keeps the old version
+- [x] 9.1 Check yt-dlp's stable channel at most once a day with a periodic WorkManager job, and add "Update now" plus the current version to settings; verify on the emulator that "Update now" reports the result and a forced failure keeps the old version
 
 ## 10. Integration on a real phone
 

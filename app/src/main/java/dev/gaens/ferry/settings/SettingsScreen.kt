@@ -1,0 +1,143 @@
+package dev.gaens.ferry.settings
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import dev.gaens.ferry.R
+import dev.gaens.ferry.defaults.SiteDefault
+import dev.gaens.ferry.media.Choice
+import dev.gaens.ferry.media.Format
+import dev.gaens.ferry.media.MediaType
+import dev.gaens.ferry.media.Options
+import dev.gaens.ferry.media.Quality
+import dev.gaens.ferry.share.ChoiceRows
+import dev.gaens.ferry.share.ChoiceSaver
+import dev.gaens.ferry.share.ShareAction
+import dev.gaens.ferry.share.choiceSummary
+import dev.gaens.ferry.ui.theme.FerryTheme
+
+/** The engine row: its version once known, and how the last "Update now" went. */
+data class EngineStatus(val version: String? = null, val updating: Boolean = false, val message: Int? = null)
+
+/** A null [defaults] means they are still being read. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsScreen(
+    defaults: List<SiteDefault>?,
+    engine: EngineStatus,
+    onChange: (SiteDefault) -> Unit,
+    onRemove: (SiteDefault) -> Unit,
+    onUpdate: () -> Unit,
+) {
+    // The key of the default being edited, so a rotation keeps the sheet open.
+    var editing by rememberSaveable { mutableStateOf<Pair<String, ShareAction>?>(null) }
+    Scaffold(topBar = { CenterAlignedTopAppBar(title = { Text(stringResource(R.string.app_name)) }) }) { padding ->
+        LazyColumn(contentPadding = padding) {
+            if (defaults?.isEmpty() == true) item {
+                Text(
+                    stringResource(R.string.no_defaults),
+                    Modifier.padding(16.dp),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            defaults.orEmpty().groupBy { it.site }.forEach { (site, rows) ->
+                item(key = site) { Header(site) }
+                items(rows, key = { "${it.action} $site" }) { row ->
+                    ListItem(
+                        headlineContent = { Text(stringResource(if (row.action == ShareAction.SAVE) R.string.default_save else R.string.default_send)) },
+                        supportingContent = { Text(choiceSummary(row.choice)) },
+                        modifier = Modifier.clickable { editing = row.site to row.action },
+                    )
+                }
+            }
+            item(key = "engine") {
+                Header(stringResource(R.string.engine))
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.engine_version, engine.version ?: "…")) },
+                    supportingContent = engine.message?.let { { Text(stringResource(it)) } },
+                    trailingContent = {
+                        TextButton(onClick = onUpdate, enabled = !engine.updating) {
+                            Text(stringResource(if (engine.updating) R.string.updating else R.string.update_now))
+                        }
+                    },
+                )
+            }
+        }
+    }
+    defaults?.firstOrNull { it.site to it.action == editing }?.let { row ->
+        ModalBottomSheet(onDismissRequest = { editing = null }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+            Editor(row, onDone = { onChange(row.copy(choice = it)); editing = null }, onRemove = { onRemove(row); editing = null })
+        }
+    }
+}
+
+@Composable
+private fun Header(text: String) = Text(
+    text,
+    Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp).semantics { heading() },
+    style = MaterialTheme.typography.titleSmall,
+    color = MaterialTheme.colorScheme.primary,
+)
+
+/** The body of the edit sheet, with the choices the share sheet offers. */
+@Composable
+private fun Editor(row: SiteDefault, onDone: (Choice) -> Unit, onRemove: () -> Unit) {
+    var choice by rememberSaveable(saver = ChoiceSaver) { mutableStateOf(row.choice) }
+    val current = choice ?: row.choice
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(row.site, Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.titleMedium)
+        ChoiceRows(Options.offer(row.site), current) { choice = it }
+        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = onRemove, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.remove)) }
+            Button(onClick = { onDone(current) }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.done)) }
+        }
+    }
+}
+
+@Composable
+private fun ScreenPreview(defaults: List<SiteDefault>, engine: EngineStatus) =
+    FerryTheme { SettingsScreen(defaults, engine, {}, {}, {}) }
+
+private val previewDefaults = listOf(
+    SiteDefault("reddit.com", ShareAction.SAVE, Choice(MediaType.VIDEO, Quality.Height(720), Format.MP4)),
+    SiteDefault("reddit.com", ShareAction.SEND, Choice(MediaType.VIDEO, Quality.Best, Format.MP4)),
+    SiteDefault("open.spotify.com", ShareAction.SAVE, Choice(MediaType.AUDIO, Quality.Bitrate(320), Format.MP3)),
+)
+
+@Preview(widthDp = 360, heightDp = 640) @Composable private fun DefaultsPreview() =
+    ScreenPreview(previewDefaults, EngineStatus("2026.12.12", message = R.string.update_current))
+
+@Preview(widthDp = 360, heightDp = 400) @Composable private fun EmptyPreview() = ScreenPreview(emptyList(), EngineStatus())
+
+@Preview(widthDp = 360, heightDp = 400) @Composable private fun UpdatingPreview() =
+    ScreenPreview(emptyList(), EngineStatus("2025.11.12", updating = true))
+
+@Preview(widthDp = 360) @Composable private fun EditorPreview() = FerryTheme { Editor(previewDefaults[0], {}, {}) }

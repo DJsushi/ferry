@@ -1,0 +1,90 @@
+package dev.gaens.ferry.settings
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.gaens.ferry.R
+import dev.gaens.ferry.defaults.SiteDefault
+import dev.gaens.ferry.media.Choice
+import dev.gaens.ferry.media.Format
+import dev.gaens.ferry.media.MediaType
+import dev.gaens.ferry.media.Quality
+import dev.gaens.ferry.share.ShareAction
+import dev.gaens.ferry.ui.theme.FerryTheme
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class SettingsScreenTest {
+    @get:Rule val compose = createComposeRule()
+
+    private val save = SiteDefault("reddit.com", ShareAction.SAVE, Choice(MediaType.VIDEO, Quality.Height(720), Format.MP4))
+    private val send = SiteDefault("reddit.com", ShareAction.SEND, Choice(MediaType.AUDIO, Quality.Bitrate(192), Format.MP3))
+    private var defaults by mutableStateOf(listOf(save, send))
+    private var engine by mutableStateOf(EngineStatus("2026.12.12"))
+    private var updates = 0
+
+    private fun show() = compose.setContent {
+        FerryTheme {
+            SettingsScreen(
+                defaults, engine,
+                onChange = { new -> defaults = defaults.map { if (it.action == new.action) new else it } },
+                onRemove = { defaults = defaults - it },
+                onUpdate = { updates++ },
+            )
+        }
+    }
+
+    @Test fun `two defaults for one site make one group with a save and a send row`() {
+        show()
+        compose.onAllNodesWithText("reddit.com").assertCountEquals(1)
+        compose.onNodeWithText("Save").assertExists()
+        compose.onNodeWithText("Video · 720p · MP4").assertExists()
+        compose.onNodeWithText("Send").assertExists()
+        compose.onNodeWithText("Audio · 192k · MP3").assertExists()
+    }
+
+    @Test fun `no defaults shows the empty state`() {
+        defaults = emptyList()
+        show()
+        compose.onNodeWithText("No site defaults yet", substring = true).assertExists()
+    }
+
+    @Test fun `editing a row changes only that default`() {
+        show()
+        compose.onNodeWithText("Video · 720p · MP4").performClick()
+        compose.onNodeWithText("480p").performClick()
+        compose.onNodeWithText("Done").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf(save.copy(choice = save.choice.copy(quality = Quality.Height(480))), send), defaults)
+        compose.onNodeWithText("Done").assertDoesNotExist()
+    }
+
+    @Test fun `removing a row leaves the other`() {
+        show()
+        compose.onNodeWithText("Video · 720p · MP4").performClick()
+        compose.onNodeWithText("Remove").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf(send), defaults)
+    }
+
+    @Test fun `update now reports its result and cannot run twice`() {
+        show()
+        compose.onNodeWithText("yt-dlp 2026.12.12").assertExists()
+        compose.onNodeWithText("Update now").performClick()
+        assertEquals(1, updates)
+        engine = engine.copy(updating = true)
+        compose.onNodeWithText("Updating…").assertIsNotEnabled()
+        engine = EngineStatus("2026.12.12", message = R.string.update_failed)
+        compose.onNodeWithText("Update failed. The current version stays in use.").assertExists()
+    }
+}
