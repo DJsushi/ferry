@@ -24,12 +24,22 @@ only after that.
 
 ### Requirement: Grouped by share
 Ferry SHALL show the recent downloads either grouped, with one row for all files of one share, or as
-single files. A button at the top SHALL switch between the two. Ferry SHALL start grouped and keep the
-last mode used. A share with one file SHALL look the same in both modes.
+single files. A switch at the top SHALL name both, mark the current one and change between them. Ferry SHALL start grouped and keep the
+last mode used. A share with one file, also one
+left with one after a removal, SHALL look the same in both modes. A row for several files SHALL differ from
+a single file's at a glance: stacked pictures with the number of files on them.
 
 #### Scenario: Post with nine items
 - **WHEN** nine items of an Instagram post were sent together and the list is grouped
-- **THEN** one row shows the post's title and "9 items"
+- **THEN** one row shows the post's title, "9 items", and two stacked pictures with a 9 on them
+
+#### Scenario: Which mode is on
+- **WHEN** the user opens Ferry and the list is grouped
+- **THEN** the top shows "Groups" and "Files", with "Groups" marked
+
+#### Scenario: One file left
+- **WHEN** the user removes all but one file of a group and goes back to the list
+- **THEN** its row is that of a single file, and a tap opens the file
 
 #### Scenario: Mode kept
 - **WHEN** the user switches to single files and opens Ferry the next day

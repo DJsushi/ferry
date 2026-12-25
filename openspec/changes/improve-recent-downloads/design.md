@@ -16,7 +16,10 @@ build the same one.
 ## Decisions
 
 ### Settled with the user on 2026-12-25
-- Both modes, switched by a button at the top. Ferry starts grouped and keeps the last mode.
+- Both modes, switched at the top by "Groups | Files" in place of the title; the tab already says "Recent".
+  The first version had one icon there, and neither the mode nor the groups were obvious. Ferry starts grouped and keeps the last mode.
+- A group's row has stacked pictures with the number of files on them. *Alternative:* a tinted card; it stands
+  out more, but needs space around every group in a list that should be compact.
 - A group opens on its own page. *Alternative:* unfold in place; one step less, but then some rows
   could be selected and others not, and a long group pushes the rest away.
 - Selecting starts with a long press, only where rows are single files. Send is at the bottom right,

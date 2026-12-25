@@ -8,11 +8,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -92,7 +97,7 @@ class RecentScreenTest {
     @Test fun `a post is one row that sends all of its files in order`() {
         downloads = listOf(video) + post
         show()
-        text("instagram.com · Sent · 3 items").assertExists()
+        text("3 items · instagram.com · Sent").assertExists()
         text("Two").assertDoesNotExist()
         compose.onAllNodesWithContentDescription("Send")[1].performClick()
         assertEquals(listOf("send One, Two, Three"), events)
@@ -104,14 +109,38 @@ class RecentScreenTest {
         compose.onNodeWithText("3 items", useUnmergedTree = true).assertExists() // not only within the second line
     }
 
-    @Test fun `the button at the top switches between groups and files`() {
+    @Test fun `the switch at the top names the mode and changes it`() {
         downloads = listOf(video) + post
         show()
-        button("Show single files").performClick()
+        text("Groups").assertIsSelected()
+        text("Files").assertIsNotSelected().performClick()
+        text("Files").assertIsSelected()
         text("Post by natgeo").assertDoesNotExist()
         text("Two").assertExists()
-        button("Group by share").performClick()
+        text("Groups").performClick()
         text("Post by natgeo").assertExists()
+    }
+
+    @Test fun `only a group has a count on its picture`() {
+        downloads = listOf(video) + post
+        show()
+        compose.onAllNodesWithTag("count", useUnmergedTree = true).assertCountEquals(1)
+        text("Files").performClick()
+        compose.onAllNodesWithTag("count", useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    @Test fun `a group with one file left becomes a single file`() {
+        downloads = listOf(video) + post.map { it.copy(post = null) }
+        show()
+        compose.onNodeWithText("3 items", useUnmergedTree = true).performClick()
+        longPress("One")
+        text("Two").performClick()
+        button("Remove").performClick()
+        compose.onAllNodesWithText("Three", useUnmergedTree = true).assertCountEquals(2) // the page's title and the row
+        Espresso.pressBack()
+        compose.onAllNodesWithTag("count", useUnmergedTree = true).assertCountEquals(0)
+        text("Three").performClick()
+        assertEquals("open Three", events.last())
     }
 
     @Test fun `a group opens on a page of its own and back leads to where the list was`() {
@@ -164,7 +193,7 @@ class RecentScreenTest {
         for (end in ends) {
             longPress("A video")
             end()
-            compose.onNodeWithText("Recent downloads").assertExists()
+            compose.onNodeWithText("Groups").assertExists()
             button("Send 1").assertDoesNotExist()
         }
         text("A video").performClick()
@@ -233,7 +262,7 @@ class RecentScreenTest {
         text("Two").performClick()
         text("Three").performClick()
         button("Remove").performClick()
-        compose.onNodeWithText("Recent downloads").assertExists()
+        compose.onNodeWithText("Groups").assertExists()
         text("A video").assertExists()
     }
 
@@ -273,17 +302,17 @@ class RecentScreenTest {
             back.dispatchOnBackProgressed(BackEventCompat(100f, 0f, 0.5f, BackEventCompat.EDGE_LEFT))
         }
         text("Post by natgeo").performClick()
-        text("Recent downloads").assertDoesNotExist()
+        text("Groups").assertDoesNotExist()
         swipe()
         text("Two").assertExists()
-        text("Recent downloads").assertExists()
+        text("Groups").assertExists()
         compose.runOnIdle { back.dispatchOnBackCancelled() }
         text("Two").assertExists()
-        text("Recent downloads").assertDoesNotExist()
+        text("Groups").assertDoesNotExist()
         swipe()
         compose.runOnIdle { back.onBackPressed() }
         text("Two").assertDoesNotExist()
-        text("Recent downloads").assertExists()
+        text("Groups").assertExists()
     }
 
     @Test fun `the empty state shows only once the list is read`() {

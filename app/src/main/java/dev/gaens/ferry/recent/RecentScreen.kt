@@ -36,13 +36,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Badge
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -74,9 +77,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
@@ -89,6 +94,7 @@ import dev.gaens.ferry.media.Format
 import dev.gaens.ferry.media.MediaType
 import dev.gaens.ferry.media.Options
 import dev.gaens.ferry.media.Quality
+import dev.gaens.ferry.share.Choices
 import dev.gaens.ferry.share.Picture
 import dev.gaens.ferry.share.ShareAction
 import dev.gaens.ferry.share.choiceSummary
@@ -201,24 +207,24 @@ fun RecentScreen(
                 Column {
                     CenterAlignedTopAppBar(
                         title = {
-                            val title = if (selecting) stringResource(R.string.selected_count, picked.size) else group?.let { groupTitle(it) } ?: stringResource(R.string.recent_title)
+                            // Null for the list, which has the switch there.
+                            val title = if (selecting) stringResource(R.string.selected_count, picked.size) else group?.let { groupTitle(it) }
                             // A new count alone does not fade, or it would flicker with every tap.
-                            Fade(title to selecting, key = { (text, selecting) -> if (selecting) null else text }) { (text) ->
-                                Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Fade(title to selecting, key = { (text, selecting) -> if (selecting) "selecting" else text }) { (text) ->
+                                // Equally high, so that nothing moves up or down while they fade.
+                                Box(Modifier.heightIn(min = 48.dp), Alignment.Center) {
+                                    if (text != null) Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    else Choices(
+                                        R.string.recent_title, listOf(true, false), grouped,
+                                        { stringResource(if (it) R.string.groups else R.string.files) }, modifier = Modifier.widthIn(min = 240.dp),
+                                    ) { openJob = null; onGrouped(it) }
+                                }
                             }
                         },
                         navigationIcon = {
                             Fade(if (selecting) R.drawable.ic_remove else if (group != null) R.drawable.ic_back else null) { icon ->
                                 if (icon != null) IconButton(back) {
                                     Icon(painterResource(icon), stringResource(if (icon == R.drawable.ic_back) R.string.back else R.string.stop_selecting))
-                                }
-                            }
-                        },
-                        actions = {
-                            Fade(grouped.takeIf { !selecting && group == null }) { shown ->
-                                if (shown != null) IconButton({ openJob = null; onGrouped(!shown) }) {
-                                    if (shown) Icon(painterResource(R.drawable.ic_files), stringResource(R.string.show_files))
-                                    else Icon(painterResource(R.drawable.ic_groups), stringResource(R.string.show_groups))
                                 }
                             }
                         },
@@ -238,7 +244,7 @@ fun RecentScreen(
                             if (files == null) items(groups, key = { it[0].job }) { group ->
                                 val single = group.singleOrNull()
                                 if (single != null) FileRow(moving(), single, onClick = { onOpen(single) }, onSend = { onSend(group) })
-                                else Entry(moving(), group[0].thumbnail, groupTitle(group), groupDetails(group), onClick = { openJob = group[0].job }, onSend = { onSend(group) })
+                                else Entry(moving(), group.map { it.thumbnail }, groupTitle(group), groupDetails(group), onClick = { openJob = group[0].job }, onSend = { onSend(group) })
                             } else items(files, key = { it.key }) { file ->
                                 val toggle = { selected = if (file.key in selected) selected - file.key else selected + file.key }
                                 FileRow(
@@ -302,7 +308,7 @@ private fun backSwipe(pages: SeekableTransitionState<Int?>, job: Int?, enabled: 
 }
 
 @Composable
-private fun groupTitle(group: List<Download>) = group[0].post ?: stringResource(R.string.items, group.size)
+private fun groupTitle(group: List<Download>) = group[0].post ?: group.singleOrNull()?.title ?: stringResource(R.string.items, group.size)
 
 @Composable
 private fun groupDetails(group: List<Download>): String {
@@ -310,7 +316,7 @@ private fun groupDetails(group: List<Download>): String {
     // A send may include files that were saved before.
     val source = if (group.all { it.action == group[0].action }) source(group[0]) else site
     // Without a title the count stands in its place.
-    return if (group[0].post == null) source else "$source · ${stringResource(R.string.items, group.size)}"
+    return if (group[0].post == null) source else "${stringResource(R.string.items, group.size)} · $source"
 }
 
 /** "reddit.com · Sent" */
@@ -319,12 +325,12 @@ private fun source(file: Download) = stringResource(if (file.action == ShareActi
 
 @Composable
 private fun FileRow(modifier: Modifier, file: Download, checked: Boolean? = null, onClick: () -> Unit, onLongClick: (() -> Unit)? = null, onSend: () -> Unit) =
-    Entry(modifier, file.thumbnail, file.title, "${source(file)} · ${choiceSummary(file.choice)}", checked, onClick, onLongClick, onSend)
+    Entry(modifier, listOf(file.thumbnail), file.title, "${source(file)} · ${choiceSummary(file.choice)}", checked, onClick, onLongClick, onSend)
 
-/** [checked] is null unless the user is selecting. */
+/** [checked] is null unless the user is selecting. A group has the [thumbnails] of all its files. */
 @Composable
 private fun Entry(
-    modifier: Modifier, thumbnail: String?, title: String, details: String, checked: Boolean? = null,
+    modifier: Modifier, thumbnails: List<String?>, title: String, details: String, checked: Boolean? = null,
     onClick: () -> Unit, onLongClick: (() -> Unit)? = null, onSend: () -> Unit,
 ) = Row(
     modifier.fillMaxWidth().heightIn(min = 56.dp)
@@ -337,7 +343,7 @@ private fun Entry(
     AnimatedVisibility(checked != null, enter = expandHorizontally(spatial()) + fadeIn(effects()), exit = shrinkHorizontally(spatial()) + fadeOut(fastEffects())) {
         Checkbox(checked == true, onCheckedChange = null, Modifier.padding(end = 16.dp))
     }
-    Thumbnail(thumbnail)
+    if (thumbnails.size == 1) Thumbnail(thumbnails[0]) else Stack(thumbnails)
     Column(Modifier.weight(1f).padding(start = 12.dp)) {
         Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(details, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -348,8 +354,20 @@ private fun Entry(
 }
 
 @Composable
-private fun Thumbnail(url: String?) = Box(Modifier.size(40.dp).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceVariant)) {
-    Picture(url?.let { rememberThumbnail(it) }, Modifier.matchParentSize())
+private fun Thumbnail(url: String?, modifier: Modifier = Modifier.size(40.dp)) =
+    Box(modifier.clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceVariant)) {
+        Picture(url?.let { rememberThumbnail(it) }, Modifier.matchParentSize())
+    }
+
+/** The first picture over the second, with how many there are. As big as a single one, so that all rows line up. */
+@Composable
+private fun Stack(thumbnails: List<String?>) = Box(Modifier.size(40.dp)) {
+    val colors = MaterialTheme.colorScheme
+    Thumbnail(thumbnails[1], Modifier.size(32.dp).align(Alignment.TopEnd))
+    // The edge keeps two similar pictures apart.
+    Thumbnail(thumbnails[0], Modifier.align(Alignment.BottomStart).size(34.dp).background(colors.background, MaterialTheme.shapes.small).padding(top = 2.dp, end = 2.dp))
+    // The second line says it already.
+    Badge(Modifier.align(Alignment.BottomEnd).offset(4.dp, 2.dp).testTag("count").clearAndSetSemantics {}, colors.primary, colors.onPrimary) { Text("${thumbnails.size}") }
 }
 
 private val previewDownloads = listOf(

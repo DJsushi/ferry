@@ -288,16 +288,17 @@ fun choiceSummary(resources: Resources, choice: Choice): String {
 }
 
 @Composable
-private fun <T> Choices(
+fun <T> Choices(
     @StringRes name: Int,
     options: List<T>,
     selected: T,
     label: @Composable (T) -> String,
     describe: @Composable (T) -> String = label,
+    modifier: Modifier = Modifier.fillMaxWidth(),
     onSelect: (T) -> Unit,
 ) {
     val description = stringResource(name)
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().semantics { contentDescription = description }) {
+    SingleChoiceSegmentedButtonRow(modifier.semantics { contentDescription = description }) {
         options.forEachIndexed { i, option ->
             SegmentedButton(
                 selected = option == selected,

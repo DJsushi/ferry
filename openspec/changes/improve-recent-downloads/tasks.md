@@ -10,6 +10,7 @@
 - [x] 2.1 Compact rows, the grouped mode and the button that switches; verify Compose UI tests per scenario, an `@Preview` per state, and the number of rows on the emulator
 - [x] 2.2 A page per group; verify Compose UI tests for opening, going back and removing the last file
 - [x] 2.3 Select, send and remove several with undo; verify Compose UI tests per scenario, and on the emulator that the share menu gets all files
+- [x] 2.4 "Groups | Files" at the top, stacked pictures with a count, and the file's own title on the page of an untitled group with one file left; verify Compose UI tests per scenario, and screenshots in light and dark
 
 ## 3. Notifications
 
