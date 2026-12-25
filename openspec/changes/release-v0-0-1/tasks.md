@@ -10,7 +10,7 @@
 - [x] 2.1 Derive `versionCode` from `versionName` and mark the version for release-please; verify the built APK reports 0.0.1 and 1
 - [x] 2.2 Sign release builds when the key is in the environment; verify with a throwaway key that `apksigner verify` passes, and that the build without a key still works
 - [ ] 2.3 The user creates the real key and an offline backup with the commands given to them; verify the user confirms the backup, and that the key is not inside the repository
-- [ ] 2.4 Check that a newer signed build installs over an older one and keeps settings and list; verify on the emulator with two versions of the minified release
+- [x] 2.4 Check that a newer signed build installs over an older one and keeps settings and list; verify on the emulator with two versions of the minified release
 
 ## 3. Release workflow
 
