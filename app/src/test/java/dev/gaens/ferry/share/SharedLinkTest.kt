@@ -1,0 +1,61 @@
+package dev.gaens.ferry.share
+
+import dev.gaens.ferry.share.SharedLink.Kind
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class SharedLinkTest {
+    private fun parse(text: String) = SharedLink.parse(text)!!
+
+    @Test fun `link wrapped in a sentence`() {
+        val link = parse("Check out this song https://open.spotify.com/track/abc?si=x")
+        assertEquals("https://open.spotify.com/track/abc?si=x", link.url)
+    }
+
+    @Test fun `first of several links wins`() {
+        assertEquals("https://a.com/1", parse("https://a.com/1 and http://b.com/2").url)
+    }
+
+    @Test fun `trailing sentence punctuation dropped`() {
+        assertEquals("https://x.com/a", parse("look (https://x.com/a).").url)
+    }
+
+    @Test fun `text without a link`() {
+        assertNull(SharedLink.parse("just words, ftp://nope.com and www.example.com"))
+        assertNull(SharedLink.parse(""))
+    }
+
+    @Test fun `mobile and desktop links share a site`() {
+        assertEquals("reddit.com", parse("https://m.reddit.com/r/x/comments/1").site)
+        assertEquals("reddit.com", parse("https://www.reddit.com/r/x/comments/1").site)
+        assertEquals("reddit.com", parse("HTTPS://WWW.Reddit.COM/r/x").site)
+    }
+
+    @Test fun `youtube music kept apart from youtube`() {
+        assertEquals("music.youtube.com", parse("https://music.youtube.com/watch?v=x").site)
+        assertEquals("youtube.com", parse("https://m.youtube.com/watch?v=x").site)
+    }
+
+    @Test fun `spotify track with and without si`() {
+        assertEquals(Kind.SpotifyTrack("4uLU6hMCjMI75M1A2tKUQC"),
+            parse("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=abc123").kind)
+        assertEquals(Kind.SpotifyTrack("4uLU6hMCjMI75M1A2tKUQC"),
+            parse("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC").kind)
+        assertEquals(Kind.SpotifyTrack("4uLU6hMCjMI75M1A2tKUQC"),
+            parse("https://open.spotify.com/intl-de/track/4uLU6hMCjMI75M1A2tKUQC?si=x").kind)
+    }
+
+    @Test fun `spotify collections rejected with and without si`() {
+        for (type in listOf("album", "playlist", "artist", "show")) {
+            assertEquals(type, Kind.SpotifyCollection, parse("https://open.spotify.com/$type/37i9dQZF1DX?si=x").kind)
+            assertEquals(type, Kind.SpotifyCollection, parse("https://open.spotify.com/$type/37i9dQZF1DX").kind)
+        }
+    }
+
+    @Test fun `other links`() {
+        assertEquals(Kind.Other, parse("https://www.instagram.com/p/abc/").kind)
+        assertEquals(Kind.Other, parse("https://open.spotify.com/").kind)
+        assertEquals(Kind.Other, parse("https://spotify.com/track/abc").kind)
+    }
+}

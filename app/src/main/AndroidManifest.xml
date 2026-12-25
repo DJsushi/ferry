@@ -17,7 +17,7 @@
         </activity>
 
         <activity
-            android:name=".ShareActivity"
+            android:name=".share.ShareActivity"
             android:excludeFromRecents="true"
             android:exported="false"
             android:taskAffinity=""
@@ -27,7 +27,7 @@
             android:name=".ShareSave"
             android:exported="true"
             android:label="@string/share_save"
-            android:targetActivity=".ShareActivity">
+            android:targetActivity=".share.ShareActivity">
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -39,7 +39,7 @@
             android:name=".ShareSend"
             android:exported="true"
             android:label="@string/share_send"
-            android:targetActivity=".ShareActivity">
+            android:targetActivity=".share.ShareActivity">
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />

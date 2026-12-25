@@ -1,0 +1,41 @@
+package dev.gaens.ferry.share
+
+import dev.gaens.ferry.resolve.spotify.SpotifyTrack
+import java.net.URI
+
+/** A link taken from shared text: the URL, its site (for site defaults) and what kind it is. */
+data class SharedLink(val url: String, val site: String, val kind: Kind) {
+    sealed interface Kind {
+        data class SpotifyTrack(val id: String) : Kind
+        /** Spotify album, playlist, artist or show: not supported in v1. */
+        data object SpotifyCollection : Kind
+        data object Other : Kind
+    }
+
+    companion object {
+        private val LINK = Regex("""https?://\S+""", RegexOption.IGNORE_CASE)
+        private val SPOTIFY_PATH =
+            Regex("""^/(?:intl-[a-z-]+/)?(track|album|playlist|artist|show)/([A-Za-z0-9]+)""")
+
+        /** The first http or https link in [text], or null when there is none. */
+        fun parse(text: String): SharedLink? {
+            for (match in LINK.findAll(text)) {
+                // "see https://x.com/a." -- sentence punctuation is not part of the link.
+                val url = match.value.trimEnd('.', ',', ';', ':', '!', '?', ')', ']', '}', '"', '\'', '>')
+                val uri = runCatching { URI(url) }.getOrNull() ?: continue
+                val host = uri.host?.lowercase() ?: continue
+                return SharedLink(url, siteOf(host), kindOf(host, uri.path.orEmpty()))
+            }
+            return null
+        }
+
+        /** Lower-case host without a leading `www.` or `m.`, so app and browser links match. */
+        fun siteOf(host: String): String = host.lowercase().removePrefix("www.").removePrefix("m.")
+
+        private fun kindOf(host: String, path: String): Kind {
+            if (host != "open.spotify.com") return Kind.Other
+            val (type, id) = SPOTIFY_PATH.find(path)?.destructured ?: return Kind.Other
+            return if (type == "track") Kind.SpotifyTrack(id) else Kind.SpotifyCollection
+        }
+    }
+}
