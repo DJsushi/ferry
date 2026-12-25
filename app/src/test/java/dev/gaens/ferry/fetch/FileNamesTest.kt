@@ -42,4 +42,10 @@ class FileNamesTest {
         assertTrue(second.endsWith(" (2).mp3"))
         assertTrue(second.toByteArray().size <= 255)
     }
+
+    /** yt-dlp ends the artist it writes with a line break, also when there is none. */
+    @Test fun `a line break around the artist is no part of it`() {
+        assertEquals("Title.mp3", FileNames.of("Title", "\n", "mp3") { false })
+        assertEquals("Artist - Title.mp3", FileNames.of("Title", "Artist\n", "mp3") { false })
+    }
 }

@@ -27,7 +27,7 @@ object FileNames {
         }
     }
 
-    private fun clean(s: String) = NOT_ALLOWED.replace(s, "_").trim().trimEnd(' ', '.')
+    private fun clean(s: String) = NOT_ALLOWED.replace(s.trim(), "_").trim().trimEnd(' ', '.')
 
     /** The longest prefix of [s] that fits in [maxBytes] of UTF-8, whole characters only. */
     private fun cut(s: String, maxBytes: Int): String {
