@@ -240,3 +240,5 @@ ones.
 - Whether song.link is worth adding as a fast path.
 - Whether real Reddit `/s/` share links redirect without a challenge (an invalid code returns a
   plain 307 to the subreddit).
+- Spotify preview thumbnail: YouTube's video frame, shown letterboxed (today), or the Spotify
+  track's square cover.

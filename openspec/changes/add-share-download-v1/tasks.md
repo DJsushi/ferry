@@ -57,7 +57,7 @@
 - [ ] 8.1 Store defaults in DataStore keyed by `(site, action)`; verify unit tests that a save default does not apply to send and that values survive a store reload
 - [ ] 8.2 Write a default when "Remember for this site" is ticked, and skip the sheet when one applies (Save: start and finish; Send: progress-only sheet); verify Robolectric tests for both actions
 - [ ] 8.3 Implement the stored-quality fallback (nearest lower, else lowest; video default on an audio-only item fetches audio); verify unit tests for each case
-- [ ] 8.4 Build the settings screen in `MainActivity`: defaults grouped by site, edit with the sheet's choices, remove, empty state; verify Compose UI tests and an `@Preview` per state
+- [ ] 8.4 Build the settings screen in `MainActivity`: defaults grouped by site, edit with the sheet's choices, remove, empty state, and remove the debug engine and resolver checks (they call Reddit, Spotify and YouTube Music on every launch); verify Compose UI tests and an `@Preview` per state
 
 ## 9. Engine updates
 
@@ -67,3 +67,11 @@
 
 - [ ] 10.1 Check which MIME types Instagram, Spotify, YouTube and Reddit use when sharing a link (Intent Intercept); verify the findings are recorded in `design.md` and the intent filters still match all four
 - [ ] 10.2 Run the main journeys on a real arm64 phone: Instagram post to a Telegram chat through Ferry Send, Spotify track saved as MP3, Reddit video shared from the Reddit app (`/s/` link) saved, YouTube video saved at 720p, a site default skipping the sheet; verify each against its spec scenarios and note any failure as a new task
+
+## 11. Follow-ups
+
+Checks v1 still owes, found while building it.
+
+- [ ] 11.1 Capture a real yt-dlp error for a private YouTube video and add it to the error-kind tests; verify it maps to "private or needs a login" (today only keywords cover it)
+- [ ] 11.2 Look at the sheet in dark mode on the emulator or a phone; verify contrast of segments, notice and button (only the `@Preview`s have shown it)
+- [ ] 11.3 Test that a Reddit post with no Reddit-hosted video ends in "This link isn't supported"; verify with a fake resolver or a Resolver test (the mapping is one untested line)
