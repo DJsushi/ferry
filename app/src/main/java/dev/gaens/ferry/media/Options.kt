@@ -63,6 +63,25 @@ object Options {
         return Offer(types, defaultFor(preferred), HEIGHTS.filter { it <= top })
     }
 
+    /** Everything the sheet could offer for a site, for editing a default without an item at hand. */
+    fun offer(site: String): Offer =
+        offer(MediaInfo(title = "", thumbnail = null, site = site, hasVideo = true, heights = HEIGHTS.toSet(), audioCodec = null, videoCodec = null))
+
+    /**
+     * A stored choice made to fit an item: the nearest lower quality it offers, and audio at its
+     * best when it has no video.
+     */
+    fun fit(stored: Choice, info: MediaInfo): Choice {
+        val offer = offer(info)
+        if (stored.type !in offer.types) {
+            return defaultFor(MediaType.AUDIO).let { if (stored.format == Format.ORIGINAL) it.copy(format = Format.ORIGINAL) else it }
+        }
+        val height = (stored.quality as? Quality.Height)?.px ?: return stored
+        // Highest first. None at all means the item is smaller than every height on offer: "Best" is its only one.
+        val quality = offer.qualities(MediaType.VIDEO).filterIsInstance<Quality.Height>().firstOrNull { it.px <= height }
+        return stored.copy(quality = quality ?: Quality.Best)
+    }
+
     private val LOSSLESS = listOf("flac", "alac", "wav", "pcm")
 
     /**

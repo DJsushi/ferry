@@ -4,6 +4,8 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.gaens.ferry.R
+import dev.gaens.ferry.defaults.SiteDefault
+import dev.gaens.ferry.defaults.SiteDefaults
 import dev.gaens.ferry.fetch.FetchRequest
 import dev.gaens.ferry.fetch.FetchState
 import dev.gaens.ferry.fetch.FetchTarget
@@ -22,6 +24,8 @@ import kotlinx.coroutines.launch
 /** How a share ends in the activity: the sheet closes and this happens. */
 sealed interface ShareEnd {
     data class Message(val res: Int) : ShareEnd
+    /** Go on in the background. */
+    data class Save(val request: FetchRequest) : ShareEnd
     /** Hand the file to the Android share menu. */
     data class Send(val file: File, val mimeType: String) : ShareEnd
     data object Close : ShareEnd
@@ -32,41 +36,61 @@ sealed interface ShareEnd {
  * for good, a running send goes with it.
  */
 class ShareViewModel(
+    private val defaults: SiteDefaults,
     private val send: (FetchRequest) -> Flow<FetchState> = { emptyFlow() },
     private val resolver: LinkResolver,
 ) : ViewModel() {
-    val state = MutableStateFlow<SheetState>(SheetState.Loading)
+    /** Closed until it is known that no site default skips the sheet. */
+    val state = MutableStateFlow<SheetState>(SheetState.Closed)
     val end = MutableStateFlow<ShareEnd?>(null)
     /** A confirmed save that waits for the storage permission (Android 9 and older). */
     var pendingSave: FetchRequest? = null
-    private var started = false
+    private lateinit var link: SharedLink
+    private lateinit var action: ShareAction
 
-    fun start(link: SharedLink) {
-        if (started) return
-        started = true
+    fun start(link: SharedLink, action: ShareAction) {
+        if (::link.isInitialized) return
+        this.link = link
+        this.action = action
         viewModelScope.launch {
-            try {
-                val item = resolver.resolve(link).single() // v1: one item per share
-                state.value = SheetState.Ready(item, Options.offer(item.info))
+            val default = defaults.get(link.site, action)
+            if (default != null && action == ShareAction.SAVE) {
+                end.value = ShareEnd.Save(FetchRequest(action, default, link.url)) // the job reads the link
+                return@launch
+            }
+            state.value = if (default == null) SheetState.Loading else SheetState.Fetching(null, null)
+            val item = try {
+                resolver.resolve(link).single() // v1: one item per share
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.w("FerryShare", "resolve failed", e)
                 end.value = ShareEnd.Message((e as? ShareFailure)?.messageRes ?: R.string.link_unreadable)
+                return@launch
             }
+            if (default == null) state.value = SheetState.Ready(item, Options.offer(item.info))
+            else send(item, Options.fit(default, item.info))
         }
     }
 
-    fun send(item: MediaItem, choice: Choice) {
-        state.value = SheetState.Fetching(item, null)
+    /** The sheet's action button. */
+    fun confirm(item: MediaItem, choice: Choice, remember: Boolean) {
+        state.value = if (action == ShareAction.SEND) SheetState.Fetching(item, null) else SheetState.Closed
         viewModelScope.launch {
-            send(FetchRequest(ShareAction.SEND, choice, FetchTarget.of(item))).collect {
-                when (it) {
-                    is FetchState.Running -> state.value = SheetState.Fetching(item, it.percent)
-                    is FetchState.Done -> end.value = ShareEnd.Send(it.file, it.mimeType)
-                    is FetchState.Failed -> end.value = ShareEnd.Message(it.messageRes)
-                    FetchState.Cancelled -> end.value = ShareEnd.Close
-                }
+            // Before the end: closing the activity would cancel the write.
+            if (remember) defaults.set(SiteDefault(link.site, action, choice))
+            if (action == ShareAction.SEND) send(item, choice)
+            else end.value = ShareEnd.Save(FetchRequest(action, choice, link.url, FetchTarget.of(item)))
+        }
+    }
+
+    private suspend fun send(item: MediaItem, choice: Choice) {
+        send(FetchRequest(ShareAction.SEND, choice, link.url, FetchTarget.of(item))).collect {
+            when (it) {
+                is FetchState.Running -> state.value = SheetState.Fetching(item, it.percent)
+                is FetchState.Done -> end.value = ShareEnd.Send(it.file, it.mimeType)
+                is FetchState.Failed -> end.value = ShareEnd.Message(it.messageRes)
+                FetchState.Cancelled -> end.value = ShareEnd.Close
             }
         }
     }

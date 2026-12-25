@@ -21,8 +21,8 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.gaens.ferry.R
+import dev.gaens.ferry.defaults.SiteDefaults
 import dev.gaens.ferry.fetch.FetchRequest
-import dev.gaens.ferry.fetch.FetchTarget
 import dev.gaens.ferry.fetch.Fetches
 import dev.gaens.ferry.resolve.Resolver
 import dev.gaens.ferry.ui.theme.FerryTheme
@@ -38,7 +38,7 @@ enum class ShareAction { SAVE, SEND }
 class ShareActivity : ComponentActivity() {
     private val model: ShareViewModel by viewModels {
         viewModelFactory {
-            initializer { ShareViewModel({ Fetches.send(applicationContext, it) }) { Resolver.resolve(applicationContext, it) } }
+            initializer { ShareViewModel(SiteDefaults.of(applicationContext), { Fetches.send(applicationContext, it) }) { Resolver.resolve(applicationContext, it) } }
         }
     }
 
@@ -60,11 +60,16 @@ class ShareActivity : ComponentActivity() {
         when (link?.kind) {
             null -> return close(R.string.no_link_found)
             SharedLink.Kind.SpotifyCollection -> return close(R.string.collections_not_supported)
-            else -> model.start(link)
+            else -> model.start(link, action)
         }
         lifecycleScope.launch {
             // Only while visible: Android ignores a share menu opened from the background.
-            repeatOnLifecycle(Lifecycle.State.STARTED) { model.end.filterNotNull().collect(::end) }
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                model.end.filterNotNull().collect {
+                    model.end.value = null // once only, though a new activity after a rotation collects again
+                    end(it)
+                }
+            }
         }
         setContent {
             val state by model.state.collectAsState()
@@ -74,9 +79,7 @@ class ShareActivity : ComponentActivity() {
                     state = state,
                     onConfirm = { choice, remember ->
                         Log.i(TAG, "confirm $choice remember=$remember")
-                        val item = (state as SheetState.Ready).item
-                        if (action == ShareAction.SEND) model.send(item, choice)
-                        else save(FetchRequest(action, choice, FetchTarget.of(item)))
+                        (state as? SheetState.Ready)?.let { model.confirm(it.item, choice, remember) }
                     },
                     onDismiss = ::finish,
                 )
@@ -85,7 +88,6 @@ class ShareActivity : ComponentActivity() {
     }
 
     private fun save(request: FetchRequest) {
-        model.state.value = SheetState.Closed
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q && !has(Manifest.permission.WRITE_EXTERNAL_STORAGE)) {
             model.pendingSave = request
             return permission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
@@ -101,6 +103,7 @@ class ShareActivity : ComponentActivity() {
 
     private fun end(end: ShareEnd) = when (end) {
         is ShareEnd.Message -> close(end.res)
+        is ShareEnd.Save -> save(end.request)
         is ShareEnd.Send -> {
             val uri = FileProvider.getUriForFile(this, "$packageName.sent", end.file)
             val send = Intent(Intent.ACTION_SEND).setType(end.mimeType).putExtra(Intent.EXTRA_STREAM, uri)

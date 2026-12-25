@@ -14,9 +14,13 @@ import dev.gaens.ferry.delivery.MediaLibrary
 import dev.gaens.ferry.delivery.SentFiles
 import dev.gaens.ferry.delivery.mimeType
 import dev.gaens.ferry.engine.Engine
+import dev.gaens.ferry.media.Choice
 import dev.gaens.ferry.media.MediaType
+import dev.gaens.ferry.media.Options
+import dev.gaens.ferry.resolve.Resolver
 import dev.gaens.ferry.resolve.ShareFailure
 import dev.gaens.ferry.share.ShareAction
+import dev.gaens.ferry.share.SharedLink
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.coroutineScope
@@ -31,16 +35,25 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
 
     override suspend fun doWork(): Result {
         val request = FetchRequest.from(inputData)
+        val link = SharedLink.parse(request.link)!!
+        var title = request.target?.title ?: link.site
         return try {
-            foreground(request.target.title)
-            deliver(request, fetch(request))
+            foreground(title)
+            var choice = request.choice
+            val target = request.target ?: run {
+                val item = Resolver.resolve(applicationContext, link).single()
+                choice = Options.fit(choice, item.info)
+                FetchTarget.of(item)
+            }
+            title = target.title
+            deliver(request.action, target, choice, fetch(target, choice))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.w(TAG, "fetch failed", e)
             val reason = (e as? ShareFailure)?.messageRes ?: R.string.fetch_failed
             // A send tells it in its sheet.
-            if (request.action == ShareAction.SAVE) notifications.showResult(notifications.failed(request.target.title, applicationContext.getString(reason)))
+            if (request.action == ShareAction.SAVE) notifications.showResult(notifications.failed(title, applicationContext.getString(reason)))
             Result.failure(workDataOf(ERROR to reason))
         } finally {
             dir.deleteRecursively()
@@ -58,22 +71,22 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         }
     }
 
-    private suspend fun fetch(request: FetchRequest): File = coroutineScope {
+    private suspend fun fetch(target: FetchTarget, choice: Choice): File = coroutineScope {
         dir.deleteRecursively() // left over when the process died and WorkManager runs the job again
         dir.mkdirs()
-        val info = File(dir, "info.json").apply { writeText(request.target.infoJson()) }
+        val info = File(dir, "info.json").apply { writeText(target.infoJson()) }
         val progress = MutableStateFlow<Int?>(null)
         val reporter = launch {
             progress.collect {
                 setProgress(workDataOf(PERCENT to (it ?: -1)))
-                notifications.show(notifications.progress(request.target.title, it))
+                notifications.show(notifications.progress(target.title, it))
                 delay(500) // Android drops notification updates that come faster
             }
         }
         val reader = ProgressReader()
         val args = listOf("--load-info-json", info.path, "--no-playlist", "--playlist-items", "1", "-o", "$dir/media.%(ext)s",
             "--print-to-file", "%(artist|)s", "$dir/artist") +
-            EngineArgs.of(request.choice)
+            EngineArgs.of(choice)
         Engine.run(applicationContext) {
             it.execute(YoutubeDLRequest(emptyList<String>()).addCommands(args)) { _, _, line -> progress.value = reader.percent(line) }
         }
@@ -81,12 +94,12 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         dir.listFiles()?.singleOrNull { it.name.startsWith("media.") } ?: throw ShareFailure(R.string.fetch_failed)
     }
 
-    private suspend fun deliver(request: FetchRequest, file: File): Result {
-        val type = request.choice.type
-        val title = request.target.title
-        val artist = if (type == MediaType.AUDIO) request.target.artist ?: File(dir, "artist").takeIf { it.exists() }?.readText() else null
+    private suspend fun deliver(action: ShareAction, target: FetchTarget, choice: Choice, file: File): Result {
+        val type = choice.type
+        val title = target.title
+        val artist = if (type == MediaType.AUDIO) target.artist ?: File(dir, "artist").takeIf { it.exists() }?.readText() else null
         val name = { taken: (String) -> Boolean -> FileNames.of(title, artist, file.extension, taken) }
-        return when (request.action) {
+        return when (action) {
             ShareAction.SAVE -> {
                 val uri = MediaLibrary.save(applicationContext, file, type, name)
                 notifications.showResult(notifications.saved(title, uri, mimeType(file, type)))

@@ -49,31 +49,38 @@ data class FetchTarget(
     }
 }
 
-/** A confirmed share, as the job's input. */
-data class FetchRequest(val action: ShareAction, val choice: Choice, val target: FetchTarget) {
+/**
+ * One share, as the job's input. [target] is null when a site default skipped the sheet: the job
+ * then reads [link] itself and fits [choice] to what it finds.
+ */
+data class FetchRequest(val action: ShareAction, val choice: Choice, val link: String, val target: FetchTarget? = null) {
     fun toData(): Data = workDataOf(
         "action" to action.name,
         "choice" to choice.encode(),
-        "url" to target.url,
-        "title" to target.title,
-        "cover" to target.cover,
-        "artist" to target.artist,
-        "album" to target.album,
-        "year" to (target.year ?: 0),
+        "link" to link,
+        "url" to target?.url,
+        "title" to target?.title,
+        "cover" to target?.cover,
+        "artist" to target?.artist,
+        "album" to target?.album,
+        "year" to (target?.year ?: 0),
     )
 
     companion object {
         fun from(data: Data) = FetchRequest(
             action = ShareAction.valueOf(data.getString("action")!!),
             choice = Choice.decode(data.getString("choice")!!)!!,
-            target = FetchTarget(
-                url = data.getString("url")!!,
-                title = data.getString("title")!!,
-                cover = data.getString("cover"),
-                artist = data.getString("artist"),
-                album = data.getString("album"),
-                year = data.getInt("year", 0).takeIf { it != 0 },
-            ),
+            link = data.getString("link")!!,
+            target = data.getString("url")?.let { url ->
+                FetchTarget(
+                    url = url,
+                    title = data.getString("title")!!,
+                    cover = data.getString("cover"),
+                    artist = data.getString("artist"),
+                    album = data.getString("album"),
+                    year = data.getInt("year", 0).takeIf { it != 0 },
+                )
+            },
         )
     }
 }

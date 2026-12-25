@@ -9,8 +9,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.gaens.ferry.defaults.SiteDefault
+import dev.gaens.ferry.defaults.SiteDefaults
+import dev.gaens.ferry.fetch.FetchRequest
 import dev.gaens.ferry.fetch.FetchState
 import dev.gaens.ferry.media.Choice
 import dev.gaens.ferry.media.Format
@@ -23,17 +27,23 @@ import dev.gaens.ferry.resolve.spotify.YtMusicSong
 import dev.gaens.ferry.ui.theme.FerryTheme
 import java.io.File
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class ShareSheetTest {
     @get:Rule val compose = createComposeRule()
+    @get:Rule val folder = TemporaryFolder()
 
     private val spotifyLink = SharedLink.parse("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC")!!
     private val rickItem = MediaItem(
@@ -47,16 +57,20 @@ class ShareSheetTest {
     )
 
     /** The sheet as ShareActivity shows it, driven by a view model with the given resolver. */
-    private fun showSheet(model: ShareViewModel, onConfirm: (Choice, Boolean) -> Unit = { _, _ -> }, onDismiss: () -> Unit = {}) {
+    private fun showSheet(model: ShareViewModel, action: ShareAction = ShareAction.SAVE, onConfirm: (Choice, Boolean) -> Unit = { _, _ -> }, onDismiss: () -> Unit = {}) {
         compose.setContent {
             val state by model.state.collectAsState()
-            FerryTheme { ShareSheet(ShareAction.SAVE, state, onConfirm, onDismiss) }
+            FerryTheme { if (state != SheetState.Closed) ShareSheet(action, state, onConfirm, onDismiss) }
         }
     }
 
+    private val defaults by lazy {
+        SiteDefaults(PreferenceDataStoreFactory.create(scope = CoroutineScope(Dispatchers.Unconfined)) { File(folder.root, "d.preferences_pb") })
+    }
+
     @Test fun `spotify track previews the matched youtube music song, audio only`() {
-        val model = ShareViewModel { listOf(rickItem) }
-        model.start(spotifyLink)
+        val model = ShareViewModel(defaults) { listOf(rickItem) }
+        model.start(spotifyLink, ShareAction.SAVE)
         showSheet(model)
 
         compose.onNodeWithText("Never Gonna Give You Up").assertExists()
@@ -67,8 +81,8 @@ class ShareSheetTest {
 
     @Test fun `button stays disabled while the link is read`() {
         val answer = CompletableDeferred<List<MediaItem>>()
-        val model = ShareViewModel { answer.await() }
-        model.start(spotifyLink)
+        val model = ShareViewModel(defaults) { answer.await() }
+        model.start(spotifyLink, ShareAction.SAVE)
         showSheet(model)
 
         compose.onNodeWithText("Download").assertIsNotEnabled()
@@ -79,7 +93,7 @@ class ShareSheetTest {
     private fun assertDismissStartsNoFetch(dismiss: () -> Unit) {
         var confirmed: Choice? = null
         var dismissed = 0
-        showSheet(ShareViewModel { listOf(rickItem) }.apply { start(spotifyLink) }, { c, _ -> confirmed = c }, { dismissed++ })
+        showSheet(ShareViewModel(defaults) { listOf(rickItem) }.apply { start(spotifyLink, ShareAction.SAVE) }, ShareAction.SAVE, { c, _ -> confirmed = c }, { dismissed++ })
         compose.onNodeWithText("Download").assertIsEnabled()
 
         dismiss()
@@ -96,14 +110,14 @@ class ShareSheetTest {
 
     @Test fun `a send shows only progress and cancel, then hands the file on`() {
         val states = MutableStateFlow<FetchState>(FetchState.Running(40))
-        val model = ShareViewModel({ states }) { listOf(rickItem) }
-        model.start(spotifyLink)
-        showSheet(model)
-        model.send(rickItem, Choice(MediaType.AUDIO, Quality.Best, Format.MP3))
+        val model = ShareViewModel(defaults, { states }) { listOf(rickItem) }
+        model.start(spotifyLink, ShareAction.SEND)
+        showSheet(model, ShareAction.SEND)
+        model.confirm(rickItem, Choice(MediaType.AUDIO, Quality.Best, Format.MP3), remember = false)
 
         compose.onNodeWithText("Never Gonna Give You Up").assertExists()
         compose.onNodeWithText("Cancel").assertIsEnabled()
-        compose.onNodeWithText("Download").assertDoesNotExist()
+        compose.onNodeWithText("Send").assertDoesNotExist()
         compose.onNodeWithText("MP3").assertDoesNotExist()
 
         states.value = FetchState.Done(File("/x/song.mp3"), "audio/mpeg")
@@ -113,13 +127,55 @@ class ShareSheetTest {
 
     @Test fun `cancel in a send closes the sheet`() {
         var dismissed = 0
-        val model = ShareViewModel({ flowOf(FetchState.Running(null)) }) { listOf(rickItem) }
-        model.start(spotifyLink)
-        showSheet(model, onDismiss = { dismissed++ })
-        model.send(rickItem, Choice(MediaType.AUDIO, Quality.Best, Format.MP3))
+        val model = ShareViewModel(defaults, { flowOf(FetchState.Running(null)) }) { listOf(rickItem) }
+        model.start(spotifyLink, ShareAction.SEND)
+        showSheet(model, ShareAction.SEND, onDismiss = { dismissed++ })
+        model.confirm(rickItem, Choice(MediaType.AUDIO, Quality.Best, Format.MP3), remember = false)
 
         compose.onNodeWithText("Cancel").performClick()
         compose.waitForIdle()
         assertEquals(1, dismissed)
+    }
+
+    @Test fun `a send default opens a progress-only sheet and fetches with the stored choice`() {
+        val stored = Choice(MediaType.AUDIO, Quality.Bitrate(192), Format.MP3)
+        runBlocking { defaults.set(SiteDefault("open.spotify.com", ShareAction.SEND, stored)) }
+        val answer = CompletableDeferred<List<MediaItem>>()
+        val sent = mutableListOf<FetchRequest>()
+        val model = ShareViewModel(defaults, { sent += it; flowOf(FetchState.Running(10)) }) { answer.await() }
+        model.start(spotifyLink, ShareAction.SEND)
+        showSheet(model, ShareAction.SEND)
+
+        compose.onNodeWithText("Cancel").assertIsEnabled()
+        compose.onNodeWithText("Send").assertDoesNotExist()
+        answer.complete(listOf(rickItem))
+        compose.waitForIdle()
+        compose.onNodeWithText("Never Gonna Give You Up").assertExists()
+        compose.onNodeWithText("MP3").assertDoesNotExist()
+        assertEquals(listOf(stored), sent.map { it.choice })
+    }
+
+    @Test fun `remember stores the choice for this site and action only`() {
+        val model = ShareViewModel(defaults) { listOf(rickItem) }
+        model.start(spotifyLink, ShareAction.SAVE)
+        showSheet(model, onConfirm = { choice, remember -> model.confirm(rickItem, choice, remember) })
+
+        compose.onNodeWithText("192k").performClick()
+        compose.onNodeWithText("Remember for this site").performClick()
+        compose.onNodeWithText("Download").performClick()
+        compose.waitForIdle()
+
+        val choice = Choice(MediaType.AUDIO, Quality.Bitrate(192), Format.MP3)
+        assertEquals(listOf(SiteDefault("open.spotify.com", ShareAction.SAVE, choice)), runBlocking { defaults.all.first() })
+        assertEquals(choice, (model.end.value as ShareEnd.Save).request.choice)
+    }
+
+    @Test fun `without the tick nothing is remembered`() {
+        val model = ShareViewModel(defaults) { listOf(rickItem) }
+        model.start(spotifyLink, ShareAction.SAVE)
+        showSheet(model, onConfirm = { choice, remember -> model.confirm(rickItem, choice, remember) })
+        compose.onNodeWithText("Download").performClick()
+        compose.waitForIdle()
+        assertEquals(emptyList<SiteDefault>(), runBlocking { defaults.all.first() })
     }
 }

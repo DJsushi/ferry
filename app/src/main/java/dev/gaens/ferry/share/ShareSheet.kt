@@ -78,8 +78,11 @@ import kotlinx.coroutines.withContext
 sealed interface SheetState {
     data object Loading : SheetState
     data class Ready(val item: MediaItem, val offer: Offer) : SheetState
-    /** No choices, only progress and cancel. A null [percent] means it cannot be counted. */
-    data class Fetching(val item: MediaItem, val percent: Int?) : SheetState
+    /**
+     * No choices, only progress and cancel. [item] is null while a send with a site default still
+     * reads the link; a null [percent] means it cannot be counted.
+     */
+    data class Fetching(val item: MediaItem?, val percent: Int?) : SheetState
     data object Closed : SheetState
 }
 
@@ -135,17 +138,7 @@ fun SheetContent(
         } else {
             val current = choice ?: ready.offer.initial
             Spacer(Modifier.height(8.dp))
-            if (ready.offer.types.size > 1) {
-                Choices(R.string.choice_type, ready.offer.types, current.type, ::typeLabel) {
-                    choice = Options.defaultFor(it)
-                }
-            }
-            Choices(R.string.choice_quality, ready.offer.qualities(current.type), current.quality, { qualityLabel(it) }, { qualityDescription(it) }) {
-                choice = current.copy(quality = it)
-            }
-            Choices(R.string.choice_format, ready.offer.formats(current.type), current.format, ::formatLabel) {
-                choice = current.copy(format = it)
-            }
+            ChoiceRows(ready.offer, current) { choice = it }
             if (Options.losesQuality(ready.item.info, current)) {
                 Text(
                     stringResource(R.string.quality_loss_mp3),
@@ -217,6 +210,22 @@ private fun Preview(item: MediaItem?, thumbnail: Bitmap?) {
     }
 }
 
+/** Type, quality and format; also how the settings edit a stored default. */
+@Composable
+fun ChoiceRows(offer: Offer, choice: Choice, onChange: (Choice) -> Unit) {
+    if (offer.types.size > 1) {
+        Choices(R.string.choice_type, offer.types, choice.type, ::typeLabel) { onChange(Options.defaultFor(it)) }
+    }
+    Choices(R.string.choice_quality, offer.qualities(choice.type), choice.quality, ::qualityLabel, ::qualityDescription) {
+        onChange(choice.copy(quality = it))
+    }
+    Choices(R.string.choice_format, offer.formats(choice.type), choice.format, ::formatLabel) { onChange(choice.copy(format = it)) }
+}
+
+/** "Video · 720p · MP4" */
+@Composable
+fun choiceSummary(choice: Choice) = listOf(typeLabel(choice.type), qualityLabel(choice.quality), formatLabel(choice.format)).joinToString(" · ")
+
 @Composable
 private fun <T> Choices(
     @StringRes name: Int,
@@ -262,7 +271,7 @@ private fun qualityLabel(quality: Quality) = when (quality) {
 private fun qualityDescription(quality: Quality) =
     if (quality is Quality.Bitrate) stringResource(R.string.quality_bitrate_spoken, quality.kbps) else qualityLabel(quality)
 
-private val ChoiceSaver = androidx.compose.runtime.saveable.Saver<androidx.compose.runtime.MutableState<Choice?>, String>(
+val ChoiceSaver = androidx.compose.runtime.saveable.Saver<androidx.compose.runtime.MutableState<Choice?>, String>(
     save = { it.value?.encode().orEmpty() },
     restore = { mutableStateOf(Choice.decode(it)) },
 )
