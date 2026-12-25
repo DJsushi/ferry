@@ -58,6 +58,20 @@ photos are lost, not the videos.
 Confirmed by the user on 2026-12-25. Where all items of a link share one title, as on Instagram and
 for X photos, "Show all" and the screen reader call them "1 of 9", "2 of 9" and so on.
 
+### A save default looks first where a link may hold several
+Confirmed by the user on 2026-12-25. A save with a site default used to go straight to the job. It
+still does for links that hold one item (Reddit, reels, a YouTube video, a Spotify track, TikTok).
+For any other link the sheet shows "Reading the link" until the number of items is known.
+
+### The job gets the picks, not the items
+Confirmed by the user on 2026-12-25. A job's input is limited to 10 KB, too little for the addresses
+of a long playlist. It gets a hash of each picked item's ID and takes the items from the kept reading
+of the link (`ReadLinks`), or reads the link again when that is gone. A photo whose address has
+expired is found the same way.
+
+### A playlist ends at 300 videos
+Confirmed by the user on 2026-12-25. Later ones are not shown, and nothing says so.
+
 ### Links to one item stay one item
 `watch?v=...&list=...` remains the single video (`--no-playlist`); only a pure playlist link opens
 the picker.
@@ -80,15 +94,3 @@ Instagram items, which have no titles of their own, would look alike.
 - [Receiving apps limit the number or mix of files] -> theirs to decide; Ferry offers what was picked.
 - [Many large picks fill the storage] -> `add-size-estimate` shows the total where it is in place.
 - [Android gives a job of this kind limited time per day] -> long playlists are checked in task 5.1.
-
-## Open Questions
-
-Built this way, but not confirmed by the user yet:
-
-- **A save default looks first where a link may hold several.** A save with a site default used to go straight to the job. It still does for links that hold one
-item (Reddit, reels, a YouTube video, a Spotify track, TikTok). For any other link the sheet shows
-"Reading the link" until the number of items is known.
-- **The job gets the picks, not the items.** A job's input is limited to 10 KB, too little for the addresses of a long playlist. It gets a hash
-of each picked item's ID and takes the items from the kept reading of the link (`ReadLinks`), or
-reads the link again when that is gone. A photo whose address has expired is found the same way.
-- **A playlist ends at 300 videos.** Later ones are not shown, and nothing says so.
