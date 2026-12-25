@@ -7,6 +7,8 @@ import com.yausername.youtubedl_android.YoutubeDLException
 import com.yausername.youtubedl_android.YoutubeDLRequest
 import dev.gaens.ferry.R
 import dev.gaens.ferry.resolve.ShareFailure
+import java.net.HttpURLConnection
+import java.net.URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.sync.Mutex
@@ -66,6 +68,24 @@ object Engine {
             repeat(held) { slots.release() }
         }
     }
+
+    /** yt-dlp's newest stable version; null when GitHub does not tell. */
+    suspend fun newest(): String? = withContext(Dispatchers.IO) {
+        runCatching {
+            val conn = (URL("https://github.com/yt-dlp/yt-dlp/releases/latest").openConnection() as HttpURLConnection).apply {
+                requestMethod = "HEAD"
+                instanceFollowRedirects = false
+                connectTimeout = 5_000
+                readTimeout = 5_000
+            }
+            try { versionIn(conn.getHeaderField("Location")) } finally { conn.disconnect() }
+        }.getOrNull()
+    }
+
+    internal fun versionIn(releaseUrl: String?): String? = releaseUrl?.substringAfter("/releases/tag/", "")?.ifEmpty { null }
+
+    /** yt-dlp's versions are dates with leading zeros, so they sort as text. */
+    fun isNewer(version: String, than: String) = version > than
 
     /** Asks yt-dlp itself: the library only records a version after an update. */
     suspend fun version(context: Context): String =

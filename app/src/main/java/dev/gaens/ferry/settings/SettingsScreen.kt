@@ -51,8 +51,8 @@ import dev.gaens.ferry.share.ShareAction
 import dev.gaens.ferry.share.choiceSummary
 import dev.gaens.ferry.ui.theme.FerryTheme
 
-/** The engine row: its version once known, and how the last "Update now" went. */
-data class EngineStatus(val version: String? = null, val updating: Boolean = false, val message: Int? = null)
+/** The engine row: its version once known, whether there is a newer one, and how the last "Update now" went. */
+data class EngineStatus(val version: String? = null, val newer: Boolean = false, val updating: Boolean = false, val message: Int? = null)
 
 /** A null [defaults] means they are still being read. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -99,7 +99,7 @@ fun SettingsScreen(
                     headlineContent = { Text(stringResource(R.string.engine_version, engine.version ?: "…")) },
                     supportingContent = engine.message?.let { { Text(stringResource(it)) } },
                     trailingContent = {
-                        TextButton(onClick = onUpdate, enabled = !engine.updating) {
+                        TextButton(onClick = onUpdate, enabled = engine.newer && !engine.updating) {
                             Text(stringResource(if (engine.updating) R.string.updating else R.string.update_now))
                         }
                     },
@@ -192,6 +192,9 @@ private val previewDefaults = listOf(
     ScreenPreview(previewDefaults, EngineStatus("2026.12.12", message = R.string.update_current))
 
 @Preview(widthDp = 360, heightDp = 400) @Composable private fun EmptyPreview() = ScreenPreview(emptyList(), EngineStatus())
+
+@Preview(widthDp = 360, heightDp = 400) @Composable private fun NewerPreview() =
+    ScreenPreview(emptyList(), EngineStatus("2025.11.12", newer = true))
 
 @Preview(widthDp = 360, heightDp = 400) @Composable private fun UpdatingPreview() =
     ScreenPreview(emptyList(), EngineStatus("2025.11.12", updating = true))

@@ -19,24 +19,36 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     val defaults = store.all
     val engine = MutableStateFlow(EngineStatus())
 
-    init {
-        viewModelScope.launch { readVersion() }
-    }
-
     fun change(default: SiteDefault) = viewModelScope.launch { store.set(default) }
 
     fun remove(default: SiteDefault) = viewModelScope.launch { store.remove(default.site, default.action) }
 
+    /**
+     * Reads the installed version, which the daily update may have changed, and asks whether there is
+     * a newer one. Without an answer everything stays as it is.
+     */
+    fun checkEngine() = viewModelScope.launch {
+        readVersion()
+        val installed = engine.value.version ?: return@launch
+        val newest = Engine.newest() ?: return@launch
+        engine.update {
+            val newer = Engine.isNewer(newest, installed)
+            if (it.updating) it else it.copy(newer = newer, message = if (newer) null else R.string.update_current)
+        }
+    }
+
     fun updateEngine() = viewModelScope.launch {
         engine.update { it.copy(updating = true, message = null) }
+        var newer = false
         val message = try {
             if (Engine.update(getApplication())) R.string.update_installed else R.string.update_current
         } catch (e: ShareFailure) {
             Log.w("FerryUpdate", "update failed", e)
+            newer = true
             e.messageRes
         }
         readVersion()
-        engine.update { it.copy(updating = false, message = message) }
+        engine.update { it.copy(newer = newer, updating = false, message = message) }
     }
 
     private suspend fun readVersion() {

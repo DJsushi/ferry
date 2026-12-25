@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
@@ -34,7 +35,7 @@ class SettingsScreenTest {
     private val save = SiteDefault("reddit.com", ShareAction.SAVE, Choice(MediaType.VIDEO, Quality.Height(720), Format.MP4))
     private val send = SiteDefault("reddit.com", ShareAction.SEND, Choice(MediaType.AUDIO, Quality.Bitrate(192), Format.MP3))
     private var defaults by mutableStateOf(listOf(save, send))
-    private var engine by mutableStateOf(EngineStatus("2026.12.12"))
+    private var engine by mutableStateOf(EngineStatus("2026.12.12", newer = true))
     private var limits by mutableStateOf(Limits())
     private var updates = 0
 
@@ -94,6 +95,17 @@ class SettingsScreenTest {
         assertEquals(Limits(days = 3, megabytes = 500), limits)
         compose.onNodeWithText("3 days").assertExists()
         compose.onNodeWithText("500 MB").assertExists()
+    }
+
+    @Test fun `update now is off unless there is a newer engine`() {
+        engine = EngineStatus("2026.12.12")
+        show()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Update now"))
+        compose.onNodeWithText("Update now").assertIsNotEnabled()
+        engine = engine.copy(message = R.string.update_current)
+        compose.onNodeWithText("Already the newest version").assertExists()
+        engine = engine.copy(newer = true)
+        compose.onNodeWithText("Update now").assertIsEnabled()
     }
 
     @Test fun `update now reports its result and cannot run twice`() {
