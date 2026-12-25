@@ -2,7 +2,7 @@
 
 ## 1. License and rules
 
-- [ ] 1.1 Add the GPL-3.0 text as `LICENSE`; verify it equals the text on gnu.org
+- [x] 1.1 Add the GPL-3.0 text as `LICENSE`; verify it equals the text on gnu.org
 - [ ] 1.2 In `AGENTS.md`, replace "Not released yet" with the rule that updates keep stored data, and describe how a release is made; verify by reading it against design.md
 
 ## 2. Signed release build
