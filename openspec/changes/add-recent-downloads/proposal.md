@@ -10,7 +10,7 @@ again, because Ferry forgets a file once it is handed on.
 - A "Recent downloads" screen inside Ferry lists what was sent and saved in the past week, and lets
   the user send any of it again without waiting.
 - The period (one week) and the space for private copies (2 GB) are settings.
-- Private copies of sent files are kept for that period instead of 24 hours.
+- Private copies of sent files are kept until unused for that period, instead of 24 hours.
 - Sharing the same item again with the same type, quality and format reuses the file; any other
   choice downloads as usual, so a better quality is always one share away.
 

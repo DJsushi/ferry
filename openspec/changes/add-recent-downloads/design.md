@@ -24,33 +24,34 @@ with it.
 *Alternative:* stay in the cache; free space for Android, but entries vanish at random.
 
 ### One small record per download, in DataStore
-Item URL as given to yt-dlp, title, site, thumbnail, choice, action, time, and either the private
-file's path or the MediaStore URI. A week holds tens of entries, so no database, as for site
+Item key, title, site, thumbnail, choice, action, time of last use, and either the private
+file's name or the MediaStore URI. A week holds tens of entries, so no database, as for site
 defaults. An entry whose file is gone is dropped when the list is read.
 
 ### The key is the resolved item, not the shared link
-Match on site and media ID as yt-dlp reports them, plus the encoded choice after
-`Options.fit`. Ferry still reads the link first, so reuse saves the download but not those seconds.
+Match on extractor and media ID as yt-dlp reports them, plus the encoded choice after
+`Options.fit`. Two exceptions: where yt-dlp's generic extractor is used the ID means nothing (every
+Reddit video is called "DASHPlaylist"), so the URL given to yt-dlp counts; and a Spotify track counts
+by its own ID, because its file has other tags than the YouTube song it was matched to. Ferry still reads the link first, so reuse saves the download but not those seconds.
 *Alternative:* also remember raw links and skip reading; faster, but one more thing to go stale.
 
 ### Reuse happens in the job
 `FetchWorker` looks for a match before it starts yt-dlp, so the sheet, site defaults and background
 sends all get it. Send to Save copies the private file into MediaStore. Save to Send shares the
-MediaStore URI. Save to Save points the "Saved" notice at the existing file.
+MediaStore URI and makes no second entry. Save to Save points the "Saved" notice at the existing file.
 
 ### Cleaning up
-On every start, after every send, and when a setting is lowered: first by age, then oldest first
-until the total fits, never the newest. The "Ready to send" notification of a deleted file is
+On every start, after every send, and when a setting is lowered: first by age, then longest
+unused first until the total fits, never the one used last. The "Ready to send" notification of a deleted file is
 removed with it; its fixed 24-hour timeout goes.
 
-## Proposed, not yet confirmed by the user
-
-Task 1.1 settles these before anything is built.
-
+### Settled with the user on 2026-12-25
 - Opening Ferry shows recent downloads and settings as two tabs at the bottom, recent first.
-- An item's age counts from its download; sending it again does not extend it.
+- An item's age counts from its last use: sending it again restarts its period. A file that is sent
+  often stays, and one that was just sent again is not deleted while the other app still reads it.
+  *Alternative:* count from the download; stricter, but with that risk.
 - Tapping an entry opens the file; "Send" and "Remove" are separate actions on it.
-- Choices for the period: 1 day, 1 week, 1 month. For the space: 500 MB, 1, 2, 5 and 10 GB.
+- Choices for the period: 1 day, 3 days, 1 week, 2 weeks, 1 month. For the space: 500 MB, 1, 2, 5 and 10 GB.
 
 ## Risks / Trade-offs
 

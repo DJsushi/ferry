@@ -8,7 +8,7 @@ a second time, while keeping the space this takes within limits the user sets.
 ## ADDED Requirements
 
 ### Requirement: List of recent downloads
-Ferry SHALL list every finished send and save of the chosen period, newest first, with title,
+Ferry SHALL list every finished send and save used within the chosen period, last used first, with title,
 thumbnail, site, type, quality, format and whether it was sent or saved. It SHALL show an empty
 state when there are none.
 
@@ -29,7 +29,7 @@ For a saved item, Ferry SHALL remember where the file is and SHALL NOT keep a co
 leaves the list by age, the saved file SHALL stay on the device.
 
 #### Scenario: Saved item older than the period
-- **WHEN** a saved item gets older than the chosen period
+- **WHEN** a saved item was not used for longer than the chosen period
 - **THEN** it leaves the list and its file is still in the music or video library
 
 #### Scenario: Saved file deleted elsewhere
@@ -67,9 +67,10 @@ download it afresh.
 - **THEN** Ferry downloads it again
 
 ### Requirement: Adjustable period and space
-The user SHALL be able to set how long items stay listed, one week by default, and how much space
-private copies may take, 2 GB by default. A lower setting SHALL take effect at once.
+The user SHALL be able to set how long unused items stay listed (1 day, 3 days, 1 week, 2 weeks or
+1 month), one week by default, and how much space
+private copies may take (500 MB, 1, 2, 5 or 10 GB), 2 GB by default. A lower setting SHALL take effect at once.
 
 #### Scenario: Space lowered
 - **WHEN** private copies take 1.5 GB and the user sets the space to 1 GB
-- **THEN** the oldest copies are deleted until the rest fit in 1 GB
+- **THEN** the copies unused for longest are deleted until the rest fit in 1 GB

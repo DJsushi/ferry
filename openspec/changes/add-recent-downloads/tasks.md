@@ -2,7 +2,7 @@
 
 ## 1. Settle the proposal
 
-- [ ] 1.1 Go through "Proposed, not yet confirmed" in `design.md` with the user; verify each point is moved to "Decisions" or changed, and the specs still match
+- [x] 1.1 Go through "Proposed, not yet confirmed" in `design.md` with the user; verify each point is moved to "Decisions" or changed, and the specs still match
 
 ## 2. Remembering downloads
 
