@@ -1,25 +1,33 @@
 package dev.gaens.ferry.share
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.WorkManager
+import dev.gaens.ferry.R
 import dev.gaens.ferry.fetch.FetchRequest
 import dev.gaens.ferry.fetch.FetchTarget
-import dev.gaens.ferry.fetch.FetchWorker
+import dev.gaens.ferry.fetch.Fetches
 import dev.gaens.ferry.resolve.Resolver
-import dev.gaens.ferry.R
 import dev.gaens.ferry.ui.theme.FerryTheme
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.launch
 
 enum class ShareAction { SAVE, SEND }
 
@@ -29,7 +37,19 @@ enum class ShareAction { SAVE, SEND }
  */
 class ShareActivity : ComponentActivity() {
     private val model: ShareViewModel by viewModels {
-        viewModelFactory { initializer { ShareViewModel { Resolver.resolve(applicationContext, it) } } }
+        viewModelFactory {
+            initializer { ShareViewModel({ Fetches.send(applicationContext, it) }) { Resolver.resolve(applicationContext, it) } }
+        }
+    }
+
+    /** Asked for on "Download"; the sheet is already closed, so any answer ends the activity. */
+    private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val waiting = model.pendingSave
+        when {
+            waiting == null -> finish()
+            granted -> { Fetches.start(this, waiting); finish() }
+            else -> close(R.string.storage_needed)
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -42,25 +62,53 @@ class ShareActivity : ComponentActivity() {
             SharedLink.Kind.SpotifyCollection -> return close(R.string.collections_not_supported)
             else -> model.start(link)
         }
+        lifecycleScope.launch {
+            // Only while visible: Android ignores a share menu opened from the background.
+            repeatOnLifecycle(Lifecycle.State.STARTED) { model.end.filterNotNull().collect(::end) }
+        }
         setContent {
             val state by model.state.collectAsState()
-            val failure by model.failure.collectAsState()
-            LaunchedEffect(failure) { failure?.let(::close) }
             FerryTheme {
-                ShareSheet(
+                if (state != SheetState.Closed) ShareSheet(
                     action = action,
                     state = state,
                     onConfirm = { choice, remember ->
                         Log.i(TAG, "confirm $choice remember=$remember")
                         val item = (state as SheetState.Ready).item
-                        val request = FetchRequest(action, choice, FetchTarget.of(item))
-                        WorkManager.getInstance(this).enqueue(OneTimeWorkRequestBuilder<FetchWorker>().setInputData(request.toData()).build())
-                        finish()
+                        if (action == ShareAction.SEND) model.send(item, choice)
+                        else save(FetchRequest(action, choice, FetchTarget.of(item)))
                     },
                     onDismiss = ::finish,
                 )
             }
         }
+    }
+
+    private fun save(request: FetchRequest) {
+        model.state.value = SheetState.Closed
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q && !has(Manifest.permission.WRITE_EXTERNAL_STORAGE)) {
+            model.pendingSave = request
+            return permission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        }
+        Fetches.start(this, request)
+        // Asked once: after a "no" Android wants a rationale first, and Ferry leaves it at that.
+        val ask = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !has(Manifest.permission.POST_NOTIFICATIONS) &&
+            !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)
+        if (ask) permission.launch(Manifest.permission.POST_NOTIFICATIONS) else finish()
+    }
+
+    private fun has(permission: String) = ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
+
+    private fun end(end: ShareEnd) = when (end) {
+        is ShareEnd.Message -> close(end.res)
+        is ShareEnd.Send -> {
+            val uri = FileProvider.getUriForFile(this, "$packageName.sent", end.file)
+            val send = Intent(Intent.ACTION_SEND).setType(end.mimeType).putExtra(Intent.EXTRA_STREAM, uri)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            startActivity(Intent.createChooser(send, null))
+            finish()
+        }
+        ShareEnd.Close -> finish()
     }
 
     private fun close(message: Int) {

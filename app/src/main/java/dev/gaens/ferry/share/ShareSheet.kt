@@ -29,6 +29,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -73,11 +74,21 @@ import java.net.URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** What the sheet shows: still reading the link, or the item with its offer. */
+/** What the sheet shows: still reading the link, the item with its offer, or a send under way. */
 sealed interface SheetState {
     data object Loading : SheetState
     data class Ready(val item: MediaItem, val offer: Offer) : SheetState
+    /** No choices, only progress and cancel. A null [percent] means it cannot be counted. */
+    data class Fetching(val item: MediaItem, val percent: Int?) : SheetState
+    data object Closed : SheetState
 }
+
+private val SheetState.item: MediaItem?
+    get() = when (this) {
+        is SheetState.Ready -> item
+        is SheetState.Fetching -> item
+        SheetState.Loading, SheetState.Closed -> null
+    }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -89,7 +100,7 @@ fun ShareSheet(
 ) {
     // Fully open: the one action sits at the bottom, and a half-open sheet would hide it on small phones.
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        SheetContent(action, state, onConfirm)
+        SheetContent(action, state, onConfirm, onDismiss)
     }
 }
 
@@ -99,7 +110,8 @@ fun SheetContent(
     action: ShareAction,
     state: SheetState,
     onConfirm: (Choice, remember: Boolean) -> Unit,
-    thumbnail: Bitmap? = (state as? SheetState.Ready)?.item?.info?.thumbnail?.let { rememberThumbnail(it) },
+    onCancel: () -> Unit,
+    thumbnail: Bitmap? = state.item?.info?.thumbnail?.let { rememberThumbnail(it) },
 ) {
     val ready = state as? SheetState.Ready
     // Keyed on the item, so a rotation keeps the choice but a new item starts from its offer.
@@ -110,7 +122,14 @@ fun SheetContent(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp).animateContentSize(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Preview(ready?.item, thumbnail)
+        Preview(state.item, thumbnail)
+        if (state is SheetState.Fetching) {
+            val bar = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+            if (state.percent == null) LinearProgressIndicator(bar)
+            else LinearProgressIndicator(progress = { state.percent / 100f }, bar)
+            OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.cancel)) }
+            return@Column
+        }
         if (ready == null) {
             LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 8.dp))
         } else {
@@ -266,7 +285,7 @@ private fun previewItem(site: String, title: String, hasVideo: Boolean, audioCod
 
 @Composable
 private fun SheetPreview(action: ShareAction, state: SheetState) = FerryTheme {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) { SheetContent(action, state, { _, _ -> }, thumbnail = null) }
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) { SheetContent(action, state, { _, _ -> }, {}, thumbnail = null) }
 }
 
 @Preview(widthDp = 360) @Composable private fun LoadingPreview() = SheetPreview(ShareAction.SAVE, SheetState.Loading)
@@ -279,6 +298,9 @@ private fun SheetPreview(action: ShareAction, state: SheetState) = FerryTheme {
 
 @Preview(widthDp = 360) @Composable private fun AudioOnlyPreview() =
     SheetPreview(ShareAction.SAVE, previewItem("soundcloud.com", "A very long track title that goes on and on until it needs two lines or more", false, "mp3"))
+
+@Preview(widthDp = 360) @Composable private fun FetchingPreview() =
+    SheetPreview(ShareAction.SEND, SheetState.Fetching(previewItem("reddit.com", "The insurance claim will be interesting", true, null).item, 42))
 
 @Preview(widthDp = 360, uiMode = UI_MODE_NIGHT_YES) @Composable private fun VideoDarkPreview() = VideoPreview()
 

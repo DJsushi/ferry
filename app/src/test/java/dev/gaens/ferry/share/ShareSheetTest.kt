@@ -6,17 +6,25 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.gaens.ferry.fetch.FetchState
 import dev.gaens.ferry.media.Choice
+import dev.gaens.ferry.media.Format
 import dev.gaens.ferry.media.MediaInfo
+import dev.gaens.ferry.media.MediaType
+import dev.gaens.ferry.media.Quality
 import dev.gaens.ferry.resolve.MediaItem
 import dev.gaens.ferry.resolve.spotify.SpotifyTrack
 import dev.gaens.ferry.resolve.spotify.YtMusicSong
 import dev.gaens.ferry.ui.theme.FerryTheme
+import java.io.File
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -86,4 +94,32 @@ class ShareSheetTest {
     @Test fun `swipe down dismisses without starting a fetch`() =
         assertDismissStartsNoFetch { compose.onNodeWithText("Rick Astley · YouTube Music").performTouchInput { swipeDown() } }
 
+    @Test fun `a send shows only progress and cancel, then hands the file on`() {
+        val states = MutableStateFlow<FetchState>(FetchState.Running(40))
+        val model = ShareViewModel({ states }) { listOf(rickItem) }
+        model.start(spotifyLink)
+        showSheet(model)
+        model.send(rickItem, Choice(MediaType.AUDIO, Quality.Best, Format.MP3))
+
+        compose.onNodeWithText("Never Gonna Give You Up").assertExists()
+        compose.onNodeWithText("Cancel").assertIsEnabled()
+        compose.onNodeWithText("Download").assertDoesNotExist()
+        compose.onNodeWithText("MP3").assertDoesNotExist()
+
+        states.value = FetchState.Done(File("/x/song.mp3"), "audio/mpeg")
+        compose.waitForIdle()
+        assertEquals(ShareEnd.Send(File("/x/song.mp3"), "audio/mpeg"), model.end.value)
+    }
+
+    @Test fun `cancel in a send closes the sheet`() {
+        var dismissed = 0
+        val model = ShareViewModel({ flowOf(FetchState.Running(null)) }) { listOf(rickItem) }
+        model.start(spotifyLink)
+        showSheet(model, onDismiss = { dismissed++ })
+        model.send(rickItem, Choice(MediaType.AUDIO, Quality.Best, Format.MP3))
+
+        compose.onNodeWithText("Cancel").performClick()
+        compose.waitForIdle()
+        assertEquals(1, dismissed)
+    }
 }

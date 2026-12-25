@@ -47,10 +47,10 @@
 
 ## 7. Delivery
 
-- [ ] 7.1 Save to `Music/Ferry` / `Movies/Ferry` via MediaStore with `IS_PENDING` (API 29+) and via public directories with `WRITE_EXTERNAL_STORAGE` maxSdkVersion 28 plus a media scan (API 24–28); verify on API 37 and API 28 emulators that the file shows in the music or video library
-- [ ] 7.2 Save flow: close the sheet on "Download", progress notification, finished notification opening the file, failure notification with reason; request `POST_NOTIFICATIONS` on first Save (API 33+); verify on the emulator, including with the permission denied
-- [ ] 7.3 Send flow: progress-only sheet, fetch into `cacheDir/sent/`, share the `FileProvider` URI with its MIME type through `Intent.createChooser`; verify on the emulator that the system share menu opens with the file and nothing is added to MediaStore
-- [ ] 7.4 Delete files in `cacheDir/sent/` older than 24 hours on every start; verify a unit test with files of different ages
+- [x] 7.1 Save to `Music/Ferry` / `Movies/Ferry` via MediaStore with `IS_PENDING` (API 29+) and via public directories with `WRITE_EXTERNAL_STORAGE` maxSdkVersion 28 plus a media scan (API 24–28); verify on API 37 and API 28 emulators that the file shows in the music or video library
+- [x] 7.2 Save flow: close the sheet on "Download", progress notification, finished notification opening the file, failure notification with reason; request `POST_NOTIFICATIONS` on first Save (API 33+); verify on the emulator, including with the permission denied
+- [x] 7.3 Send flow: progress-only sheet, fetch into `cacheDir/sent/`, share the `FileProvider` URI with its MIME type through `Intent.createChooser`; verify on the emulator that the system share menu opens with the file and nothing is added to MediaStore
+- [x] 7.4 Delete files in `cacheDir/sent/` older than 24 hours on every start; verify a unit test with files of different ages
 
 ## 8. Site defaults
 

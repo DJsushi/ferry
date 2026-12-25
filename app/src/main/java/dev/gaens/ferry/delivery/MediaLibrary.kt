@@ -1,0 +1,79 @@
+package dev.gaens.ferry.delivery
+
+import android.content.Context
+import android.media.MediaScannerConnection
+import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
+import android.webkit.MimeTypeMap
+import androidx.annotation.RequiresApi
+import androidx.core.content.contentValuesOf
+import dev.gaens.ferry.media.MediaType
+import java.io.File
+import java.io.IOException
+import kotlin.coroutines.resume
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+
+/** Copies finished files into the device's shared media: `Music/Ferry` and `Movies/Ferry`. */
+object MediaLibrary {
+    /**
+     * The saved file's content URI; null when an old Android could not index it, though it is saved.
+     * [name] picks the file name, given which names are taken.
+     */
+    suspend fun save(context: Context, file: File, type: MediaType, name: (taken: (String) -> Boolean) -> String): Uri? =
+        withContext(Dispatchers.IO) {
+            val root = if (type == MediaType.AUDIO) Environment.DIRECTORY_MUSIC else Environment.DIRECTORY_MOVIES
+            @Suppress("DEPRECATION") // the replacement cannot reach shared folders
+            val dir = File(Environment.getExternalStoragePublicDirectory(root), "Ferry")
+            // From Android 10 on this may miss other apps' files; MediaStore then adds its own number.
+            val free = name { File(dir, it).exists() }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) insert(context, file, type, "$root/Ferry", free)
+            else copy(context, file, File(dir, free))
+        }
+
+    @RequiresApi(Build.VERSION_CODES.Q)
+    private suspend fun insert(context: Context, file: File, type: MediaType, folder: String, name: String): Uri {
+        val volume = MediaStore.VOLUME_EXTERNAL_PRIMARY
+        val collection = if (type == MediaType.AUDIO) MediaStore.Audio.Media.getContentUri(volume) else MediaStore.Video.Media.getContentUri(volume)
+        val resolver = context.contentResolver
+        // No MIME type: MediaStore reads it from the name, and a differing one would add a second extension.
+        val uri = resolver.insert(collection, contentValuesOf(
+            MediaStore.MediaColumns.DISPLAY_NAME to name,
+            MediaStore.MediaColumns.RELATIVE_PATH to folder,
+            MediaStore.MediaColumns.IS_PENDING to 1,
+        )) ?: throw IOException("MediaStore refused $name")
+        try {
+            (resolver.openOutputStream(uri) ?: throw IOException("cannot write $uri")).use { out -> file.inputStream().use { it.copyTo(out) } }
+            currentCoroutineContext().ensureActive() // cancelled while copying: leave nothing behind
+            resolver.update(uri, contentValuesOf(MediaStore.MediaColumns.IS_PENDING to 0), null, null)
+        } catch (e: Throwable) {
+            resolver.delete(uri, null, null)
+            throw e
+        }
+        return uri
+    }
+
+    private suspend fun copy(context: Context, file: File, target: File): Uri? {
+        target.parentFile?.mkdirs()
+        try {
+            file.copyTo(target)
+            currentCoroutineContext().ensureActive()
+        } catch (e: Throwable) {
+            if (e !is FileAlreadyExistsException) target.delete()
+            throw e
+        }
+        return suspendCancellableCoroutine { cont ->
+            MediaScannerConnection.scanFile(context, arrayOf(target.path), null) { _, uri -> cont.resume(uri) }
+        }
+    }
+}
+
+/** The MIME type for a file's extension; a general one for types this Android does not know. */
+fun mimeType(file: File, type: MediaType): String =
+    MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase())
+        ?: if (type == MediaType.AUDIO) "audio/*" else "video/*"

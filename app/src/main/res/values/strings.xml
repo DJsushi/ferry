@@ -33,4 +33,6 @@
     <string name="channel_result">Finished downloads</string>
     <string name="cancel">Cancel</string>
     <string name="update_failed">Update failed. The current version stays in use.</string>
+    <string name="saved">Saved</string>
+    <string name="storage_needed">Ferry needs storage access to save files</string>
 </resources>

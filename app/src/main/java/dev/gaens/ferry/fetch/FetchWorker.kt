@@ -10,8 +10,13 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.yausername.youtubedl_android.YoutubeDLRequest
 import dev.gaens.ferry.R
+import dev.gaens.ferry.delivery.MediaLibrary
+import dev.gaens.ferry.delivery.SentFiles
+import dev.gaens.ferry.delivery.mimeType
 import dev.gaens.ferry.engine.Engine
+import dev.gaens.ferry.media.MediaType
 import dev.gaens.ferry.resolve.ShareFailure
+import dev.gaens.ferry.share.ShareAction
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.coroutineScope
@@ -28,16 +33,18 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         val request = FetchRequest.from(inputData)
         return try {
             foreground(request.target.title)
-            val file = fetch(request)
-            Log.i(TAG, "fetched ${file.name} ${file.length()}")
-            Result.success()
+            deliver(request, fetch(request))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.w(TAG, "fetch failed", e)
-            Result.failure(workDataOf(ERROR to ((e as? ShareFailure)?.messageRes ?: R.string.fetch_failed)))
+            val reason = (e as? ShareFailure)?.messageRes ?: R.string.fetch_failed
+            // A send tells it in its sheet.
+            if (request.action == ShareAction.SAVE) notifications.showResult(notifications.failed(request.target.title, applicationContext.getString(reason)))
+            Result.failure(workDataOf(ERROR to reason))
         } finally {
             dir.deleteRecursively()
+            notifications.cancelProgress()
         }
     }
 
@@ -64,7 +71,8 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
             }
         }
         val reader = ProgressReader()
-        val args = listOf("--load-info-json", info.path, "--no-playlist", "--playlist-items", "1", "-o", "$dir/media.%(ext)s") +
+        val args = listOf("--load-info-json", info.path, "--no-playlist", "--playlist-items", "1", "-o", "$dir/media.%(ext)s",
+            "--print-to-file", "%(artist|)s", "$dir/artist") +
             EngineArgs.of(request.choice)
         Engine.run(applicationContext) {
             it.execute(YoutubeDLRequest(emptyList<String>()).addCommands(args)) { _, _, line -> progress.value = reader.percent(line) }
@@ -73,11 +81,32 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         dir.listFiles()?.singleOrNull { it.name.startsWith("media.") } ?: throw ShareFailure(R.string.fetch_failed)
     }
 
+    private suspend fun deliver(request: FetchRequest, file: File): Result {
+        val type = request.choice.type
+        val title = request.target.title
+        val artist = if (type == MediaType.AUDIO) request.target.artist ?: File(dir, "artist").takeIf { it.exists() }?.readText() else null
+        val name = { taken: (String) -> Boolean -> FileNames.of(title, artist, file.extension, taken) }
+        return when (request.action) {
+            ShareAction.SAVE -> {
+                val uri = MediaLibrary.save(applicationContext, file, type, name)
+                notifications.showResult(notifications.saved(title, uri, mimeType(file, type)))
+                Result.success()
+            }
+            ShareAction.SEND -> {
+                val sent = SentFiles.add(SentFiles.dir(applicationContext), file, name = name)
+                Result.success(workDataOf(FILE to sent.path, MIME_TYPE to mimeType(file, type)))
+            }
+        }
+    }
+
     companion object {
         private const val TAG = "FerryFetch"
         /** Progress data: 0-100, or -1 while there is nothing to count. */
         const val PERCENT = "percent"
         /** Output data of a failed job: the string resource with the reason. */
         const val ERROR = "error"
+        /** Output data of a finished send. */
+        const val FILE = "file"
+        const val MIME_TYPE = "mimeType"
     }
 }
