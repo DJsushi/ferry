@@ -1,0 +1,64 @@
+package dev.gaens.ferry.help
+
+import android.app.NotificationManager.INTERRUPTION_FILTER_ALL
+import android.app.NotificationManager.INTERRUPTION_FILTER_NONE
+import android.app.NotificationManager.INTERRUPTION_FILTER_PRIORITY
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.gaens.ferry.fetch.Quiet
+import dev.gaens.ferry.ui.theme.FerryTheme
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class HelpScreenTest {
+    @get:Rule val compose = createComposeRule()
+
+    private var quiet by mutableStateOf<Quiet?>(Quiet(INTERRUPTION_FILTER_ALL, false, null))
+    private val events = mutableListOf<String>()
+
+    private fun show() = compose.setContent { FerryTheme { HelpScreen(quiet, { events += "settings" }, { events += "back" }) } }
+    private fun text(text: String) = compose.onNodeWithText(text, substring = true)
+
+    @Test fun `it tells the two entries apart and what does not work`() {
+        show()
+        text("“Ferry Save” to keep the file on your phone, or “Ferry Send” to pass it on").assertExists()
+        text("only gets what everyone can see").assertExists()
+        text("finds the same song on YouTube Music").assertExists()
+        compose.onNodeWithContentDescription("Back").performClick()
+        assertEquals(listOf("back"), events)
+    }
+
+    @Test fun `the examples offer nothing to press`() {
+        show()
+        // Only the way back and the row about Do Not Disturb.
+        compose.onAllNodes(hasClickAction()).assertCountEquals(2)
+        compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState)).assertCountEquals(0)
+        text("lena").assertDoesNotExist()
+    }
+
+    @Test fun `the row follows do not disturb and opens the settings`() {
+        show()
+        text("Don't pop up").performScrollTo().performClick()
+        assertEquals(listOf("settings"), events)
+        quiet = Quiet(INTERRUPTION_FILTER_PRIORITY, true, null)
+        text("“Ready to send” pops up").assertExists()
+        quiet = Quiet(INTERRUPTION_FILTER_NONE, true, null)
+        text("blocks all apps").assertExists()
+        quiet = null
+        text("Do Not Disturb").assertDoesNotExist()
+    }
+}

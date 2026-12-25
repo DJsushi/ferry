@@ -27,6 +27,7 @@ import dev.gaens.ferry.delivery.SentFiles
 import dev.gaens.ferry.fetch.FetchRequest
 import dev.gaens.ferry.fetch.Fetches
 import dev.gaens.ferry.fetch.Notifications
+import dev.gaens.ferry.fetch.Quiet
 import dev.gaens.ferry.recent.RecentDownloads
 import dev.gaens.ferry.resolve.ReadLinks
 import dev.gaens.ferry.resolve.Resolver
@@ -125,8 +126,12 @@ class ShareActivity : ComponentActivity() {
                     // At once: Android may stop a finished activity only seconds later.
                     Fetches.onScreen -= model.id
                     if (model.state.value is SheetState.Fetching) {
-                        val seen = NotificationManagerCompat.from(this).areNotificationsEnabled()
-                        Toast.makeText(this, if (seen) R.string.goes_on_notice else R.string.goes_on_list, Toast.LENGTH_LONG).show()
+                        val message = when {
+                            !NotificationManagerCompat.from(this).areNotificationsEnabled() -> R.string.goes_on_list
+                            Quiet.now(this).holdsBack -> R.string.goes_on_quiet
+                            else -> R.string.goes_on_notice
+                        }
+                        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
                     }
                     model.close()?.let { Fetches.start(this, model.id, it) }
                     slideAway()

@@ -30,16 +30,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 /** The notifications of one fetch job, all under the job's own id. */
 class Notifications(private val context: Context, private val job: UUID) {
     val id = job.hashCode()
-    private val manager = NotificationManagerCompat.from(context).apply {
-        createNotificationChannelsCompat(listOf(
-            NotificationChannelCompat.Builder(PROGRESS, NotificationManagerCompat.IMPORTANCE_LOW)
-                .setName(context.getString(R.string.channel_progress)).build(),
-            NotificationChannelCompat.Builder(RESULT, NotificationManagerCompat.IMPORTANCE_DEFAULT)
-                .setName(context.getString(R.string.channel_result)).build(),
-            NotificationChannelCompat.Builder(READY, NotificationManagerCompat.IMPORTANCE_HIGH)
-                .setName(context.getString(R.string.channel_ready)).build(),
-        ))
-    }
+    private val manager = channels(context)
 
     /** The picture for a notification; null when it does not come soon, because no notification should wait long for it. */
     suspend fun picture(url: String?): Bitmap? = url?.let { withTimeoutOrNull(3_000) { loadThumbnail(it) } }
@@ -134,10 +125,22 @@ class Notifications(private val context: Context, private val job: UUID) {
     companion object {
         private const val PROGRESS = "progress"
         private const val RESULT = "result"
-        private const val READY = "ready"
+        const val READY = "ready"
         private const val TAG = "result"
         /** MIME types and what a file of each is called. */
         private val KINDS = mapOf("video" to R.plurals.videos, "image" to R.plurals.photos, "audio" to R.plurals.audio_files)
+
+        /** The manager, once Ferry's channels exist. */
+        fun channels(context: Context) = NotificationManagerCompat.from(context).apply {
+            createNotificationChannelsCompat(listOf(
+                NotificationChannelCompat.Builder(PROGRESS, NotificationManagerCompat.IMPORTANCE_LOW)
+                    .setName(context.getString(R.string.channel_progress)).build(),
+                NotificationChannelCompat.Builder(RESULT, NotificationManagerCompat.IMPORTANCE_DEFAULT)
+                    .setName(context.getString(R.string.channel_result)).build(),
+                NotificationChannelCompat.Builder(READY, NotificationManagerCompat.IMPORTANCE_HIGH)
+                    .setName(context.getString(R.string.channel_ready)).build(),
+            ))
+        }
 
         /** Takes back what [showResult] showed for the job with this notification [id]. */
         fun cancelResult(context: Context, id: Int) = NotificationManagerCompat.from(context).cancel(TAG, id)

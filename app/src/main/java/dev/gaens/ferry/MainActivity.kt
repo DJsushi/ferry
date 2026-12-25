@@ -29,6 +29,7 @@ import androidx.lifecycle.lifecycleScope
 import dev.gaens.ferry.delivery.SentFiles
 import dev.gaens.ferry.delivery.commonMimeType
 import dev.gaens.ferry.delivery.viewFile
+import dev.gaens.ferry.help.HelpActivity
 import dev.gaens.ferry.recent.Download
 import dev.gaens.ferry.recent.Limits
 import dev.gaens.ferry.recent.RecentDownloads
@@ -63,6 +64,7 @@ class MainActivity : ComponentActivity() {
                         onOpen = ::open,
                         onSend = ::send,
                         onRemove = { files, undone -> lifecycleScope.launch { recent.remove(files, undone) } },
+                        onHelp = { HelpActivity.open(this, motion) },
                     )
                 },
                 settings = {

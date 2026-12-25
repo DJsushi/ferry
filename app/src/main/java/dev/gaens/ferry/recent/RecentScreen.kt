@@ -89,6 +89,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.gaens.ferry.R
+import dev.gaens.ferry.help.Steps
 import dev.gaens.ferry.media.Choice
 import dev.gaens.ferry.media.Format
 import dev.gaens.ferry.media.MediaType
@@ -124,6 +125,7 @@ fun RecentScreen(
     onOpen: (Download) -> Unit,
     onSend: (List<Download>) -> Unit,
     onRemove: (List<Download>, undone: suspend () -> Boolean) -> Unit,
+    onHelp: () -> Unit = {},
 ) {
     val groups = remember(downloads) { downloads.orEmpty().groups() }
     /** The job of the group whose page is open. */
@@ -228,18 +230,19 @@ fun RecentScreen(
                                 }
                             }
                         },
+                        actions = {
+                            Fade(!selecting && group == null) { if (it) IconButton(onHelp) { Icon(painterResource(R.drawable.ic_help), stringResource(R.string.help_title)) } }
+                        },
                     )
                     AnimatedContent(grouped, transitionSpec = { fadeThrough() }, label = "mode") { grouped ->
                         val files = group ?: downloads.orEmpty().takeIf { !grouped }
                         val state = if (group != null) rememberLazyListState() else if (grouped) groupsState else filesState
                         LazyColumn(Modifier.fillMaxSize(), state, padding) {
                             if (downloads?.isEmpty() == true) item {
-                                Text(
-                                    stringResource(R.string.no_downloads),
-                                    moving().padding(16.dp),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
+                                Column(moving().padding(16.dp)) {
+                                    Text(stringResource(R.string.no_downloads), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Steps(Modifier.padding(top = 32.dp))
+                                }
                             }
                             if (files == null) items(groups, key = { it[0].job }) { group ->
                                 val single = group.singleOrNull()
@@ -329,7 +332,7 @@ private fun FileRow(modifier: Modifier, file: Download, checked: Boolean? = null
 
 /** [checked] is null unless the user is selecting. A group has the [thumbnails] of all its files. */
 @Composable
-private fun Entry(
+fun Entry(
     modifier: Modifier, thumbnails: List<String?>, title: String, details: String, checked: Boolean? = null,
     onClick: () -> Unit, onLongClick: (() -> Unit)? = null, onSend: () -> Unit,
 ) = Row(

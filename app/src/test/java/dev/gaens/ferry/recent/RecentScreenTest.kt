@@ -70,6 +70,7 @@ class RecentScreenTest {
                     downloads = downloads!! - files.toSet()
                     scope.launch { undone = undo(); if (undone == true) downloads = before }
                 },
+                onHelp = { events += "help" },
             )
         }
     }
@@ -321,6 +322,16 @@ class RecentScreenTest {
         text("Nothing downloaded lately").assertDoesNotExist()
         downloads = emptyList()
         text("Nothing downloaded lately").assertExists()
+        text("Share the link to Ferry").assertExists()
+    }
+
+    @Test fun `the question mark opens the help, but not over a group or a selection`() {
+        downloads = listOf(video) + post
+        show()
+        button("How Ferry works").performClick()
+        assertEquals(listOf("help"), events)
+        text("Post by natgeo").performClick()
+        button("How Ferry works").assertDoesNotExist()
     }
 
     @Test fun `ferry opens on the recent downloads, with the settings beside them`() {

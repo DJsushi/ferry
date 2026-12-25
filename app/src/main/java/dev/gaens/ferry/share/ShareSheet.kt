@@ -52,6 +52,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -374,9 +375,12 @@ fun Picture(bitmap: Bitmap?, modifier: Modifier) = Fade(bitmap, modifier) {
     if (it != null) Image(it.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
 }
 
+/** Pictures by address for examples, which must not need the network. */
+val LocalExamplePictures = staticCompositionLocalOf { emptyMap<String, Bitmap>() }
+
 /** Null until loaded, and on any failure: the preview then keeps its plain placeholder. */
 @Composable
-fun rememberThumbnail(url: String): Bitmap? = produceState(thumbnails[url], url) {
+fun rememberThumbnail(url: String): Bitmap? = LocalExamplePictures.current[url] ?: produceState(thumbnails[url], url) {
     if (value == null) value = loadThumbnail(url)
 }.value
 

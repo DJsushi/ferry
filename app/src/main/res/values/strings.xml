@@ -39,6 +39,7 @@
     <string name="leave">Leave</string>
     <string name="stay">Stay</string>
     <string name="goes_on_notice">Still downloading. Watch for a notification when it\'s ready to send.</string>
+    <string name="goes_on_quiet">Still downloading. Do Not Disturb is on, so check your notifications in a bit.</string>
     <string name="goes_on_list">Still downloading. You\'ll find it in Ferry when it\'s ready.</string>
     <string name="update_failed">Update failed. The current version stays in use.</string>
     <string name="saved">Saved</string>
@@ -113,4 +114,23 @@
     <string name="type_photo">Photo</string>
     <string name="look">Appearance</string>
     <string name="animations">Animations</string>
+    <string name="help_title">How Ferry works</string>
+    <string name="help_intro">Ferry gets the video, photo or song behind a link, so you can keep it or send the file itself.</string>
+    <string name="step_share">Share the link to Ferry</string>
+    <string name="step_share_how">In any app, tap Share and pick “Ferry Save” to keep the file on your phone, or “Ferry Send” to pass it on to a chat.</string>
+    <string name="step_choose">Choose what you want</string>
+    <string name="step_choose_how">Pick the quality, or some of the photos and videos of a post.</string>
+    <string name="step_get">Get the file</string>
+    <string name="step_get_how">“Ferry Save” puts it in your gallery or music app. “Ferry Send” opens the share menu when it\'s ready, or shows a notification if you left. Ferry\'s list keeps both for a while, to send again.</string>
+    <string name="example_post">lena - Weekend at the lake</string>
+    <string name="good_to_know">Good to know</string>
+    <string name="quiet_title">Notifications during Do Not Disturb</string>
+    <string name="quiet_held">Don\'t pop up. Change in Android settings.</string>
+    <string name="quiet_pops_up">“Ready to send” pops up. Change in Android settings.</string>
+    <string name="quiet_blocks_all">The mode that is on now blocks all apps. Change in Android settings.</string>
+    <string name="open_settings">open Android settings</string>
+    <string name="private_title">Private posts</string>
+    <string name="private_text">Ferry isn\'t signed in anywhere, so it only gets what everyone can see.</string>
+    <string name="spotify_title">Spotify</string>
+    <string name="spotify_text">Ferry finds the same song on YouTube Music and downloads it from there. Albums and playlists don\'t work yet.</string>
 </resources>

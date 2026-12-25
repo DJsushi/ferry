@@ -1,0 +1,68 @@
+package dev.gaens.ferry.help
+
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
+import androidx.activity.ComponentActivity
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import dev.gaens.ferry.fetch.Notifications
+import dev.gaens.ferry.fetch.Quiet
+import dev.gaens.ferry.ui.Motion
+import dev.gaens.ferry.ui.setContent
+
+/** The help screen; an activity, so that Android brings its own back gesture. */
+class HelpActivity : ComponentActivity() {
+    private val motion by lazy { Motion(this) }
+    /** Null before Android 8, which has no page for one kind of notification. */
+    private var quiet by mutableStateOf<Quiet?>(null)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent(motion) { HelpScreen(quiet, onQuiet = ::openSettings, onBack = ::finish) }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        readQuiet()
+    }
+
+    /** Do Not Disturb may also be switched in the notification shade, which does not pause Ferry. */
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) readQuiet()
+    }
+
+    private fun readQuiet() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) quiet = Quiet.now(this)
+    }
+
+    private fun openSettings() {
+        val page = if (quiet?.blocksAll == true) Intent(Settings.ACTION_ZEN_MODE_PRIORITY_SETTINGS)
+        else Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, packageName).putExtra(Settings.EXTRA_CHANNEL_ID, Notifications.READY)
+        try {
+            startActivity(page)
+        } catch (e: ActivityNotFoundException) { // some makers leave these pages out
+            startActivity(Intent(Settings.ACTION_SETTINGS))
+        }
+    }
+
+    @Suppress("DEPRECATION") // its successor needs Android 14
+    override fun finish() {
+        super.finish()
+        if (!motion.enabled) overridePendingTransition(0, 0)
+    }
+
+    companion object {
+        fun open(context: Context, motion: Motion) = context.startActivity(
+            Intent(context, HelpActivity::class.java).addFlags(if (motion.enabled) 0 else Intent.FLAG_ACTIVITY_NO_ANIMATION),
+        )
+    }
+}

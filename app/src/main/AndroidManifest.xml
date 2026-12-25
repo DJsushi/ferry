@@ -27,6 +27,10 @@
         </activity>
 
         <activity
+            android:name=".help.HelpActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".share.ShareActivity"
             android:excludeFromRecents="true"
             android:exported="false"
