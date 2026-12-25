@@ -12,4 +12,27 @@ class EngineErrorTest {
 
     @Test fun `other errors are not unsupported`() =
         assertNotEquals(EngineError.Unsupported, EngineError.from(captured("login-required")))
+
+    @Test fun `no address for the host is no network`() =
+        assertEquals(EngineError.NoNetwork, EngineError.from(captured("no-network")))
+
+    @Test fun `reddit account authentication is private or login`() =
+        assertEquals(EngineError.LoginRequired, EngineError.from(captured("login-required")))
+
+    @Test fun `instagram asking for cookies is private or login`() =
+        assertEquals(EngineError.LoginRequired, EngineError.from(captured("instagram-login")))
+
+    @Test fun `unavailable youtube video is removed or unavailable`() =
+        assertEquals(EngineError.Unavailable, EngineError.from(captured("removed")))
+
+    @Test fun `http 404 is removed or unavailable`() =
+        assertEquals(EngineError.Unavailable, EngineError.from(captured("not-found")))
+
+    @Test fun `please report this issue is a broken extractor`() =
+        assertEquals(EngineError.BrokenExtractor, EngineError.from(captured("broken-extractor")))
+
+    @Test fun `anything else keeps its last error line`() = assertEquals(
+        EngineError.Other("ERROR: [TikTok] 1: Your IP address is blocked from accessing this post"),
+        EngineError.from("WARNING: something\nERROR: [TikTok] 1: Your IP address is blocked from accessing this post\n"),
+    )
 }

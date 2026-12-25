@@ -43,7 +43,7 @@
 - [ ] 6.2 Run each fetch as a foreground WorkManager job keyed by share id, with progress and cancel, deleting partial files on cancel; verify on the emulator that cancel leaves no file
 - [ ] 6.3 Apply Spotify tags (title, artists, album, year, cover) to resolved tracks; verify by reading the tags of a fetched file (ffprobe on the device or a unit test on the tagging arguments)
 - [x] 6.4 Build safe, non-overwriting file names; verify unit tests including "AC/DC - Back In Black" and a duplicate title
-- [ ] 6.5 Map engine failures to the four error kinds (no network, private/login, removed, broken extractor); verify unit tests on captured engine error texts
+- [x] 6.5 Map engine failures to the four error kinds (no network, private/login, removed, broken extractor); verify unit tests on captured engine error texts
 
 ## 7. Delivery
 
