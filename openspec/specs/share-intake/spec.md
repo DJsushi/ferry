@@ -52,9 +52,10 @@ label, so that the same site shared from an app or a browser gets the same site 
 - **WHEN** a `https://music.youtube.com/watch?v=x` link is shared
 - **THEN** it is treated as site `music.youtube.com`, not `youtube.com`
 
-### Requirement: Single items only in version 1
-Ferry SHALL accept links to single posts, videos and tracks. Spotify album, playlist, artist
-and show links SHALL be turned away with a message that they are not supported yet.
+### Requirement: Spotify tracks only
+Ferry SHALL accept links to single posts, videos and tracks, and to posts and playlists that hold
+several items. Spotify album, playlist, artist and show links SHALL be turned away with a message
+that they are not supported yet.
 
 #### Scenario: Spotify playlist shared
 - **WHEN** a `https://open.spotify.com/playlist/...` link is shared

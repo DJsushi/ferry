@@ -44,8 +44,8 @@ the file is ready, because the user is waiting to pick a recipient.
 - **THEN** a progress-only sheet opens, with no choices, until the file is ready
 
 ### Requirement: Leaving during a send
-When the user switches away from Ferry while a send is downloading, Ferry SHALL finish it in the
-background and then show a pop-up notification that opens the Android share menu with the file when
+When the user closes the sheet or switches away from Ferry while a send is downloading, Ferry SHALL
+finish it in the background, show its progress in a notification, and then show a pop-up notification that opens the Android share menu with the file when
 tapped. When the send fails, the notification SHALL give the reason. While the sheet is on screen,
 no such notification is shown.
 
@@ -57,8 +57,12 @@ no such notification is shown.
 - **WHEN** a site default skips the choices and the user opens another app before the link has been read
 - **THEN** the send goes on and ends in the same notification
 
+#### Scenario: User closes the sheet
+- **WHEN** the user swipes the sheet away, taps beside it or presses back during a send
+- **THEN** a notification shows the progress, and one that opens the share menu follows when the files are ready
+
 #### Scenario: User cancels
-- **WHEN** the user presses "Cancel", swipes the sheet away or presses back
+- **WHEN** the user presses "Cancel" in the sheet or in the progress notification
 - **THEN** the send stops and no notification follows
 
 ### Requirement: Send hands the file on
@@ -73,7 +77,7 @@ shared media.
 ### Requirement: Sent files cleaned up
 Ferry SHALL NOT keep sent files indefinitely. Sent files not sent for longer than the chosen period
 SHALL be deleted the next time Ferry runs. When sent files take more than the chosen space, the ones
-unused for longest SHALL be deleted first, but never the one sent last.
+unused for longest SHALL be deleted first, but never those sent last together.
 
 #### Scenario: Next day
 - **WHEN** Ferry runs a day after a file was sent and the chosen period is one week
@@ -94,3 +98,22 @@ unused for longest SHALL be deleted first, but never the one sent last.
 #### Scenario: One file larger than the space
 - **WHEN** a single new sent file is larger than the chosen space
 - **THEN** that file is kept and can be sent, and all older sent files are deleted
+
+#### Scenario: Large send of several items
+- **WHEN** three files sent together take more than the chosen space
+- **THEN** all three stay until something else is sent
+
+### Requirement: Several files handed on together
+When several items were picked for a send, Ferry SHALL open the Android share menu once, with all
+fetched files and a media type that covers them, after the last one is ready.
+
+#### Scenario: Two videos and a photo
+- **WHEN** two videos and a photo sent through "Ferry Send" are ready
+- **THEN** the share menu opens once with all three files, for apps that accept photos and videos together
+
+### Requirement: Saved photos in shared media
+Saved photos SHALL appear in the device's photo library, in a "Ferry" folder, visible to other apps.
+
+#### Scenario: Photo saved
+- **WHEN** a photo from a post is saved
+- **THEN** the file is in `Pictures/Ferry` and shows up in the gallery
