@@ -6,7 +6,7 @@ video or audio. Spotify tracks are matched to YouTube Music.
 - Specs live in `openspec/specs/`, changes in `openspec/changes/` (OpenSpec, `spec-driven` schema).
   v1 is archived in `openspec/changes/archive/2026-12-25-add-share-download-v1/`; its `design.md`
   holds the decisions and why.
-- Code: one package per feature under `dev.gaens.ferry` (`share`, `resolve` with `spotify` and
+- Code: one package per feature under `dev.gaens.ferry` (`share`, `recent`, `resolve` with `spotify` and
   `reddit`, `media`, `engine`, `ui.theme`); a new feature gets its own package, tests mirror it.
   No clean-architecture layers or DI framework: an interface only where a test needs a seam.
 - Build: `./gradlew :app:assembleDebug`. Package `dev.gaens.ferry`, minSdk 24, targetSdk 37.
