@@ -44,3 +44,5 @@ the job and the sheet need not pass it around. The estimate for the progress com
 - [A file sent twice is listed only in its later group] -> the group's count says how many it still has.
 - [Pictures of old entries expire on some sites] -> a plain box, as today.
 - [Without the notification permission none of this is seen] -> as today; the list has the files.
+- [A cancelled share that reused files of an earlier one] -> those files stay split off from their old
+  group, because the job claims them before it downloads the rest; that protects them from the clean-up.

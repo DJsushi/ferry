@@ -78,7 +78,7 @@ class Notifications(private val context: Context, private val job: UUID) {
     /** Tapping it opens Ferry's list. [failed] more items could not be fetched, for [reasons]. */
     fun savedSeveral(title: String, uris: List<Uri>, failed: Int = 0, reasons: List<Int> = emptyList(), picture: Bitmap? = null): Notification = result(
         title,
-        listOfNotNull("${context.getString(R.string.saved)} · ${contents(uris)}", failures(uris.size, failed, reasons)),
+        listOfNotNull(failures(uris.size, failed, reasons), "${context.getString(R.string.saved)} · ${contents(uris)}"),
         if (failed == 0) android.R.drawable.stat_sys_download_done else android.R.drawable.stat_notify_error,
         picture,
     ).setContentIntent(PendingIntent.getActivity(context, id, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)).build()
@@ -87,7 +87,7 @@ class Notifications(private val context: Context, private val job: UUID) {
     fun readyToSend(title: String, uris: List<Uri>, mimeType: String, failed: Int = 0, reasons: List<Int> = emptyList(), picture: Bitmap? = null): Notification =
         result(
             title,
-            listOfNotNull("${context.getString(R.string.channel_ready)} · ${contents(uris)}", failures(uris.size, failed, reasons), context.getString(R.string.tap_to_pick)),
+            listOfNotNull(failures(uris.size, failed, reasons), "${context.getString(R.string.channel_ready)} · ${contents(uris)}", context.getString(R.string.tap_to_pick)),
             android.R.drawable.stat_sys_download_done, picture, READY,
         )
             .setPriority(NotificationCompat.PRIORITY_HIGH) // Android 7, which has no channels

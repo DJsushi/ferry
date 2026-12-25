@@ -18,4 +18,9 @@
 
 ## 4. Integration
 
-- [ ] 4.1 Run the minified release on API 37 and the debug build on API 28: send a post, send it again as a group, send two files of different posts, remove and undo; verify the APK size stays under 100 MB
+- [x] 4.1 Run the minified release on API 37 and the debug build on API 28: send a post, send it again as a group, send two files of different posts, remove and undo; verify the APK size stays under 100 MB
+
+## 5. Follow-ups
+
+- [ ] 5.1 The bar falls back to the item's start while its picture and sound are joined, because that step reports no progress; keep it where it was if that bothers
+- [ ] 5.2 Check on the phone: the look of the notifications there, and several files sent from the list arriving in a chat

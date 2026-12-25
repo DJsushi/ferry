@@ -79,7 +79,7 @@ class NotificationsTest {
         val uris = listOf("a.mp4", "b.jpg", "c.mp4").map { sent(it, 0) }
         val notification = Notifications(app, UUID.randomUUID()).readyToSend("4 items", uris, commonMimeType(listOf("video/mp4", "image/jpeg", "video/mp4")), failed = 1)
 
-        assertEquals(listOf("Ready to send · 2 videos, 1 photo", "1 of 4 couldn't be downloaded.", "Tap to pick an app"), notification.lines)
+        assertEquals(listOf("1 of 4 couldn't be downloaded.", "Ready to send · 2 videos, 1 photo", "Tap to pick an app"), notification.lines)
         val send = IntentCompat.getParcelableExtra(shadowOf(notification.contentIntent).savedIntent, Intent.EXTRA_INTENT, Intent::class.java)!!
         assertEquals(Intent.ACTION_SEND_MULTIPLE, send.action)
         assertEquals("*/*", send.type)
@@ -100,7 +100,7 @@ class NotificationsTest {
     @Test fun `failed items are counted, with the reason`() {
         val uris = listOf(sent("a.mp4", 6), sent("b.mp4", 6))
         val lines = notifications.savedSeveral("Post by natgeo", uris, failed = 1, reasons = listOf(R.string.content_unavailable)).lines
-        assertEquals(listOf("Saved · 2 videos · 12 MB", "1 of 3 couldn't be downloaded. This content was removed or isn't available"), lines)
+        assertEquals(listOf("1 of 3 couldn't be downloaded. This content was removed or isn't available", "Saved · 2 videos · 12 MB"), lines)
     }
 
     @Test fun `a saved file shows its settings, size and folder`() {
