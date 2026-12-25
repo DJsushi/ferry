@@ -29,6 +29,7 @@ import dev.gaens.ferry.media.MediaType
 import dev.gaens.ferry.media.Options
 import dev.gaens.ferry.media.Quality
 import dev.gaens.ferry.media.Stream
+import dev.gaens.ferry.resolve.LinkResolver
 import dev.gaens.ferry.resolve.Listing
 import dev.gaens.ferry.resolve.MediaItem
 import dev.gaens.ferry.resolve.ReadLinks
@@ -69,10 +70,10 @@ class ShareSheetTest {
     )
 
     /** The sheet as ShareActivity shows it, driven by a view model with the given resolver. */
-    private fun showSheet(model: ShareViewModel, action: ShareAction = ShareAction.SAVE, onConfirm: (Choice, Boolean) -> Unit = { _, _ -> }, onDismiss: () -> Unit = {}) {
+    private fun showSheet(model: ShareViewModel, action: ShareAction = ShareAction.SAVE, onConfirm: (Choice, Boolean) -> Unit = { _, _ -> }, onCancel: () -> Unit = {}, onDismiss: () -> Unit = {}) {
         compose.setContent {
             val state by model.state.collectAsState()
-            FerryTheme { if (state != SheetState.Closed) ShareSheet(action, state, { _, choice, remember -> onConfirm(choice, remember) }, onDismiss) }
+            FerryTheme { if (state != SheetState.Closed) ShareSheet(action, state, { _, choice, remember -> onConfirm(choice, remember) }, onCancel, onDismiss) }
         }
     }
 
@@ -202,7 +203,7 @@ class ShareSheetTest {
     private fun assertDismissStartsNoFetch(dismiss: () -> Unit) {
         var confirmed: Choice? = null
         var dismissed = 0
-        showSheet(ShareViewModel(defaults) { listOf(rickItem) }.apply { start(spotifyLink, ShareAction.SAVE) }, ShareAction.SAVE, { c, _ -> confirmed = c }, { dismissed++ })
+        showSheet(ShareViewModel(defaults) { listOf(rickItem) }.apply { start(spotifyLink, ShareAction.SAVE) }, ShareAction.SAVE, { c, _ -> confirmed = c }, onDismiss = { dismissed++ })
         compose.onNodeWithText("Download").assertIsEnabled()
 
         dismiss()
@@ -239,7 +240,7 @@ class ShareSheetTest {
         var dismissed = 0
         val model = ShareViewModel(defaults, { _, _ -> flowOf(FetchState.Running(null)) }) { listOf(rickItem) }
         model.start(spotifyLink, ShareAction.SEND)
-        showSheet(model, ShareAction.SEND, onDismiss = { dismissed++ })
+        showSheet(model, ShareAction.SEND, onCancel = { dismissed++ })
         model.confirm(listOf(rickItem), Choice(MediaType.AUDIO, Quality.Best, Format.MP3), remember = false)
 
         compose.onNodeWithText("Cancel").performClick()
@@ -277,6 +278,19 @@ class ShareSheetTest {
         model.leave()
         model.leave()
         assertEquals(listOf(FetchRequest(ShareAction.SEND, stored, spotifyLink.url)), sent)
+    }
+
+    @Test fun `closing the sheet hands a send on only once it has begun`() {
+        val stored = Choice(MediaType.AUDIO, Quality.Best, Format.MP3)
+        fun model(action: ShareAction, resolver: LinkResolver) = ShareViewModel(defaults, resolver = resolver).apply { start(spotifyLink, action) }
+        val unread = LinkResolver { CompletableDeferred<List<MediaItem>>().await() }
+        assertNull(model(ShareAction.SEND) { listOf(rickItem) }.close()) // still choosing
+
+        runBlocking { defaults.set(SiteDefault("open.spotify.com", ShareAction.SEND, stored)) }
+        val reading = model(ShareAction.SEND, unread)
+        assertEquals(FetchRequest(ShareAction.SEND, stored, spotifyLink.url), reading.close())
+        assertNull(reading.close())
+        assertNull(model(ShareAction.SEND) { listOf(rickItem) }.close()) // its job runs already
     }
 
     @Test fun `leaving starts nothing when the job already runs or nothing was chosen`() {
@@ -333,7 +347,7 @@ class ShareSheetTest {
     private fun video(n: Int, title: String = "Video by someone") = MediaItem(
         postLink.url, sizedItem.info.copy(title = title, site = postLink.site), id = "Instagram $n", index = n, post = "Post by someone",
     )
-    private fun photo(n: Int) = Listing.photo("Instagram $n", "https://example.com/$n.jpg", null, "Video by someone", postLink.site, "Post by someone")
+    private fun photo(n: Int) = Listing.photo("Instagram $n", "https://example.com/$n.jpg", null, "Photo by someone", postLink.site, "Post by someone")
         .let { it.copy(info = it.info.copy(streams = it.info.streams.map { s -> s.copy(size = 1_000_000) })) }
 
     /** What was fetched, once the button is pressed. */
@@ -342,7 +356,7 @@ class ShareSheetTest {
         model.start(postLink, ShareAction.SEND)
         compose.setContent {
             val state by model.state.collectAsState()
-            FerryTheme { if (state != SheetState.Closed) ShareSheet(ShareAction.SEND, state, model::confirm) {} }
+            FerryTheme { if (state != SheetState.Closed) ShareSheet(ShareAction.SEND, state, model::confirm, {}, {}) }
         }
         return sent
     }

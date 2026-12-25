@@ -105,8 +105,14 @@ class ShareActivity : ComponentActivity() {
                         Log.i(TAG, "confirm ${picked.size} $choice remember=$remember")
                         model.confirm(picked, choice, remember)
                     },
-                    onDismiss = {
+                    onCancel = {
                         Fetches.cancel(this, model.id)
+                        finish()
+                    },
+                    onDismiss = {
+                        // At once: Android may stop a finished activity only seconds later.
+                        Fetches.onScreen -= model.id
+                        model.close()?.let { Fetches.start(this, model.id, it) }
                         finish()
                     },
                 )

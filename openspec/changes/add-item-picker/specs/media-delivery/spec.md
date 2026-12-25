@@ -47,3 +47,25 @@ unused for longest SHALL be deleted first, but never those sent last together.
 #### Scenario: Large send of several items
 - **WHEN** three files sent together take more than the chosen space
 - **THEN** all three stay until something else is sent
+
+### Requirement: Leaving during a send
+When the user closes the sheet or switches away from Ferry while a send is downloading, Ferry SHALL
+finish it in the background, show its progress in a notification, and then show a pop-up notification that opens the Android share menu with the file when
+tapped. When the send fails, the notification SHALL give the reason. While the sheet is on screen,
+no such notification is shown.
+
+#### Scenario: User opens another app
+- **WHEN** the user opens another app during a send and the file becomes ready
+- **THEN** a "Ready to send" notification pops up, and tapping it opens the Android share menu with the file
+
+#### Scenario: User leaves while a send with a site default still reads the link
+- **WHEN** a site default skips the choices and the user opens another app before the link has been read
+- **THEN** the send goes on and ends in the same notification
+
+#### Scenario: User closes the sheet
+- **WHEN** the user swipes the sheet away, taps beside it or presses back during a send
+- **THEN** a notification shows the progress, and one that opens the share menu follows when the files are ready
+
+#### Scenario: User cancels
+- **WHEN** the user presses "Cancel" in the sheet or in the progress notification
+- **THEN** the send stops and no notification follows

@@ -139,13 +139,22 @@ class ShareViewModel(
      * activity to start.
      */
     fun leave(): FetchRequest? {
-        val choice = unread ?: return null
-        unread = null
-        reading?.cancel()
-        val request = FetchRequest(action, choice, link.url)
+        val request = takeUnread() ?: return null
         if (action == ShareAction.SAVE) return request
         viewModelScope.launch { follow(null, 1, request) }
         return null
+    }
+
+    /**
+     * The user closes the sheet, which ends this share before its action button and lets a running
+     * send go on. One whose link is still being read here is returned, for the activity to start.
+     */
+    fun close(): FetchRequest? = if (state.value is SheetState.Fetching) takeUnread() else null
+
+    private fun takeUnread(): FetchRequest? = unread?.let {
+        unread = null
+        reading?.cancel()
+        FetchRequest(action, it, link.url)
     }
 
     /** The sheet's action button. */

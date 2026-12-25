@@ -108,11 +108,12 @@ fun ShareSheet(
     action: ShareAction,
     state: SheetState,
     onConfirm: (picked: List<MediaItem>, Choice, remember: Boolean) -> Unit,
+    onCancel: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     // Fully open: the one action sits at the bottom, and a half-open sheet would hide it on small phones.
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        SheetContent(action, state, onConfirm, onDismiss)
+        SheetContent(action, state, onConfirm, onCancel)
     }
 }
 

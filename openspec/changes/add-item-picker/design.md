@@ -19,7 +19,9 @@ in `app/src/test/resources/items`, signatures removed from the addresses):
   instead. The response it fetches does list every photo, and `--dump-pages` prints that response.
   X's public embed address answered "Forbidden".
 
-Not tried: a post that mixes photos and videos, on either site.
+- **Instagram, mixed:** photos and videos come in the post's order (`DhTIvitkavQ`, 9 items).
+
+Not tried: an X post that mixes photos and videos.
 
 Agreed with the user on 2026-12-25: the picker is part of the sheet, not a screen of its own;
 several items, photos included if possible, can be picked at once.
@@ -59,6 +61,10 @@ for X photos, "Show all" and the screen reader call them "1 of 9", "2 of 9" and 
 ### Links to one item stay one item
 `watch?v=...&list=...` remains the single video (`--no-playlist`); only a pure playlist link opens
 the picker.
+
+### Closing the sheet lets a send go on
+Asked for by the user on 2026-12-25. Swiping the sheet away, tapping beside it or pressing back used
+to stop a running send; now it goes on like after switching apps, and only "Cancel" stops it.
 
 ### Strip, first item picked, "Show all" from seven
 Confirmed by the user on 2026-12-25. Thumbnails to swipe through sit where the single preview is.
