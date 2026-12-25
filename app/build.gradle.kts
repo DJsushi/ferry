@@ -68,7 +68,7 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
-    testImplementation(libs.jackson.databind)
+    implementation(libs.jackson.databind)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.androidx.test.junit)
     debugImplementation(libs.androidx.compose.ui.tooling)

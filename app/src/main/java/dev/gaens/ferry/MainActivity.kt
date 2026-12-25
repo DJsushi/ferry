@@ -16,6 +16,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -31,7 +33,10 @@ fun FerryPlaceholder() {
             Box(contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("Ferry")
-                    if (BuildConfig.DEBUG) EngineVersion()
+                    if (BuildConfig.DEBUG) {
+                        EngineVersion()
+                        YtMusicCheck()
+                    }
                 }
             }
         }
@@ -45,6 +50,18 @@ private fun EngineVersion() {
         value = runCatching { Engine.version(context) }.getOrElse { "failed: ${it.message}" }
     }
     Text("engine: yt-dlp $version", style = MaterialTheme.typography.bodySmall)
+}
+
+/** Debug check that the YouTube Music search works from the device. */
+@Composable
+private fun YtMusicCheck() {
+    val result by produceState("searching…") {
+        value = runCatching {
+            val songs = withContext(Dispatchers.IO) { YtMusic.search("Rick Astley Never Gonna Give You Up") }
+            "${songs.size} songs, first: ${songs.firstOrNull()?.let { "${it.title} (${it.durationSeconds} s)" }}"
+        }.getOrElse { "failed: ${it.message}" }
+    }
+    Text("ytmusic: $result", style = MaterialTheme.typography.bodySmall)
 }
 
 @Preview

@@ -24,9 +24,9 @@
 ## 4. Spotify and Reddit resolution
 
 - [x] 4.1 Parse the public Spotify track page meta tags (title, artists, album, release date, duration, cover); verify a unit test on a saved page fixture, and a test that a page missing title or duration fails with the "could not read" error
-- [ ] 4.2 Search YouTube Music songs for artist and title with one InnerTube request (`youtubei/v1/search`, `WEB_REMIX` client, songs filter) and parse each result's video ID, title, artists, album and duration; verify a unit test on a saved response fixture, and on the emulator that a known track returns results
-- [ ] 4.3 Implement match scoring (title similarity, artist overlap, duration penalty, hard tolerance, minimum score 70); verify unit tests for "studio beats live" and "no confident match"
-- [ ] 4.4 Collect a fixture set of 10 real tracks (pop, non-Latin titles, remixes, live, featured artists) and tune tolerance and threshold; verify every fixture picks the expected result, and record the final values in `design.md`
+- [x] 4.2 Search YouTube Music songs for artist and title with one InnerTube request (`youtubei/v1/search`, `WEB_REMIX` client, songs filter) and parse each result's video ID, title, artists, album and duration; verify a unit test on a saved response fixture, and on the emulator that a known track returns results
+- [x] 4.3 Implement match scoring (title similarity, artist overlap, duration penalty, hard tolerance, minimum score 70); verify unit tests for "studio beats live" and "no confident match"
+- [x] 4.4 Collect a fixture set of 10 real tracks (pop, non-Latin titles, remixes, live, featured artists) and tune tolerance and threshold; verify every fixture picks the expected result, and record the final values in `design.md`
 - [ ] 4.5 Resolve Reddit `/s/` share links by following the redirect, and map post URLs (www, old, m, with a title slug or a query) to `embed.reddit.com/r/<sub>/comments/<id>/`; verify unit tests on each URL shape
 - [ ] 4.6 Read the `v.redd.it` video ID, title and thumbnail from the embed page fetched with a browser User-Agent, and hand `https://v.redd.it/<id>/DASHPlaylist.mpd` to the engine; verify a unit test on a saved embed-page fixture, and a test that a page without a Reddit video gives "This link isn't supported"
 - [ ] 4.7 Fall back to a hidden WebView that loads the post page and reads the same video ID when the embed route fails; verify on the emulator with the embed route forced to fail

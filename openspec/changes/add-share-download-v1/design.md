@@ -118,7 +118,17 @@ Read the track page's meta tags (see Context), then search YouTube Music songs w
 request from Kotlin, as ytmusicapi does (see Context), and score each result: normalised title similarity, artist overlap, and a
 duration penalty, with a hard duration cut-off. The highest score above a minimum wins.
 Starting values (to tune against a fixture set of real tracks): duration tolerance ±7 s or 5 %,
-whichever is larger; minimum score 70 of 100, as in spotDL. Tags for the file come from Spotify,
+whichever is larger; minimum score 70 of 100, as in spotDL.
+
+Final values, tuned 2026-12-25 against ten real tracks (pop, Japanese and Korean titles,
+remixes, a live recording, featured artists; fixtures in `app/src/test/resources/matching/`):
+tolerance and minimum score unchanged; score = 50 % title + 30 % share of the track's artists
+found + 20 % duration closeness. Titles are compared in their main forms (without brackets, and
+each part around " - " on the YouTube side), so "紅蓮華 - Gurenge" matches "紅蓮華"; a version
+word (live, remix, mix, acoustic, instrumental, karaoke, cover, sped, slowed, nightcore) in only
+one title makes the title score 0. A result by none of the track's artists is never picked, so an
+exact-length cover cannot reach 70 on title and duration alone. Ties go to YouTube Music's own
+order. Every fixture picks its expected song. Tags for the file come from Spotify,
 not YouTube.
 *Alternatives:* Spotify Web API (restricted, see Context); song.link (third-party dependency,
 kept as a possible later shortcut).
@@ -186,7 +196,6 @@ ones.
   (check with Intent Intercept); v1 assumes `text/plain`.
 - Whether Instagram cookies or a login are needed for public posts, and how to offer them.
 - How to apply Spotify tags: yt-dlp metadata overrides or a separate ffmpeg pass.
-- Final duration tolerance and minimum score, after testing on real tracks.
 - Whether song.link is worth adding as a fast path.
 - Whether real Reddit `/s/` share links redirect without a challenge (an invalid code returns a
   plain 307 to the subreddit).
