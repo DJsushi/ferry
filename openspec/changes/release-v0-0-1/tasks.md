@@ -20,7 +20,7 @@
 ## 4. README
 
 - [x] 4.1 Take screenshots of the share menu, the sheet, the list and the help screen on the emulator with openly licensed content; verify by looking at each
-- [ ] 4.2 Write the README: what Ferry does, use, sites, installation with Obtainium (button and manual steps) and without, certificate fingerprint, how to build, license and the projects it builds on, sizes last; verify GitHub's Markdown API keeps the button's link, and that every supported site named is covered by the specs
+- [x] 4.2 Write the README: what Ferry does, use, sites, installation with Obtainium (button and manual steps) and without, certificate fingerprint, how to build, license and the projects it builds on, sizes last; verify GitHub's Markdown API keeps the button's link, and that every supported site named is covered by the specs
 
 ## 5. Publish
 
