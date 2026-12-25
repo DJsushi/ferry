@@ -117,12 +117,18 @@ and update without an app update. A resolver is added only where yt-dlp's own pa
 too slow, and is dropped once yt-dlp handles it again.
 
 ### Options map onto yt-dlp format selection
-- Video, height H, MP4: prefer H.264 + AAC so the merge is a remux, not a re-encode, e.g.
-  `-S res:H,vcodec:h264,acodec:m4a` with `--merge-output-format mp4`.
-- Video, "Original": best streams at height ≤ H, merged in their native container.
-- Audio, MP3 at B kbit/s: `-x --audio-format mp3 --audio-quality BK`.
-- Audio, "Original": `-f ba` without conversion.
-- Audio always gets `--embed-metadata --embed-thumbnail`.
+Final arguments (`fetch/EngineArgs.kt`, unit-tested):
+- Video, height H, MP4: prefer H.264 + AAC so the merge is a remux, not a re-encode:
+  `-f bv*+ba/b -S res:H,vcodec:h264,acodec:m4a --merge-output-format mp4 --remux-video mp4`.
+  "Best" sorts on `res` first, so the largest picture wins and H.264 only breaks ties.
+  `--remux-video` turns a single WebM file into MP4 too, which the merge option does not touch.
+- Video, "Original": `-f bv*+ba/b`, plus `-S res:H` for a height; native container.
+- Audio, MP3 at B kbit/s: `-f ba/b -x --audio-format mp3 --audio-quality BK`; "Best" is
+  `--audio-quality 0`, yt-dlp's best VBR setting.
+- Audio, "Original": `-f ba/b -x` without conversion; a bitrate adds `-S abr:B`, which picks the
+  source stream closest at or below it instead of converting.
+- Audio always gets `--embed-metadata --embed-thumbnail`. The bundled Python includes mutagen,
+  which yt-dlp needs to embed covers in Opus and M4A.
 
 Format lists and source codecs come from one metadata call (`--dump-json`) made when the sheet
 opens; the same data drives the preview, the offered qualities and the quality-loss notice. The
