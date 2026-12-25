@@ -1,0 +1,36 @@
+package dev.gaens.ferry.fetch
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class ProgressReaderTest {
+    private fun read(vararg lines: String) = ProgressReader().let { r -> lines.map(r::percent) }
+
+    @Test fun `one stream counts from 0 to 100`() = assertEquals(
+        listOf(null, null, 0, 42, 100),
+        read(
+            "[info] lYBUbBu4W08: Downloading 1 format(s): 251",
+            "[download] Destination: /x/media.webm",
+            "[download]   0.0% of    3.42MiB at  500.00KiB/s ETA 00:07",
+            "[download]  42.9% of    3.42MiB at    2.00MiB/s ETA 00:01",
+            "[download] 100% of    3.42MiB in 00:00:01 at 2.50MiB/s",
+        ),
+    )
+
+    @Test fun `separate streams share the bar, so it never jumps back`() = assertEquals(
+        listOf(null, null, 25, 50, 50, 75),
+        read(
+            "[info] abc: Downloading 1 format(s): 137+140",
+            "[download] Destination: /x/media.f137.mp4",
+            "[download]  50.0% of ~  10.00MiB at    2.00MiB/s ETA 00:01 (frag 1/2)",
+            "[download] 100% of   10.00MiB in 00:00:01 at 2.50MiB/s",
+            "[download] Destination: /x/media.f140.m4a",
+            "[download]  50.0% of    1.00MiB at    2.00MiB/s ETA 00:01",
+        ),
+    )
+
+    @Test fun `converting has no known progress`() = assertEquals(
+        listOf(100, null),
+        read("[download] 100% of    3.42MiB in 00:00:01 at 2.50MiB/s", "[ExtractAudio] Destination: /x/media.mp3"),
+    )
+}

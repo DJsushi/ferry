@@ -40,8 +40,8 @@
 ## 6. Fetch
 
 - [x] 6.1 Map chosen options to engine arguments per `design.md` (video H.264/AAC preference, MP3 bitrate, "Original", metadata and thumbnail embedding); verify unit tests on the argument lists
-- [ ] 6.2 Run each fetch as a foreground WorkManager job keyed by share id, with progress and cancel, deleting partial files on cancel; verify on the emulator that cancel leaves no file
-- [ ] 6.3 Apply Spotify tags (title, artists, album, year, cover) to resolved tracks; verify by reading the tags of a fetched file (ffprobe on the device or a unit test on the tagging arguments)
+- [x] 6.2 Run each fetch as a foreground WorkManager job keyed by share id, with progress and cancel, deleting partial files on cancel; verify on the emulator that cancel leaves no file
+- [x] 6.3 Apply Spotify tags (title, artists, album, year, cover) to resolved tracks; verify by reading the tags of a fetched file (ffprobe on the device or a unit test on the tagging arguments)
 - [x] 6.4 Build safe, non-overwriting file names; verify unit tests including "AC/DC - Back In Black" and a duplicate title
 - [x] 6.5 Map engine failures to the four error kinds (no network, private/login, removed, broken extractor); verify unit tests on captured engine error texts
 
@@ -75,3 +75,4 @@ Checks v1 still owes, found while building it.
 - [ ] 11.1 Capture a real yt-dlp error for a private YouTube video and add it to the error-kind tests; verify it maps to "private or needs a login" (today only keywords cover it)
 - [ ] 11.2 Look at the sheet in dark mode on the emulator or a phone; verify contrast of segments, notice and button (only the `@Preview`s have shown it)
 - [ ] 11.3 Test that a Reddit post with no Reddit-hosted video ends in "This link isn't supported"; verify with a fake resolver or a Resolver test (the mapping is one untested line)
+- [ ] 11.4 A fresh install ships yt-dlp 2025.11.12, and YouTube answers it with 403 partway through a download until the first engine update is in; decide whether the first share waits for that update, and verify a YouTube save right after a fresh install

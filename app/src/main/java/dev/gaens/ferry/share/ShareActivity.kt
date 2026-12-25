@@ -12,6 +12,11 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import dev.gaens.ferry.fetch.FetchRequest
+import dev.gaens.ferry.fetch.FetchTarget
+import dev.gaens.ferry.fetch.FetchWorker
 import dev.gaens.ferry.resolve.Resolver
 import dev.gaens.ferry.R
 import dev.gaens.ferry.ui.theme.FerryTheme
@@ -46,8 +51,10 @@ class ShareActivity : ComponentActivity() {
                     action = action,
                     state = state,
                     onConfirm = { choice, remember ->
-                        // shortcut: only logs; the fetch job (task 6.2) and site defaults (8.x) start here
                         Log.i(TAG, "confirm $choice remember=$remember")
+                        val item = (state as SheetState.Ready).item
+                        val request = FetchRequest(action, choice, FetchTarget.of(item))
+                        WorkManager.getInstance(this).enqueue(OneTimeWorkRequestBuilder<FetchWorker>().setInputData(request.toData()).build())
                         finish()
                     },
                     onDismiss = ::finish,

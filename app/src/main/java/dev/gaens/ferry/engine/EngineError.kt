@@ -1,7 +1,20 @@
 package dev.gaens.ferry.engine
 
+import dev.gaens.ferry.R
+
 /** A yt-dlp failure, classified from its error output. */
 sealed interface EngineError {
+    /** What the user reads when this ends a share. */
+    val messageRes: Int
+        get() = when (this) {
+            Unsupported -> R.string.link_not_supported
+            NoNetwork -> R.string.no_network
+            LoginRequired -> R.string.login_required
+            Unavailable -> R.string.content_unavailable
+            BrokenExtractor -> R.string.broken_extractor
+            is Other -> R.string.fetch_failed
+        }
+
     /** No extractor found media: the share-intake "This link isn't supported" case. */
     data object Unsupported : EngineError
     data object NoNetwork : EngineError

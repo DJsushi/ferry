@@ -130,6 +130,13 @@ Final arguments (`fetch/EngineArgs.kt`, unit-tested):
 - Audio always gets `--embed-metadata --embed-thumbnail`. The bundled Python includes mutagen,
   which yt-dlp needs to embed covers in Opus and M4A.
 
+The link itself goes in as a small info JSON (`--load-info-json`, `fetch/FetchRequest.kt`) of type
+`url_transparent`: yt-dlp reads the URL as usual, then lets Ferry's fields win. That is how the
+Spotify title, artists, album, year and cover (`meta_*` and `thumbnails`) and a Reddit post's title
+get into the file, in the same run and without escaping.
+*Alternatives:* `--parse-metadata` (needs escaping, cannot replace the cover); a separate ffmpeg
+pass (a second step, and ffmpeg cannot write covers into Opus).
+
 Format lists and source codecs come from one metadata call (`--dump-json`) made when the sheet
 opens; the same data drives the preview, the offered qualities and the quality-loss notice. The
 notice shows when the chosen format would re-encode a lossy source (MP3 from Opus or AAC, MP4
@@ -236,7 +243,6 @@ ones.
 - Which MIME types Instagram, Spotify, YouTube and Reddit actually use when sharing a link
   (check with Intent Intercept); v1 assumes `text/plain`.
 - Whether Instagram cookies or a login are needed for public posts, and how to offer them.
-- How to apply Spotify tags: yt-dlp metadata overrides or a separate ffmpeg pass.
 - Whether song.link is worth adding as a fast path.
 - Whether real Reddit `/s/` share links redirect without a challenge (an invalid code returns a
   plain 307 to the subreddit).

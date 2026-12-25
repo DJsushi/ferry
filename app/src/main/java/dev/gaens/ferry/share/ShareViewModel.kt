@@ -31,7 +31,7 @@ class ShareViewModel(private val resolver: LinkResolver) : ViewModel() {
                 failure.value = e.messageRes
             } catch (e: Exception) {
                 Log.w("FerryShare", "resolve failed", e)
-                failure.value = R.string.link_unreadable // shortcut: one message; the error kinds (EngineError) reach the user with the fetch errors in task 6.2
+                failure.value = R.string.link_unreadable
             }
         }
     }

@@ -1,11 +1,9 @@
 package dev.gaens.ferry.resolve
 
 import android.content.Context
-import com.yausername.youtubedl_android.YoutubeDLException
 import com.yausername.youtubedl_android.YoutubeDLRequest
 import dev.gaens.ferry.R
 import dev.gaens.ferry.engine.Engine
-import dev.gaens.ferry.engine.EngineError
 import dev.gaens.ferry.media.MediaInfo
 import dev.gaens.ferry.resolve.reddit.Reddit
 import dev.gaens.ferry.resolve.reddit.RedditWebView
@@ -15,18 +13,20 @@ import dev.gaens.ferry.resolve.spotify.YtMusicSong
 import dev.gaens.ferry.resolve.spotify.YtMusic
 import dev.gaens.ferry.share.SharedLink
 import java.io.IOException
+import java.net.UnknownHostException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
  * One thing to fetch: the URL yt-dlp gets, what the sheet shows, and for a Spotify track its tags
- * and the YouTube Music song it was matched to.
+ * and the YouTube Music song it was matched to. [cover] is set where yt-dlp finds none itself.
  */
 data class MediaItem(
     val url: String,
     val info: MediaInfo,
     val spotify: SpotifyTrack? = null,
     val match: YtMusicSong? = null,
+    val cover: String? = null,
 )
 
 /** Turns a shared link into items; the seam that lets tests give the sheet a fake. */
@@ -59,7 +59,12 @@ object Resolver {
         } catch (e: IOException) {
             throw ShareFailure(R.string.spotify_unreadable, e)
         }
-        val song = Match.best(track, YtMusic.search(Match.query(track)))
+        val songs = try {
+            YtMusic.search(Match.query(track))
+        } catch (e: UnknownHostException) {
+            throw ShareFailure(R.string.no_network, e)
+        }
+        val song = Match.best(track, songs)
             ?: throw ShareFailure(R.string.no_matching_song)
         val item = item(context, "https://music.youtube.com/watch?v=${song.videoId}", link.site)
         return item.copy(spotify = track, match = song)
@@ -72,20 +77,14 @@ object Resolver {
             is Reddit.Link.Share -> runCatching { Reddit.resolveShare(reddit) }.getOrNull()?.let { embed(it) }
         } ?: RedditWebView.video(context, link.url) ?: throw ShareFailure(R.string.link_not_supported)
         val item = item(context, Reddit.manifestUrl(video.videoId), link.site)
-        return item.copy(info = item.info.copy(title = video.title ?: item.info.title, thumbnail = video.thumbnail ?: item.info.thumbnail))
+        return item.copy(info = item.info.copy(title = video.title ?: item.info.title, thumbnail = video.thumbnail ?: item.info.thumbnail), cover = video.thumbnail)
     }
 
     /** Null on any failure of the embed route, so the WebView gets its turn. */
     private fun embed(post: Reddit.Link.Post): Reddit.Video? = runCatching { Reddit.fetchEmbed(post) }.getOrNull()
 
     private suspend fun item(context: Context, url: String, site: String): MediaItem {
-        val dl = Engine.ready(context)
-        val info = try {
-            dl.getInfo(YoutubeDLRequest(url).addOption("--no-playlist"))
-        } catch (e: YoutubeDLException) {
-            if (EngineError.from(e.message.orEmpty()) == EngineError.Unsupported) throw ShareFailure(R.string.link_not_supported, e)
-            throw e
-        }
+        val info = Engine.run(context) { it.getInfo(YoutubeDLRequest(url).addOption("--no-playlist")) }
         return MediaItem(url, MediaInfo.from(info, site))
     }
 }

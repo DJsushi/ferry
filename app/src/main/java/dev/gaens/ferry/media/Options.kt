@@ -13,7 +13,26 @@ sealed interface Quality {
     data class Bitrate(val kbps: Int) : Quality
 }
 
-data class Choice(val type: MediaType, val quality: Quality, val format: Format)
+data class Choice(val type: MediaType, val quality: Quality, val format: Format) {
+    /** One line for saved state, job input and site defaults, e.g. "VIDEO 720 MP4"; 0 is "Best". */
+    fun encode(): String {
+        val q = when (quality) { Quality.Best -> 0; is Quality.Height -> quality.px; is Quality.Bitrate -> quality.kbps }
+        return "$type $q $format"
+    }
+
+    companion object {
+        /** Null when [text] is not an encoded choice. */
+        fun decode(text: String): Choice? = runCatching {
+            val (type, q, format) = text.split(" ")
+            val mediaType = MediaType.valueOf(type)
+            val quality = when (val n = q.toInt()) {
+                0 -> Quality.Best
+                else -> if (mediaType == MediaType.VIDEO) Quality.Height(n) else Quality.Bitrate(n)
+            }
+            Choice(mediaType, quality, Format.valueOf(format))
+        }.getOrNull()
+    }
+}
 
 /** What the sheet offers for one item, and what it preselects. */
 data class Offer(val types: List<MediaType>, val initial: Choice, private val heights: List<Int>) {

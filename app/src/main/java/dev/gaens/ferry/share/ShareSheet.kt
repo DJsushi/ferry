@@ -243,17 +243,9 @@ private fun qualityLabel(quality: Quality) = when (quality) {
 private fun qualityDescription(quality: Quality) =
     if (quality is Quality.Bitrate) stringResource(R.string.quality_bitrate_spoken, quality.kbps) else qualityLabel(quality)
 
-private val ChoiceSaver = androidx.compose.runtime.saveable.Saver<androidx.compose.runtime.MutableState<Choice?>, List<Any>>(
-    save = { s ->
-        val c = s.value ?: return@Saver emptyList()
-        val q = when (val q = c.quality) { Quality.Best -> 0; is Quality.Height -> q.px; is Quality.Bitrate -> -q.kbps }
-        listOf(c.type.name, q, c.format.name)
-    },
-    restore = { l ->
-        if (l.isEmpty()) return@Saver mutableStateOf(null)
-        val q = (l[1] as Int).let { if (it == 0) Quality.Best else if (it > 0) Quality.Height(it) else Quality.Bitrate(-it) }
-        mutableStateOf(Choice(MediaType.valueOf(l[0] as String), q, Format.valueOf(l[2] as String)))
-    },
+private val ChoiceSaver = androidx.compose.runtime.saveable.Saver<androidx.compose.runtime.MutableState<Choice?>, String>(
+    save = { it.value?.encode().orEmpty() },
+    restore = { mutableStateOf(Choice.decode(it)) },
 )
 
 /** Null until loaded, and on any failure: the preview then keeps its plain placeholder. */
