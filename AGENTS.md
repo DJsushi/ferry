@@ -11,7 +11,12 @@ video or audio. Spotify tracks are matched to YouTube Music.
   No clean-architecture layers or DI framework: an interface only where a test needs a seam.
 - Build: `./gradlew :app:assembleDebug`. Package `dev.gaens.ferry`, minSdk 24, targetSdk 37.
 - Every APK must stay under 100 MB; re-measure after any engine library bump.
-- Not released yet: no migrations or support for data of older versions.
+- Released since 0.0.1: an update must keep the settings and the recent list that older versions stored.
+- Releases: release-please keeps a release pull request open from the commits on `master`; merging it
+  tags, builds, signs and publishes (`.github/workflows/release.yml`). Merge it only when the user says so. The version
+  lives in `app/build.gradle.kts` and is changed only by release-please. `feat:` and `fix:` subjects
+  become the public changelog, so word them for users.
+- The signing key is the user's: never ask for its password, never put the key into the repository.
 - Commits: Conventional Commits, branch `master`.
 - Pure-Kotlin logic (parsing, scoring, fallback, file names, engine arguments, error mapping) is
   test-first: write the spec scenario as a failing test, then the code. Parsers of outside data
