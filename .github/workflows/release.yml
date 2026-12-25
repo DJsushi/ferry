@@ -1,0 +1,86 @@
+name: Release
+
+on:
+  push:
+    branches: [master]
+
+permissions: {}
+
+concurrency:
+  group: release
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: gradle
+      - run: ./gradlew :app:testDebugUnitTest
+
+  release-please:
+    needs: test
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    outputs:
+      created: ${{ steps.release.outputs.release_created }}
+      tag: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+        id: release
+
+  # The release is a draft until this job has attached the APKs. If it fails, run the failed job again.
+  publish:
+    needs: release-please
+    if: needs.release-please.outputs.created == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release-please.outputs.tag }}
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+      - name: Build signed APKs
+        env:
+          FERRY_KEYSTORE: ${{ runner.temp }}/ferry.p12
+          FERRY_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          printf %s "$KEYSTORE_BASE64" | base64 -d > "$FERRY_KEYSTORE"
+          ./gradlew :app:assembleRelease --no-configuration-cache
+          rm "$FERRY_KEYSTORE"
+      - name: Name and check the APKs
+        env:
+          TAG: ${{ needs.release-please.outputs.tag }}
+        run: |
+          for abi in arm64-v8a armeabi-v7a; do
+            apk="ferry-${TAG#v}-$abi.apk"
+            cp "app/build/outputs/apk/release/app-$abi-release.apk" "$apk"
+            certificate=$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk" | sed -n 's/.*certificate SHA-256 digest: //p')
+            test -n "$certificate"
+            tr -d : < README.md | grep -qiF "$certificate" || { echo "$apk is not signed with the key named in the README"; exit 1; }
+            test "$(stat -c %s "$apk")" -lt 100000000 || { echo "$apk is over 100 MB"; exit 1; }
+          done
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.release-please.outputs.tag }}
+        run: |
+          gh release upload "$TAG" ferry-*.apk --clobber
+          gh release edit "$TAG" --draft=false

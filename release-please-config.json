@@ -1,0 +1,15 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "bootstrap-sha": "f00fbf639199116b7f8f7de97d05f7a469f51dce",
+  "packages": {
+    ".": {
+      "release-type": "simple",
+      "initial-version": "0.0.1",
+      "bump-minor-pre-major": true,
+      "include-component-in-tag": false,
+      "draft": true,
+      "force-tag-creation": true,
+      "extra-files": ["app/build.gradle.kts"]
+    }
+  }
+}

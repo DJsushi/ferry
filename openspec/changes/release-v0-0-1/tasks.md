@@ -15,7 +15,7 @@
 ## 3. Release workflow
 
 - [ ] 3.1 Add release-please's configuration and manifest; verify a dry run proposes 0.0.1 with a short changelog (after 5.1 if it needs the repository)
-- [ ] 3.2 Add the workflow with its test, release-please and build jobs, actions pinned to commits; verify `actionlint` passes and that the build job's commands run locally and give two APKs with the expected names
+- [x] 3.2 Add the workflow with its test, release-please and build jobs, actions pinned to commits; verify `actionlint` passes and that the build job's commands run locally and give two APKs with the expected names
 
 ## 4. README
 
