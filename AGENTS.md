@@ -3,8 +3,9 @@
 Android app: share a link from any app to "Ferry Save" or "Ferry Send" to save or pass on its
 video or audio. Spotify tracks are matched to YouTube Music.
 
-- Specs and changes live in `openspec/` (OpenSpec, `spec-driven` schema). The first change is
-  `openspec/changes/add-share-download-v1/`; its `design.md` holds the decisions and why.
+- Specs live in `openspec/specs/`, changes in `openspec/changes/` (OpenSpec, `spec-driven` schema).
+  v1 is archived in `openspec/changes/archive/2026-12-25-add-share-download-v1/`; its `design.md`
+  holds the decisions and why.
 - Code: one package per feature under `dev.gaens.ferry` (`share`, `resolve` with `spotify` and
   `reddit`, `media`, `engine`, `ui.theme`); a new feature gets its own package, tests mirror it.
   No clean-architecture layers or DI framework: an interface only where a test needs a seam.

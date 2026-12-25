@@ -7,6 +7,10 @@ Ferry SHALL NOT keep sent files indefinitely. Sent files older than the chosen p
 the next time Ferry runs. When sent files take more than the chosen space, the oldest SHALL be
 deleted first, but never the newest one.
 
+#### Scenario: Next day
+- **WHEN** Ferry runs a day after a file was sent and the chosen period is one week
+- **THEN** that file is still in Ferry's storage
+
 #### Scenario: Period over
 - **WHEN** Ferry runs after a sent file got older than the chosen period
 - **THEN** that file is no longer in Ferry's storage
