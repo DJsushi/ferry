@@ -5,8 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -48,7 +47,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -158,17 +161,24 @@ private fun Preview(item: MediaItem?, thumbnail: Bitmap?) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         val shape = MaterialTheme.shapes.small
         val ratio = thumbnail?.let { (it.width.toFloat() / it.height).coerceIn(1f, 16f / 9) } ?: (16f / 9)
-        // While the link is read the empty box pulses, a skeleton placeholder.
-        val pulse = if (info == null) {
-            rememberInfiniteTransition(label = "pulse").animateFloat(
-                initialValue = 1f, targetValue = 0.5f, label = "alpha",
-                animationSpec = infiniteRepeatable(tween(1000, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        val placeholder = MaterialTheme.colorScheme.surfaceVariant
+        // While the link is read a band of light sweeps across the empty box (a shimmer skeleton).
+        val sweep = if (info == null) {
+            rememberInfiniteTransition(label = "shimmer").animateFloat(
+                initialValue = 0f, targetValue = 1f, label = "sweep",
+                animationSpec = infiniteRepeatable(tween(1300, delayMillis = 300, easing = LinearEasing)),
             )
         } else null
+        val light = Color.White.copy(alpha = if (placeholder.luminance() > 0.5f) 0.6f else 0.1f)
         Box(
-            Modifier.height(56.dp).aspectRatio(ratio)
-                .graphicsLayer { alpha = pulse?.value ?: 1f }
-                .clip(shape).background(MaterialTheme.colorScheme.surfaceVariant),
+            Modifier.height(56.dp).aspectRatio(ratio).clip(shape).background(placeholder)
+                .drawWithContent {
+                    drawContent()
+                    val progress = sweep?.value ?: return@drawWithContent
+                    val band = size.width / 2
+                    val x = -band + progress * (size.width + 2 * band)
+                    drawRect(Brush.linearGradient(listOf(Color.Transparent, light, Color.Transparent), Offset(x - band, 0f), Offset(x + band, size.height)))
+                },
         ) {
             if (thumbnail != null) {
                 Image(thumbnail.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
