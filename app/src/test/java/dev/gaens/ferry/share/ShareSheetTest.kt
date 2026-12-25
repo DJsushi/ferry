@@ -4,11 +4,14 @@ import android.net.Uri
 import android.os.Looper
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -460,5 +463,21 @@ class ShareSheetTest {
         val left = ShareViewModel(defaults) { CompletableDeferred<List<MediaItem>>().await() }
         left.start(postLink, ShareAction.SAVE)
         assertEquals(FetchRequest(ShareAction.SAVE, stored, postLink.url), left.leave())
+    }
+
+    @Test fun `a closed sheet slides away before it is gone`() {
+        var state by mutableStateOf<SheetState>(SheetState.Loading)
+        val onScreen = mutableListOf<Boolean>()
+        compose.setContent { FerryTheme { ShareSheet(ShareAction.SAVE, state, { _, _, _ -> }, {}, {}, { onScreen += it }) } }
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        state = SheetState.Closed
+        compose.mainClock.advanceTimeBy(80)
+        compose.onNodeWithText("Reading the link…").assertExists()
+        assertEquals(listOf(true), onScreen)
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        compose.onNodeWithText("Reading the link…").assertDoesNotExist()
+        assertEquals(listOf(true, false), onScreen)
     }
 }

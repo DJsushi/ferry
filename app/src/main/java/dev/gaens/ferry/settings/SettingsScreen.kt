@@ -1,6 +1,7 @@
 package dev.gaens.ferry.settings
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,18 +13,18 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Button
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,6 +50,9 @@ import dev.gaens.ferry.share.ChoiceRows
 import dev.gaens.ferry.share.ChoiceSaver
 import dev.gaens.ferry.share.ShareAction
 import dev.gaens.ferry.share.choiceSummary
+import dev.gaens.ferry.ui.Sheet
+import dev.gaens.ferry.ui.moving
+import dev.gaens.ferry.ui.spatial
 import dev.gaens.ferry.ui.theme.FerryTheme
 
 /** The engine row: its version once known, whether there is a newer one, and how the last "Update now" went. */
@@ -65,6 +69,8 @@ fun SettingsScreen(
     onRemove: (SiteDefault) -> Unit,
     onUpdate: () -> Unit,
     onLimits: (Limits) -> Unit,
+    animations: Boolean,
+    onAnimations: (Boolean) -> Unit,
 ) {
     // The key of the default being edited, so a rotation keeps the sheet open.
     var editing by rememberSaveable { mutableStateOf<Pair<String, ShareAction>?>(null) }
@@ -73,27 +79,35 @@ fun SettingsScreen(
             if (defaults?.isEmpty() == true) item {
                 Text(
                     stringResource(R.string.no_defaults),
-                    Modifier.padding(16.dp),
+                    moving().padding(16.dp),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             defaults.orEmpty().groupBy { it.site }.forEach { (site, rows) ->
-                item(key = site) { Header(site) }
+                item(key = site) { Header(site, moving()) }
                 items(rows, key = { "${it.action} $site" }) { row ->
                     ListItem(
                         headlineContent = { Text(stringResource(if (row.action == ShareAction.SAVE) R.string.default_save else R.string.default_send)) },
                         supportingContent = { Text(choiceSummary(row.choice)) },
-                        modifier = Modifier.clickable { editing = row.site to row.action },
+                        modifier = moving().clickable { editing = row.site to row.action },
                     )
                 }
             }
-            item(key = "recent") {
+            item(key = "recent") { Column(moving()) {
                 Header(stringResource(R.string.recent_title))
                 Limit(R.string.keep_for, Limits.DAYS, limits.days, ::period) { onLimits(limits.copy(days = it)) }
                 Limit(R.string.space, Limits.MEGABYTES, limits.megabytes, ::space) { onLimits(limits.copy(megabytes = it)) }
-            }
-            item(key = "engine") {
+            } }
+            item(key = "look") { Column(moving()) {
+                Header(stringResource(R.string.look))
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.animations)) },
+                    trailingContent = { Switch(animations, onCheckedChange = null) },
+                    modifier = Modifier.toggleable(animations, role = Role.Switch, onValueChange = onAnimations),
+                )
+            } }
+            item(key = "engine") { Column(moving()) {
                 Header(stringResource(R.string.engine))
                 ListItem(
                     headlineContent = { Text(stringResource(R.string.engine_version, engine.version ?: "…")) },
@@ -103,14 +117,13 @@ fun SettingsScreen(
                             Text(stringResource(if (engine.updating) R.string.updating else R.string.update_now))
                         }
                     },
+                    modifier = Modifier.animateContentSize(spatial()),
                 )
-            }
+            } }
         }
     }
-    defaults?.firstOrNull { it.site to it.action == editing }?.let { row ->
-        ModalBottomSheet(onDismissRequest = { editing = null }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-            Editor(row, onDone = { onChange(row.copy(choice = it)); editing = null }, onRemove = { onRemove(row); editing = null })
-        }
+    Sheet(defaults?.firstOrNull { it.site to it.action == editing }, onDismiss = { editing = null }) { row ->
+        Editor(row, onDone = { onChange(row.copy(choice = it)); editing = null }, onRemove = { onRemove(row); editing = null })
     }
 }
 
@@ -124,7 +137,7 @@ private fun Limit(@StringRes name: Int, options: List<Int>, selected: Int, label
         supportingContent = { Text(label(selected)) },
         modifier = Modifier.clickable { open = true },
     )
-    if (open) ModalBottomSheet(onDismissRequest = { open = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    Sheet(Unit.takeIf { open }, onDismiss = { open = false }) {
         Column(Modifier.selectableGroup().padding(bottom = 16.dp)) {
             Text(stringResource(name), Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.titleMedium)
             options.forEach {
@@ -156,9 +169,9 @@ private fun space(megabytes: Int) =
     if (megabytes < 1000) stringResource(R.string.size_mb, megabytes) else stringResource(R.string.size_gb, megabytes / 1000)
 
 @Composable
-private fun Header(text: String) = Text(
+private fun Header(text: String, modifier: Modifier = Modifier) = Text(
     text,
-    Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp).semantics { heading() },
+    modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp).semantics { heading() },
     style = MaterialTheme.typography.titleSmall,
     color = MaterialTheme.colorScheme.primary,
 )
@@ -180,7 +193,7 @@ private fun Editor(row: SiteDefault, onDone: (Choice) -> Unit, onRemove: () -> U
 
 @Composable
 private fun ScreenPreview(defaults: List<SiteDefault>, engine: EngineStatus) =
-    FerryTheme { SettingsScreen(defaults, engine, Limits(), {}, {}, {}, {}) }
+    FerryTheme { SettingsScreen(defaults, engine, Limits(), {}, {}, {}, {}, true, {}) }
 
 private val previewDefaults = listOf(
     SiteDefault("reddit.com", ShareAction.SAVE, Choice(MediaType.VIDEO, Quality.Height(720), Format.MP4)),

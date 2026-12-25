@@ -244,6 +244,20 @@ class RecentScreenTest {
         assertTrue(height("A song") * 9 <= (800 - 192).dp)
     }
 
+    @Test fun `the rows make room for the checkboxes little by little`() {
+        grouped = false
+        show()
+        fun left() = compose.onNodeWithText("A song", useUnmergedTree = true).getUnclippedBoundsInRoot().left
+        val before = left()
+        compose.mainClock.autoAdvance = false
+        text("A video").performTouchInput { longClick() }
+        compose.mainClock.advanceTimeBy(80)
+        val between = left()
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        assertTrue("$before $between ${left()}", between > before && between < left())
+    }
+
     @Test fun `the empty state shows only once the list is read`() {
         downloads = null
         show()

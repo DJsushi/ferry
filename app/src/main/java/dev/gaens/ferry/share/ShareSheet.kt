@@ -10,6 +10,7 @@ import androidx.annotation.StringRes
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -30,31 +32,32 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.ProgressIndicatorDefaults
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -76,6 +79,10 @@ import dev.gaens.ferry.media.Options
 import dev.gaens.ferry.media.Quality
 import dev.gaens.ferry.media.SizeEstimate
 import dev.gaens.ferry.resolve.MediaItem
+import dev.gaens.ferry.ui.Appear
+import dev.gaens.ferry.ui.Fade
+import dev.gaens.ferry.ui.Sheet
+import dev.gaens.ferry.ui.spatial
 import dev.gaens.ferry.ui.theme.FerryTheme
 import java.net.HttpURLConnection
 import java.net.URL
@@ -106,7 +113,7 @@ private val SheetState.item: MediaItem?
         SheetState.Loading, SheetState.Closed -> null
     }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** Slides away when [state] turns to closed. [onScreen] hears when it is there and when it is gone. */
 @Composable
 fun ShareSheet(
     action: ShareAction,
@@ -114,10 +121,14 @@ fun ShareSheet(
     onConfirm: (picked: List<MediaItem>, Choice, remember: Boolean) -> Unit,
     onCancel: () -> Unit,
     onDismiss: () -> Unit,
+    onScreen: (Boolean) -> Unit = {},
 ) {
-    // Fully open: the one action sits at the bottom, and a half-open sheet would hide it on small phones.
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        SheetContent(action, state, onConfirm, onCancel)
+    Sheet(state.takeIf { it != SheetState.Closed }, onDismiss) {
+        DisposableEffect(Unit) {
+            onScreen(true)
+            onDispose { onScreen(false) }
+        }
+        SheetContent(action, it, onConfirm, onCancel)
     }
 }
 
@@ -130,7 +141,10 @@ fun SheetContent(
     onCancel: () -> Unit,
     thumbnail: Bitmap? = state.item?.info?.thumbnail?.let { rememberThumbnail(it) },
 ) {
-    val ready = state as? SheetState.Ready
+    // Kept while its choices fade out for the progress.
+    var last by remember { mutableStateOf<SheetState.Ready?>(null) }
+    if (state is SheetState.Ready) last = state
+    val ready = last
     // Keyed on the first item, so a rotation keeps the choice and the picks but a new link starts from its offer.
     var picks by rememberSaveable(ready?.item?.id) { mutableStateOf(listOfNotNull(ready?.item?.id)) }
     val toggle = { id: String -> picks = if (id in picks) picks - id else picks + id }
@@ -138,70 +152,72 @@ fun SheetContent(
     val picked = ready?.items?.filter { it.id in picks }.orEmpty()
     val several = ready != null && ready.items.size > 1
     var choice by rememberSaveable(ready?.item?.id, saver = ChoiceSaver) { mutableStateOf(ready?.offer?.initial) }
-    var remember by rememberSaveable { mutableStateOf(false) }
+    var rememberChoice by rememberSaveable { mutableStateOf(false) }
 
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp).animateContentSize(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
         // On a small screen this part scrolls, and the button stays in reach.
-        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (ready != null && several) {
-                Picker(ready.items, picked, showAll, onShowAll = { showAll = it }, toggle)
-            } else {
-                Preview(state.item, thumbnail, (state as? SheetState.Fetching)?.count ?: 1)
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+            Fade(several && state is SheetState.Ready, resize = true) { picking ->
+                if (picking && ready != null) Picker(ready.items, picked, showAll, onShowAll = { showAll = it }, toggle)
+                else Preview(state.item, thumbnail, (state as? SheetState.Fetching)?.count ?: 1)
             }
-            if (ready == null) {
-                if (state !is SheetState.Fetching) LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 8.dp))
-            } else {
+            Appear(state == SheetState.Loading) { LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp)) }
+            if (ready != null) {
                 val current = choice ?: ready.offer.initial
                 // Photos are fetched as they are.
                 val hasChoices = ready.offer.initial != Options.PHOTO && (picked.isEmpty() || picked.any { !it.info.photo })
-                if (hasChoices) {
-                    Spacer(Modifier.height(8.dp))
-                    ChoiceRows(ready.offer, current) { choice = it }
+                val choosing = state is SheetState.Ready
+                Appear(choosing && hasChoices) {
+                    Column(Modifier.padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { ChoiceRows(ready.offer, current) { choice = it } }
                 }
                 val notice = when {
                     picked.isNotEmpty() && picked.all { Options.fit(current, it.info) in ready.downloaded[it.id].orEmpty() } -> R.string.already_downloaded
                     picked.any { !it.info.photo && Options.losesQuality(it.info, current) } -> R.string.quality_loss_mp3
                     else -> null
                 }
-                if (notice != null) {
+                var lastNotice by remember { mutableIntStateOf(R.string.already_downloaded) }
+                if (notice != null) lastNotice = notice
+                Appear(choosing && notice != null) {
                     Text(
-                        stringResource(notice),
+                        stringResource(lastNotice),
+                        Modifier.padding(top = 8.dp),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                if (hasChoices) Row(
-                    Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                        .toggleable(value = remember, role = Role.Checkbox, onValueChange = { remember = it }),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Checkbox(checked = remember, onCheckedChange = null)
-                    Text(stringResource(R.string.remember_for_site), Modifier.padding(start = 16.dp), style = MaterialTheme.typography.bodyLarge)
+                Appear(choosing && hasChoices) {
+                    Row(
+                        Modifier.padding(top = 8.dp).fillMaxWidth().heightIn(min = 48.dp)
+                            .toggleable(value = rememberChoice, role = Role.Checkbox, onValueChange = { rememberChoice = it }),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Checkbox(checked = rememberChoice, onCheckedChange = null)
+                        Text(stringResource(R.string.remember_for_site), Modifier.padding(start = 16.dp), style = MaterialTheme.typography.bodyLarge)
+                    }
                 }
             }
         }
-        if (state is SheetState.Fetching) {
-            val bar = Modifier.fillMaxWidth().padding(vertical = 8.dp)
-            if (state.percent == null) LinearProgressIndicator(bar)
-            else LinearProgressIndicator(progress = { state.percent / 100f }, bar)
-            OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.cancel)) }
-            return@Column
-        }
-        Button(
-            onClick = { ready?.let { onConfirm(picked, choice ?: it.offer.initial, remember && picked.any { item -> !item.info.photo }) } },
-            enabled = picked.isNotEmpty(),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            val name = stringResource(if (action == ShareAction.SEND) R.string.action_send else R.string.action_download)
-            val label = if (several && picked.isNotEmpty()) stringResource(R.string.action_count, name, picked.size) else name
-            val sizes = picked.map { SizeEstimate.of(it.info, Options.fit(choice ?: ready!!.offer.initial, it.info)) }
-            // Only when all are known: the total of some would mislead.
-            val size = sizes.takeIf { it.isNotEmpty() && null !in it }?.sumOf { it!! }
-                ?.let { Formatter.formatShortFileSize(LocalContext.current, it) }
-            Text(if (size == null) label else stringResource(R.string.action_with_size, label, size))
+        Fade(state is SheetState.Fetching, Modifier.padding(top = 8.dp), resize = true) { fetching ->
+            if (fetching) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val bar = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+                val percent = (state as? SheetState.Fetching)?.percent
+                // Progress arrives in steps; Material's own spring lets the bar glide between them.
+                val progress by animateFloatAsState((percent ?: 0) / 100f, ProgressIndicatorDefaults.ProgressAnimationSpec, label = "progress")
+                if (percent == null) LinearProgressIndicator(bar) else LinearProgressIndicator(progress = { progress }, bar)
+                OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.cancel)) }
+            } else Button(
+                onClick = { ready?.let { onConfirm(picked, choice ?: it.offer.initial, rememberChoice && picked.any { item -> !item.info.photo }) } },
+                enabled = picked.isNotEmpty() && state is SheetState.Ready,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                val name = stringResource(if (action == ShareAction.SEND) R.string.action_send else R.string.action_download)
+                val label = if (several && picked.isNotEmpty()) stringResource(R.string.action_count, name, picked.size) else name
+                val sizes = picked.map { SizeEstimate.of(it.info, Options.fit(choice ?: ready!!.offer.initial, it.info)) }
+                // Only when all are known: the total of some would mislead.
+                val size = sizes.takeIf { it.isNotEmpty() && null !in it }?.sumOf { it!! }
+                    ?.let { Formatter.formatShortFileSize(LocalContext.current, it) }
+                Text(if (size == null) label else stringResource(R.string.action_with_size, label, size))
+            }
         }
     }
 }
@@ -209,7 +225,7 @@ fun SheetContent(
 @Composable
 private fun Preview(item: MediaItem?, thumbnail: Bitmap?, count: Int) {
     val info = item?.info
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.animateContentSize(spatial()), verticalAlignment = Alignment.CenterVertically) {
         val shape = MaterialTheme.shapes.small
         val ratio = thumbnail?.let { (it.width.toFloat() / it.height).coerceIn(1f, 16f / 9) } ?: (16f / 9)
         val placeholder = MaterialTheme.colorScheme.surfaceVariant
@@ -231,9 +247,7 @@ private fun Preview(item: MediaItem?, thumbnail: Bitmap?, count: Int) {
                     drawRect(Brush.linearGradient(listOf(Color.Transparent, light, Color.Transparent), Offset(x - band, 0f), Offset(x + band, size.height)))
                 },
         ) {
-            if (thumbnail != null) {
-                Image(thumbnail.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
-            }
+            Picture(thumbnail, Modifier.matchParentSize())
         }
         Column(Modifier.padding(start = 16.dp).weight(1f)) {
             Text(
@@ -327,6 +341,12 @@ val ChoiceSaver = androidx.compose.runtime.saveable.Saver<androidx.compose.runti
     save = { it.value?.encode().orEmpty() },
     restore = { mutableStateOf(Choice.decode(it)) },
 )
+
+/** A thumbnail that fades in once it is loaded. */
+@Composable
+fun Picture(bitmap: Bitmap?, modifier: Modifier) = Fade(bitmap, modifier) {
+    if (it != null) Image(it.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+}
 
 /** Null until loaded, and on any failure: the preview then keeps its plain placeholder. */
 @Composable

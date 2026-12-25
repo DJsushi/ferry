@@ -8,11 +8,12 @@ import android.os.Bundle
 import android.util.Log
 import android.widget.Toast
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -29,11 +30,14 @@ import dev.gaens.ferry.recent.RecentDownloads
 import dev.gaens.ferry.resolve.ReadLinks
 import dev.gaens.ferry.resolve.Resolver
 import dev.gaens.ferry.resolve.StreamSizes
-import dev.gaens.ferry.ui.theme.FerryTheme
+import dev.gaens.ferry.ui.Motion
+import dev.gaens.ferry.ui.setContent
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 enum class ShareAction { SAVE, SEND }
 
@@ -60,12 +64,16 @@ class ShareActivity : ComponentActivity() {
      */
     private var background: Job? = null
 
+    /** Whether the sheet is on the screen; it still is while it slides away. */
+    private val sheet = MutableStateFlow(false)
+    private var leaving by mutableStateOf(false)
+
     /** After "Download" the sheet is already closed, so any answer ends the activity; a send goes on. */
     private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         val waiting = model.pendingSave
         when {
-            waiting == null -> if (action == ShareAction.SAVE) finish()
-            granted -> { Fetches.start(this, model.id, waiting); finish() }
+            waiting == null -> if (action == ShareAction.SAVE) slideAway()
+            granted -> { Fetches.start(this, model.id, waiting); slideAway() }
             else -> close(R.string.storage_needed)
         }
     }
@@ -86,7 +94,7 @@ class ShareActivity : ComponentActivity() {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 model.end.filterNotNull().collect {
                     model.end.value = null // once only, though a new activity after a rotation collects again
-                    end(it)
+                    if (!leaving) end(it)
                 }
             }
         }
@@ -95,28 +103,30 @@ class ShareActivity : ComponentActivity() {
             model.state.first { it is SheetState.Fetching }
             askForNotifications()
         }
-        setContent {
+        setContent(Motion(this)) {
             val state by model.state.collectAsState()
-            FerryTheme {
-                if (state != SheetState.Closed) ShareSheet(
-                    action = action,
-                    state = state,
-                    onConfirm = { picked, choice, remember ->
-                        Log.i(TAG, "confirm ${picked.size} $choice remember=$remember")
-                        model.confirm(picked, choice, remember)
-                    },
-                    onCancel = {
-                        Fetches.cancel(this, model.id)
-                        finish()
-                    },
-                    onDismiss = {
-                        // At once: Android may stop a finished activity only seconds later.
-                        Fetches.onScreen -= model.id
-                        model.close()?.let { Fetches.start(this, model.id, it) }
-                        finish()
-                    },
-                )
-            }
+            ShareSheet(
+                action = action,
+                state = if (leaving) SheetState.Closed else state,
+                onScreen = { sheet.value = it },
+                onConfirm = { picked, choice, remember ->
+                    if (model.state.value !is SheetState.Ready) return@ShareSheet // a second tap while the sheet slides away
+                    Log.i(TAG, "confirm ${picked.size} $choice remember=$remember")
+                    model.confirm(picked, choice, remember)
+                },
+                onCancel = {
+                    Fetches.cancel(this, model.id)
+                    slideAway()
+                },
+                onDismiss = {
+                    // Already sliding away after "Download", which must still get to start.
+                    if (model.state.value == SheetState.Closed) return@ShareSheet
+                    // At once: Android may stop a finished activity only seconds later.
+                    Fetches.onScreen -= model.id
+                    model.close()?.let { Fetches.start(this, model.id, it) }
+                    slideAway()
+                },
+            )
         }
     }
 
@@ -155,7 +165,7 @@ class ShareActivity : ComponentActivity() {
             return permission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
         }
         Fetches.start(this, model.id, request)
-        if (!askForNotifications()) finish()
+        if (!askForNotifications()) slideAway()
     }
 
     /** False when there is nothing to ask. Asked once: after a "no" Android wants a rationale first, and Ferry leaves it at that. */
@@ -174,14 +184,24 @@ class ShareActivity : ComponentActivity() {
         is ShareEnd.Send -> {
             if (end.failed > 0) Toast.makeText(this, getString(R.string.some_failed, end.failed, end.uris.size + end.failed), Toast.LENGTH_LONG).show()
             startActivity(SentFiles.shareMenu(this, end.uris, end.mimeType))
+            slideAway()
+        }
+        ShareEnd.Close -> slideAway()
+    }
+
+    /** Ends the activity once the sheet is gone. */
+    private fun slideAway() {
+        leaving = true
+        lifecycleScope.launch {
+            // Animations stand still in a window that is not visible.
+            withTimeoutOrNull(1000) { sheet.first { !it } }
             finish()
         }
-        ShareEnd.Close -> finish()
     }
 
     private fun close(message: Int) {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
-        finish()
+        slideAway()
     }
 
     private companion object {

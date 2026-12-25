@@ -104,4 +104,6 @@
     <string name="show_less">Show less</string>
     <string name="action_count">%1$s %2$d</string>
     <string name="type_photo">Photo</string>
+    <string name="look">Appearance</string>
+    <string name="animations">Animations</string>
 </resources>

@@ -1,0 +1,11 @@
+# Tasks
+
+## 1. Motion
+
+- [x] 1.1 Shared transitions, the duration scale and the "Animations" switch in the settings; verify unit tests for the scale (switch, Android's setting, kept after a restart) and a Compose UI test for the switch
+- [x] 1.2 Recent downloads: selecting, removing, lists, group page and tabs; verify the existing list tests and frames from the emulator
+- [x] 1.3 Share sheet and settings sheets, including closing and a second press; verify Compose UI tests and frames from the emulator
+
+## 2. Integration
+
+- [ ] 2.1 Minified release on the API 37 emulator and a debug build on API 28, each with the switch on and off: select, remove, undo, open a group, save and send from the sheet; check for dropped frames

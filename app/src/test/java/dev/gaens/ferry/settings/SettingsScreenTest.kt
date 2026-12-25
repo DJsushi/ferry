@@ -6,6 +6,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -38,6 +40,7 @@ class SettingsScreenTest {
     private var engine by mutableStateOf(EngineStatus("2026.12.12", newer = true))
     private var limits by mutableStateOf(Limits())
     private var updates = 0
+    private var animations by mutableStateOf(true)
 
     private fun show() = compose.setContent {
         FerryTheme {
@@ -47,6 +50,7 @@ class SettingsScreenTest {
                 onRemove = { defaults = defaults - it },
                 onUpdate = { updates++ },
                 onLimits = { limits = it },
+                animations = animations, onAnimations = { animations = it },
             )
         }
     }
@@ -95,6 +99,15 @@ class SettingsScreenTest {
         assertEquals(Limits(days = 3, megabytes = 500), limits)
         compose.onNodeWithText("3 days").assertExists()
         compose.onNodeWithText("500 MB").assertExists()
+    }
+
+    @Test fun `animations can be turned off and on again`() {
+        show()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Animations"))
+        compose.onNodeWithText("Animations").assertIsOn().performClick()
+        assertEquals(false, animations)
+        compose.onNodeWithText("Animations").assertIsOff().performClick()
+        assertEquals(true, animations)
     }
 
     @Test fun `update now is off unless there is a newer engine`() {

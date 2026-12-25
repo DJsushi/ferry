@@ -1,7 +1,7 @@
 package dev.gaens.ferry.share
 
 import android.text.format.DateUtils
-import androidx.compose.foundation.Image
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -24,12 +24,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -39,6 +40,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.gaens.ferry.R
 import dev.gaens.ferry.resolve.MediaItem
+import dev.gaens.ferry.ui.Fade
+import dev.gaens.ferry.ui.effects
 
 /** From this many on, swiping through the strip is tedious. */
 private const val LIST_FROM = 7
@@ -49,25 +52,25 @@ fun Picker(items: List<MediaItem>, picked: List<MediaItem>, showAll: Boolean, on
     val ids = picked.map { it.id }.toSet()
     // On Instagram all items of a post share a title, "Photo by" or "Video by" someone.
     val named = items.map { it.info.title.replaceFirst("Photo by", "Video by") }.distinct().size > 1
-    if (showAll) {
-        LazyColumn(Modifier.heightIn(max = 320.dp)) {
-            itemsIndexed(items, key = { _, it -> it.id }) { i, item -> ListRow(item, name(item, named, i, items.size), item.id in ids) { onToggle(item.id) } }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Fade(showAll, resize = true) { all ->
+            if (all) LazyColumn(Modifier.heightIn(max = 320.dp)) {
+                itemsIndexed(items, key = { _, it -> it.id }) { i, item -> ListRow(item, name(item, named, i, items.size), item.id in ids) { onToggle(item.id) } }
+            } else LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                itemsIndexed(items, key = { _, it -> it.id }) { i, item -> Tile(item, name(item, named, i, items.size), item.id in ids) { onToggle(item.id) } }
+            }
         }
-    } else {
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            itemsIndexed(items, key = { _, it -> it.id }) { i, item -> Tile(item, name(item, named, i, items.size), item.id in ids) { onToggle(item.id) } }
-        }
-    }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(items[0].post ?: items[0].info.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                stringResource(R.string.picked_count, items[0].info.site, picked.size, items.size),
-                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
-        }
-        if (items.size >= LIST_FROM) {
-            TextButton(onClick = { onShowAll(!showAll) }) { Text(stringResource(if (showAll) R.string.show_less else R.string.show_all)) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(items[0].post ?: items[0].info.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    stringResource(R.string.picked_count, items[0].info.site, picked.size, items.size),
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (items.size >= LIST_FROM) {
+                TextButton(onClick = { onShowAll(!showAll) }) { Text(stringResource(if (showAll) R.string.show_less else R.string.show_all)) }
+            }
         }
     }
 }
@@ -90,19 +93,20 @@ private fun Tile(item: MediaItem, name: String, picked: Boolean, onToggle: () ->
     val shape = MaterialTheme.shapes.small
     val colors = MaterialTheme.colorScheme
     val spoken = "$name, ${kind(item)}"
+    val mark by animateFloatAsState(if (picked) 1f else 0f, effects(), label = "picked")
     Box(
         Modifier.size(96.dp).clip(shape)
             .toggleable(value = picked, role = Role.Checkbox, onValueChange = { onToggle() })
             .semantics { contentDescription = spoken }
-            .then(if (picked) Modifier.border(3.dp, colors.primary, shape) else Modifier),
+            .border(3.dp, colors.primary.copy(alpha = mark), shape),
     ) {
         Thumbnail(item, Modifier.matchParentSize())
         Box(
             Modifier.align(Alignment.TopEnd).padding(6.dp).size(24.dp).clip(CircleShape)
-                .background(if (picked) colors.primary else Color.Black.copy(alpha = 0.4f)).border(2.dp, if (picked) colors.primary else Color.White, CircleShape),
+                .background(lerp(Color.Black.copy(alpha = 0.4f), colors.primary, mark)).border(2.dp, lerp(Color.White, colors.primary, mark), CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            if (picked) Icon(painterResource(R.drawable.ic_check), contentDescription = null, Modifier.size(16.dp), tint = colors.onPrimary)
+            Icon(painterResource(R.drawable.ic_check), contentDescription = null, Modifier.size(16.dp).graphicsLayer { alpha = mark; scaleX = mark; scaleY = mark }, tint = colors.onPrimary)
         }
         if (!item.info.photo) Row(
             Modifier.align(Alignment.BottomStart).padding(6.dp).clip(MaterialTheme.shapes.extraSmall).background(Color.Black.copy(alpha = 0.6f)).padding(horizontal = 4.dp),
@@ -130,7 +134,5 @@ private fun ListRow(item: MediaItem, name: String, picked: Boolean, onToggle: ()
 
 @Composable
 private fun Thumbnail(item: MediaItem, modifier: Modifier) = Box(modifier.background(MaterialTheme.colorScheme.surfaceVariant)) {
-    item.info.thumbnail?.let { rememberThumbnail(it) }?.let {
-        Image(it.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-    }
+    Picture(item.info.thumbnail?.let { rememberThumbnail(it) }, Modifier.fillMaxSize())
 }

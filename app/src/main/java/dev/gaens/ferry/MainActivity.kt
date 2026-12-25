@@ -4,10 +4,9 @@ import android.content.ActivityNotFoundException
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.compose.foundation.layout.Box
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
@@ -36,43 +35,45 @@ import dev.gaens.ferry.recent.RecentDownloads
 import dev.gaens.ferry.recent.RecentScreen
 import dev.gaens.ferry.settings.SettingsScreen
 import dev.gaens.ferry.settings.SettingsViewModel
-import dev.gaens.ferry.ui.theme.FerryTheme
+import dev.gaens.ferry.ui.Motion
+import dev.gaens.ferry.ui.fadeThrough
+import dev.gaens.ferry.ui.setContent
 import kotlinx.coroutines.launch
 
 /** Ferry from the launcher: the recent downloads and the settings. */
 class MainActivity : ComponentActivity() {
     private val model: SettingsViewModel by viewModels()
+    private val motion by lazy { Motion(this) }
     private val recent by lazy { RecentDownloads.of(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent {
+        setContent(motion) {
             val downloads by recent.all.collectAsState(null)
             val grouped by recent.grouped.collectAsState(null)
             val limits by recent.limits.collectAsState(Limits())
             val defaults by model.defaults.collectAsState(null)
             val engine by model.engine.collectAsState()
-            FerryTheme {
-                Tabs(
-                    recent = {
-                        RecentScreen(
-                            downloads.takeIf { grouped != null }, grouped ?: true,
-                            onGrouped = { lifecycleScope.launch { recent.setGrouped(it) } },
-                            onOpen = ::open,
-                            onSend = ::send,
-                            onRemove = { files, undone -> lifecycleScope.launch { recent.remove(files, undone) } },
-                        )
-                    },
-                    settings = {
-                        LaunchedEffect(Unit) { model.checkEngine() }
-                        SettingsScreen(
-                            defaults, engine, limits, model::change, model::remove, model::updateEngine,
-                            onLimits = { lifecycleScope.launch { recent.setLimits(it) } },
-                        )
-                    },
-                )
-            }
+            Tabs(
+                recent = {
+                    RecentScreen(
+                        downloads.takeIf { grouped != null }, grouped ?: true,
+                        onGrouped = { lifecycleScope.launch { recent.setGrouped(it) } },
+                        onOpen = ::open,
+                        onSend = ::send,
+                        onRemove = { files, undone -> lifecycleScope.launch { recent.remove(files, undone) } },
+                    )
+                },
+                settings = {
+                    LaunchedEffect(Unit) { model.checkEngine() }
+                    SettingsScreen(
+                        defaults, engine, limits, model::change, model::remove, model::updateEngine,
+                        onLimits = { lifecycleScope.launch { recent.setLimits(it) } },
+                        animations = motion.enabled, onAnimations = { motion.enabled = it },
+                    )
+                },
+            )
         }
     }
 
@@ -116,6 +117,8 @@ fun Tabs(recent: @Composable () -> Unit, settings: @Composable () -> Unit) {
             }
         },
     ) { padding ->
-        Box(Modifier.padding(padding).consumeWindowInsets(padding)) { if (inSettings) settings() else recent() }
+        AnimatedContent(inSettings, Modifier.padding(padding).consumeWindowInsets(padding), { fadeThrough() }, label = "tab") {
+            if (it) settings() else recent()
+        }
     }
 }
