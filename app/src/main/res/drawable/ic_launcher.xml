@@ -1,0 +1,5 @@
+<!-- The same placeholder for Android 7, which has no adaptive icons. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
+    <path android:fillColor="#FFFFFF" android:pathData="M4,4h40v40h-40z" />
+    <path android:fillColor="#C8102E" android:pathData="M24,4L44,24L24,44L4,24z" />
+</vector>
