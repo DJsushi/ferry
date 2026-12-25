@@ -10,6 +10,7 @@ object EngineArgs {
     fun of(choice: Choice): List<String> = when (choice.type) {
         MediaType.VIDEO -> video(choice)
         MediaType.AUDIO -> audio(choice)
+        MediaType.PHOTO -> error("photos are fetched without the engine")
     }
 
     private fun video(choice: Choice): List<String> {

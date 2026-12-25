@@ -36,5 +36,5 @@ object StreamSizes {
 
     /** False for a playlist or manifest, whose length says nothing about the video's. */
     internal fun isMedia(type: String?) =
-        type != null && (type.startsWith("video/") || type.startsWith("audio/")) && "mpegurl" !in type.lowercase()
+        type != null && (type.startsWith("video/") || type.startsWith("audio/") || type.startsWith("image/")) && "mpegurl" !in type.lowercase()
 }

@@ -20,7 +20,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 
-/** Copies finished files into the device's shared media: `Music/Ferry` and `Movies/Ferry`. */
+/** Copies finished files into the device's shared media: `Music/Ferry`, `Movies/Ferry` and `Pictures/Ferry`. */
 object MediaLibrary {
     /**
      * The saved file's content URI; null when an old Android could not index it, though it is saved.
@@ -28,7 +28,11 @@ object MediaLibrary {
      */
     suspend fun save(context: Context, file: File, type: MediaType, name: (taken: (String) -> Boolean) -> String): Uri? =
         withContext(Dispatchers.IO) {
-            val root = if (type == MediaType.AUDIO) Environment.DIRECTORY_MUSIC else Environment.DIRECTORY_MOVIES
+            val root = when (type) {
+                MediaType.AUDIO -> Environment.DIRECTORY_MUSIC
+                MediaType.VIDEO -> Environment.DIRECTORY_MOVIES
+                MediaType.PHOTO -> Environment.DIRECTORY_PICTURES
+            }
             @Suppress("DEPRECATION") // the replacement cannot reach shared folders
             val dir = File(Environment.getExternalStoragePublicDirectory(root), "Ferry")
             // From Android 10 on this may miss other apps' files; MediaStore then adds its own number.
@@ -44,10 +48,19 @@ object MediaLibrary {
             ?.use { it.moveToFirst() && (column == null || it.getInt(0) == 0) } ?: false
     }.getOrDefault(false)
 
+    /** Only for a file that Ferry has just saved. */
+    fun delete(context: Context, uri: Uri) {
+        runCatching { context.contentResolver.delete(uri, null, null) }
+    }
+
     @RequiresApi(Build.VERSION_CODES.Q)
     private suspend fun insert(context: Context, file: File, type: MediaType, folder: String, name: String): Uri {
         val volume = MediaStore.VOLUME_EXTERNAL_PRIMARY
-        val collection = if (type == MediaType.AUDIO) MediaStore.Audio.Media.getContentUri(volume) else MediaStore.Video.Media.getContentUri(volume)
+        val collection = when (type) {
+            MediaType.AUDIO -> MediaStore.Audio.Media.getContentUri(volume)
+            MediaType.VIDEO -> MediaStore.Video.Media.getContentUri(volume)
+            MediaType.PHOTO -> MediaStore.Images.Media.getContentUri(volume)
+        }
         val resolver = context.contentResolver
         // No MIME type: MediaStore reads it from the name, and a differing one would add a second extension.
         val uri = resolver.insert(collection, contentValuesOf(
@@ -88,4 +101,8 @@ fun viewFile(uri: Uri, mimeType: String): Intent = Intent(Intent.ACTION_VIEW).se
 /** The MIME type for a file's extension; a general one for types this Android does not know. */
 fun mimeType(file: File, type: MediaType): String =
     MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase())
-        ?: if (type == MediaType.AUDIO) "audio/*" else "video/*"
+        ?: when (type) { MediaType.AUDIO -> "audio/*"; MediaType.VIDEO -> "video/*"; MediaType.PHOTO -> "image/*" }
+
+/** One type for files shared together, so that the share menu shows the apps that take all of them. */
+fun commonMimeType(types: List<String>): String =
+    types.distinct().singleOrNull() ?: types.map { it.substringBefore('/') }.distinct().singleOrNull()?.let { "$it/*" } ?: "*/*"

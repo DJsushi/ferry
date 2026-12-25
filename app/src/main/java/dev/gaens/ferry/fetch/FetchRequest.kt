@@ -4,6 +4,7 @@ import androidx.work.Data
 import androidx.work.workDataOf
 import com.fasterxml.jackson.databind.ObjectMapper
 import dev.gaens.ferry.media.Choice
+import dev.gaens.ferry.media.Options
 import dev.gaens.ferry.resolve.MediaItem
 import dev.gaens.ferry.share.ShareAction
 
@@ -22,6 +23,8 @@ data class FetchTarget(
     val id: String = url,
     /** For Ferry's own list. */
     val thumbnail: String? = null,
+    /** `MediaItem.index` */
+    val index: Int = 1,
 ) {
     /**
      * Input for `--load-info-json`: yt-dlp reads the URL as usual, then lets these fields win. The
@@ -50,6 +53,7 @@ data class FetchTarget(
                 year = track?.year,
                 id = item.id,
                 thumbnail = track?.coverUrl ?: item.info.thumbnail,
+                index = item.index,
             )
         }
     }
@@ -57,9 +61,16 @@ data class FetchTarget(
 
 /**
  * One share, as the job's input. [target] is null when a site default skipped the sheet: the job
- * then reads [link] itself and fits [choice] to what it finds.
+ * then reads [link] itself and fits [choice] to what it finds. So it does with [picks], the hashes
+ * of the picked `MediaItem.id`s where a link holds several: a job's input is limited to 10 KB.
  */
-data class FetchRequest(val action: ShareAction, val choice: Choice, val link: String, val target: FetchTarget? = null) {
+data class FetchRequest(
+    val action: ShareAction,
+    val choice: Choice,
+    val link: String,
+    val target: FetchTarget? = null,
+    val picks: List<Int> = emptyList(),
+) {
     fun toData(): Data = workDataOf(
         "action" to action.name,
         "choice" to choice.encode(),
@@ -72,9 +83,16 @@ data class FetchRequest(val action: ShareAction, val choice: Choice, val link: S
         "year" to (target?.year ?: 0),
         "id" to target?.id,
         "thumbnail" to target?.thumbnail,
+        "index" to (target?.index ?: 1),
+        "picks" to picks.toIntArray(),
     )
 
     companion object {
+        /** [items] are all of the link's; the choice is fitted to each picked one. */
+        fun of(action: ShareAction, choice: Choice, link: String, items: List<MediaItem>, picked: List<MediaItem>) =
+            if (items.size == 1) FetchRequest(action, Options.fit(choice, items[0].info), link, FetchTarget.of(items[0]))
+            else FetchRequest(action, choice, link, picks = picked.map { it.id.hashCode() })
+
         fun from(data: Data) = FetchRequest(
             action = ShareAction.valueOf(data.getString("action")!!),
             choice = Choice.decode(data.getString("choice")!!)!!,
@@ -89,8 +107,10 @@ data class FetchRequest(val action: ShareAction, val choice: Choice, val link: S
                     year = data.getInt("year", 0).takeIf { it != 0 },
                     id = data.getString("id") ?: url,
                     thumbnail = data.getString("thumbnail"),
+                    index = data.getInt("index", 1),
                 )
             },
+            picks = data.getIntArray("picks")?.toList().orEmpty(),
         )
     }
 }

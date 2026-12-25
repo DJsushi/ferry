@@ -7,6 +7,7 @@ object SizeEstimate {
 
     /** Bytes, or null when the item gives too little to tell. */
     fun of(info: MediaInfo, choice: Choice): Long? {
+        if (info.photo) return info.streams.firstOrNull()?.size
         val duration = duration(info)
         if (choice.format == Format.MP3) {
             val kbps = (choice.quality as? Quality.Bitrate)?.kbps ?: MP3_BEST_KBPS
@@ -20,6 +21,7 @@ object SizeEstimate {
 
     /** The streams whose size has to be asked for, so that every offered choice gets an estimate. */
     fun unknown(info: MediaInfo): List<Stream> {
+        if (info.photo) return info.streams.filter { it.size == null }
         val offer = Options.offer(info)
         return offer.types
             .flatMap { type -> offer.qualities(type).flatMap { q -> offer.formats(type).map { Choice(type, q, it) } } }

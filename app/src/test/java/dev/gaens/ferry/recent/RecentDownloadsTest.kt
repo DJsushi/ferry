@@ -166,4 +166,14 @@ class RecentDownloadsTest {
         it.clean(now)
         assertEquals(setOf("arriving.mp4"), files())
     }
+
+    @Test fun `files sent together do not push each other out`() = reopened {
+        it.setLimits(Limits(7, 500), now)
+        it.add(download("old", daysAgo = 1, mb = 100), now)
+        val batch = listOf("a", "b", "c").mapIndexed { i, name -> download(name, mb = 400).copy(job = 7, used = now - i) }
+        it.add(batch, now)
+        assertEquals(listOf("a", "b", "c"), it.items())
+        assertEquals(setOf("a", "b", "c"), files())
+        assertEquals(batch, it.handedOver(7))
+    }
 }

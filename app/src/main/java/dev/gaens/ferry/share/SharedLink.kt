@@ -12,6 +12,10 @@ data class SharedLink(val url: String, val site: String, val kind: Kind) {
         data object Other : Kind
     }
 
+    /** True for links known to hold one item, so that a save with a site default need not look first. */
+    val holdsOne: Boolean
+        get() = kind is Kind.SpotifyTrack || site == "youtu.be" || HOLDS_ONE.containsMatchIn(url)
+
     fun withoutTracking(): SharedLink {
         val (page, fragment) = url.substringBefore('#') to url.substringAfter('#', "")
         val query = page.substringAfter('?', "").split('&').filterNot { it.isEmpty() || TRACKING.matches(it.substringBefore('=')) }.joinToString("&")
@@ -19,6 +23,10 @@ data class SharedLink(val url: String, val site: String, val kind: Kind) {
     }
 
     companion object {
+        private val HOLDS_ONE = Regex(
+            """^https?://([a-z0-9-]+\.)*(reddit\.com/|redd\.it/|tiktok\.com/|instagram\.com/([^/]+/)?(reels?|tv)/|youtube\.com/(shorts/|live/|watch\?(.*&)?v=))""",
+            RegexOption.IGNORE_CASE,
+        )
         private val TRACKING = Regex("si|igsh|igshid|feature|utm_.*")
         private val LINK = Regex("""https?://\S+""", RegexOption.IGNORE_CASE)
         private val SPOTIFY_PATH =

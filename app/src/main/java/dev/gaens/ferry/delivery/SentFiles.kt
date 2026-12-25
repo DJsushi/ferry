@@ -11,10 +11,11 @@ import java.io.IOException
 object SentFiles {
     fun uri(context: Context, file: File): Uri = FileProvider.getUriForFile(context, "${context.packageName}.sent", file)
 
-    /** Opens the Android share menu with the file at [uri], one of Ferry's own or a saved one. */
-    fun shareMenu(context: Context, uri: Uri, mimeType: String): Intent {
-        val send = Intent(Intent.ACTION_SEND).setType(mimeType).putExtra(Intent.EXTRA_STREAM, uri)
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    /** Opens the Android share menu with the files at [uris], Ferry's own or saved ones. */
+    fun shareMenu(context: Context, uris: List<Uri>, mimeType: String): Intent {
+        val send = uris.singleOrNull()?.let { Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, it) }
+            ?: Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
+        send.setType(mimeType).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         return Intent.createChooser(send, null)
     }
 

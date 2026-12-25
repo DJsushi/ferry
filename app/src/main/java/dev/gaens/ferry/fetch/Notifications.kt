@@ -13,6 +13,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.work.WorkManager
+import dev.gaens.ferry.MainActivity
 import dev.gaens.ferry.R
 import dev.gaens.ferry.delivery.SentFiles
 import dev.gaens.ferry.delivery.viewFile
@@ -50,12 +51,21 @@ class Notifications(private val context: Context, private val job: UUID) {
             }
         }.build()
 
+    /** Tapping it opens Ferry's list. */
+    fun savedSeveral(title: String, count: Int, failed: Int): Notification = result(
+        title,
+        if (failed == 0) context.getString(R.string.saved) else context.getString(R.string.saved_some, count, count + failed),
+        if (failed == 0) android.R.drawable.stat_sys_download_done else android.R.drawable.stat_notify_error,
+    ).setContentIntent(PendingIntent.getActivity(context, id, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)).build()
+
     /** For a send whose sheet the user left; tapping it opens the share menu. */
-    fun readyToSend(title: String, uri: Uri, mimeType: String): Notification =
-        result(title, context.getString(R.string.ready_to_send), android.R.drawable.stat_sys_download_done, READY)
+    fun readyToSend(title: String, uris: List<Uri>, mimeType: String, failed: Int = 0): Notification =
+        result(title, listOfNotNull(
+            if (failed > 0) context.getString(R.string.some_failed, failed, uris.size + failed) else null, context.getString(R.string.ready_to_send),
+        ).joinToString(" "), android.R.drawable.stat_sys_download_done, READY)
             .setPriority(NotificationCompat.PRIORITY_HIGH) // Android 7, which has no channels
             .setContentIntent(PendingIntent.getActivity(
-                context, id, SentFiles.shareMenu(context, uri, mimeType).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE,
+                context, id, SentFiles.shareMenu(context, uris, mimeType).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE,
             ))
             .build()
 

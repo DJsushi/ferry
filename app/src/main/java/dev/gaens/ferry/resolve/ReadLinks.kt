@@ -9,12 +9,12 @@ import java.security.MessageDigest
 /** What reading each link found, so that the next share of it need not wait. Losing it only costs time. */
 class ReadLinks(private val dir: File) {
     /** Null too when another version of Ferry wrote it. */
-    fun get(url: String): MediaItem? = runCatching { file(url).inputStream().buffered().let(::ObjectInputStream).use { it.readObject() as MediaItem } }.getOrNull()
+    fun get(url: String): List<MediaItem>? = runCatching { file(url).inputStream().buffered().let(::ObjectInputStream).use { (it.readObject() as Array<*>).map { item -> item as MediaItem } } }.getOrNull()
 
-    fun put(url: String, item: MediaItem) {
+    fun put(url: String, items: List<MediaItem>) {
         runCatching {
             dir.mkdirs()
-            ObjectOutputStream(file(url).outputStream().buffered()).use { it.writeObject(item) }
+            ObjectOutputStream(file(url).outputStream().buffered()).use { it.writeObject(items.toTypedArray()) }
         }
     }
 

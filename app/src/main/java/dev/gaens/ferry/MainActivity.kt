@@ -79,7 +79,7 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             val current = recent.reuse(download.item, download.choice, download.action, null)
             if (current == null) recent.clean() // gone since the list was read
-            else startActivity(SentFiles.shareMenu(this@MainActivity, current.uri(this@MainActivity), current.mimeType))
+            else startActivity(SentFiles.shareMenu(this@MainActivity, listOf(current.uri(this@MainActivity)), current.mimeType))
         }
     }
 }

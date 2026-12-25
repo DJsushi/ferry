@@ -1,6 +1,6 @@
 package dev.gaens.ferry.media
 
-enum class MediaType { AUDIO, VIDEO }
+enum class MediaType { AUDIO, VIDEO, PHOTO }
 
 /** "Original" keeps the source's own container and codec without converting. */
 enum class Format { MP3, MP4, ORIGINAL }
@@ -39,11 +39,13 @@ data class Offer(val types: List<MediaType>, val initial: Choice, private val he
     fun qualities(type: MediaType): List<Quality> = listOf(Quality.Best) + when (type) {
         MediaType.VIDEO -> heights.map { Quality.Height(it) }
         MediaType.AUDIO -> Options.BITRATES.map { Quality.Bitrate(it) }
+        MediaType.PHOTO -> emptyList()
     }
 
     fun formats(type: MediaType): List<Format> = when (type) {
         MediaType.AUDIO -> listOf(Format.MP3, Format.ORIGINAL)
         MediaType.VIDEO -> listOf(Format.MP4, Format.ORIGINAL)
+        MediaType.PHOTO -> listOf(Format.ORIGINAL)
     }
 }
 
@@ -55,10 +57,20 @@ object Options {
     private const val SPOTIFY = "open.spotify.com"
     private val MUSIC_SITES = setOf(SPOTIFY, "music.youtube.com")
 
+    /** Photos are fetched as they are. */
+    val PHOTO = Choice(MediaType.PHOTO, Quality.Best, Format.ORIGINAL)
+
+    /** What one choice for all of [infos] can be; photos only count when there is nothing else. */
+    fun offer(infos: List<MediaInfo>): Offer {
+        val media = infos.filterNot { it.photo }.ifEmpty { return Offer(listOf(MediaType.PHOTO), PHOTO, emptyList()) }
+        return offer(media.first().copy(hasVideo = media.any { it.hasVideo }, heights = media.flatMap { it.heights }.toSet()))
+    }
+
     fun offer(info: MediaInfo): Offer {
+        if (info.photo) return offer(listOf(info))
         val videoOffered = info.hasVideo && info.site != SPOTIFY
         val preferred = if (info.site in MUSIC_SITES || !videoOffered) MediaType.AUDIO else MediaType.VIDEO
-        val types = if (videoOffered) listOf(preferred, MediaType.entries.first { it != preferred }) else listOf(MediaType.AUDIO)
+        val types = if (videoOffered) listOf(preferred, if (preferred == MediaType.VIDEO) MediaType.AUDIO else MediaType.VIDEO) else listOf(MediaType.AUDIO)
         val top = info.heights.maxOrNull() ?: 0
         return Offer(types, defaultFor(preferred), HEIGHTS.filter { it <= top })
     }
@@ -72,6 +84,7 @@ object Options {
      * best when it has no video.
      */
     fun fit(stored: Choice, info: MediaInfo): Choice {
+        if (info.photo) return PHOTO
         val offer = offer(info)
         if (stored.type !in offer.types) {
             return defaultFor(MediaType.AUDIO).let { if (stored.format == Format.ORIGINAL) it.copy(format = Format.ORIGINAL) else it }

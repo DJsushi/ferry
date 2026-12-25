@@ -63,14 +63,20 @@ class RecentDownloads(
     val all: Flow<List<Download>> = store.data.map { it.downloads() }.distinctUntilChanged()
     val limits: Flow<Limits> = store.data.map { it.limits() }.distinctUntilChanged()
 
-    suspend fun add(download: Download, now: Long = System.currentTimeMillis()) {
-        store.edit { it.put(download) }
+    suspend fun add(download: Download, now: Long = System.currentTimeMillis()) = add(listOf(download), now)
+
+    /** Together, so that a clean-up does not take the first ones to make room for the last. */
+    suspend fun add(downloads: List<Download>, now: Long = System.currentTimeMillis()) {
+        store.edit { prefs -> downloads.forEach { prefs.put(it) } }
         clean(now)
     }
 
+    /** What the job with this notification id handed over last, in the order it was picked. */
+    suspend fun handedOver(job: Int): List<Download> = all.first().filter { it.job == job }
+
     /** The choices [item] is already there in. */
     suspend fun choices(item: String): Set<Choice> = withContext(Dispatchers.IO) {
-        all.first().filter { it.item == item && exists(it) }.map { it.choice }.toSet()
+        store.data.first().downloads(item).filter(::exists).map { it.choice }.toSet()
     }
 
     /**
@@ -112,9 +118,10 @@ class RecentDownloads(
             val all = prefs.downloads()
             val current = all.filter { now - it.used <= period && exists(it) }
             var bytes = 0L
-            val tooMuch = current.filter { it.action == ShareAction.SEND }.filterIndexed { i, it ->
+            val sent = current.filter { it.action == ShareAction.SEND }
+            val tooMuch = sent.filter {
                 bytes += File(sentDir, it.location).length()
-                i > 0 && bytes > limits.megabytes * 1_000_000L // never the one used last
+                it.job != sent.first().job && bytes > limits.megabytes * 1_000_000L // never what was sent last
             }
             val left = current - tooMuch.toSet()
             dropped = all - left.toSet()
@@ -159,7 +166,8 @@ class RecentDownloads(
 
         private fun Preferences.limits() = Limits().let { Limits(this[DAYS] ?: it.days, this[MEGABYTES] ?: it.megabytes) }
 
-        private fun Preferences.downloads(): List<Download> = asMap().values.filterIsInstance<String>().mapNotNull { text ->
+        /** All, or those of one [item], which saves reading the others. */
+        private fun Preferences.downloads(item: String? = null): List<Download> = asMap().filterKeys { item == null || it.name.endsWith(" $item") }.values.filterIsInstance<String>().mapNotNull { text ->
             runCatching {
                 val json = JSON.readTree(text)
                 Download(

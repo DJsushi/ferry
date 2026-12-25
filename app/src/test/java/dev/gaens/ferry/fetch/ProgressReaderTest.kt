@@ -33,4 +33,9 @@ class ProgressReaderTest {
         listOf(100, null),
         read("[download] 100% of    3.42MiB in 00:00:01 at 2.50MiB/s", "[ExtractAudio] Destination: /x/media.mp3"),
     )
+
+    @Test fun `several items share the bar`() {
+        assertEquals(listOf(0, 16, 33, 50, 83), listOf(0 to null, 0 to 50, 1 to null, 1 to 50, 2 to 50).map { (item, percent) -> overallPercent(item, percent, 3) })
+        assertEquals(listOf(null, 40), listOf(null, 40).map { overallPercent(0, it, 1) })
+    }
 }

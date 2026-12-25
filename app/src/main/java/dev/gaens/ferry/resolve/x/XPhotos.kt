@@ -1,0 +1,50 @@
+package dev.gaens.ferry.resolve.x
+
+import com.fasterxml.jackson.databind.JsonNode
+import com.fasterxml.jackson.databind.ObjectMapper
+import dev.gaens.ferry.resolve.Listing
+import dev.gaens.ferry.resolve.MediaItem
+import kotlin.io.encoding.Base64
+
+/**
+ * The photos of an X post. yt-dlp leaves them out, but with [OPTIONS] it also prints the pages it
+ * reads, in Base64, and the post's own data is one of them.
+ */
+object XPhotos {
+    val OPTIONS = listOf("--no-quiet", "--dump-pages")
+    val SITES = setOf("x.com", "twitter.com")
+    private val JSON = ObjectMapper()
+
+    /** The post's photos and videos in its own order; [items] as they are when it has no photos. */
+    fun add(out: String, items: List<MediaItem>, site: String): List<MediaItem> {
+        val post = post(out) ?: return items
+        val media = post.at("/legacy/extended_entities/media").toList()
+        if (media.none { it.isPhoto() }) return items
+        val author = post.at("/core/user_results/result/legacy/name").asText().ifEmpty { post.at("/core/user_results/result/core/name").asText() }
+        // The text ends with links to the photos.
+        val text = post.at("/legacy/full_text").asText().replace(LINK, "").replace(SPACE, " ").trim()
+        val title = listOf(author, text).filter { it.isNotEmpty() }.joinToString(" - ").ifEmpty { site }
+        // Without a video in the post yt-dlp follows a link in its text, which is not what was shared.
+        val videos = items.filter { it.id.startsWith("twitter ") }.toMutableList()
+        return media.mapNotNull { m ->
+            val id = "twitter ${m["id_str"]?.asText()}"
+            val address = m["media_url_https"]?.asText()
+            when {
+                !m.isPhoto() -> (videos.find { it.id == id } ?: videos.firstOrNull())?.also { videos.remove(it) }
+                address == null -> null
+                else -> Listing.photo(id, "$address?name=orig", "$address?name=small", title, site, title)
+            }
+        } + videos
+    }
+
+    private fun post(out: String): JsonNode? = out.lineSequence()
+        .filter { it.isNotEmpty() && it[0] != '[' && it[0] != '{' }
+        .mapNotNull { runCatching { JSON.readTree(Base64.decode(it.trim())) }.getOrNull() }
+        .map { it.at("/data/tweetResult/result") }
+        .map { if (it.has("tweet")) it["tweet"] else it } // posts with a visibility notice are wrapped once more
+        .firstOrNull { it.at("/legacy/extended_entities/media").size() > 0 }
+
+    private fun JsonNode.isPhoto() = get("type")?.asText() == "photo"
+    private val LINK = Regex("""https://t\.co/\S+""")
+    private val SPACE = Regex("""\s+""")
+}

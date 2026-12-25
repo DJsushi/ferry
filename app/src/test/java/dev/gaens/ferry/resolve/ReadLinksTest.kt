@@ -21,24 +21,24 @@ class ReadLinksTest {
     )
 
     @Test fun `a reading comes back whole, for its own link only`() {
-        ReadLinks(dir).put("https://a.com/1", item)
-        assertEquals(item, ReadLinks(dir).get("https://a.com/1"))
+        ReadLinks(dir).put("https://a.com/1", listOf(item, item.copy(id = "other")))
+        assertEquals(listOf(item, item.copy(id = "other")), ReadLinks(dir).get("https://a.com/1"))
         assertNull(ReadLinks(dir).get("https://a.com/2"))
     }
 
     @Test fun `a reading that cannot be understood counts as none`() {
-        ReadLinks(dir).put("https://a.com/1", item)
+        ReadLinks(dir).put("https://a.com/1", listOf(item))
         dir.listFiles()!!.single().writeText("from another version")
         assertNull(ReadLinks(dir).get("https://a.com/1"))
     }
 
     @Test fun `old readings go`() {
         val links = ReadLinks(dir)
-        links.put("https://a.com/old", item)
+        links.put("https://a.com/old", listOf(item))
         dir.listFiles()!!.single().setLastModified(1_000)
-        links.put("https://a.com/new", item)
+        links.put("https://a.com/new", listOf(item))
         links.deleteOlderThan(2_000)
         assertNull(links.get("https://a.com/old"))
-        assertEquals(item, links.get("https://a.com/new"))
+        assertEquals(listOf(item), links.get("https://a.com/new"))
     }
 }

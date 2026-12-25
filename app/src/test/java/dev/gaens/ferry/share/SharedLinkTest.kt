@@ -2,7 +2,9 @@ package dev.gaens.ferry.share
 
 import dev.gaens.ferry.share.SharedLink.Kind
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SharedLinkTest {
@@ -66,5 +68,17 @@ class SharedLinkTest {
         assertEquals("https://www.youtube.com/watch?v=abc", clean("https://www.youtube.com/watch?v=abc&feature=shared"))
         assertEquals("https://www.instagram.com/reel/A/", clean("https://www.instagram.com/reel/A/?igsh=MWQ1&utm_source=ig_web_copy_link"))
         assertEquals("https://x.com/a?size=2&side=1#top", clean("https://x.com/a?size=2&side=1#top"))
+    }
+
+    @Test fun `links known to hold one item`() {
+        for (url in listOf(
+            "https://www.youtube.com/watch?v=a&list=b", "https://youtu.be/a", "https://m.youtube.com/watch?app=x&v=a", "https://youtube.com/shorts/a",
+            "https://www.instagram.com/reel/a/", "https://www.instagram.com/someone/reel/a/", "https://www.reddit.com/r/x/s/a", "https://vm.tiktok.com/a",
+            "https://open.spotify.com/track/abc",
+        )) assertTrue(url, parse(url).holdsOne)
+        for (url in listOf(
+            "https://www.youtube.com/playlist?list=b", "https://www.instagram.com/p/a/", "https://x.com/a/status/1", "https://soundcloud.com/a/sets/b",
+            "https://notreddit.com/a",
+        )) assertFalse(url, parse(url).holdsOne)
     }
 }

@@ -101,9 +101,9 @@ class ShareActivity : ComponentActivity() {
                 if (state != SheetState.Closed) ShareSheet(
                     action = action,
                     state = state,
-                    onConfirm = { choice, remember ->
-                        Log.i(TAG, "confirm $choice remember=$remember")
-                        (state as? SheetState.Ready)?.let { model.confirm(it.item, choice, remember) }
+                    onConfirm = { picked, choice, remember ->
+                        Log.i(TAG, "confirm ${picked.size} $choice remember=$remember")
+                        model.confirm(picked, choice, remember)
                     },
                     onDismiss = {
                         Fetches.cancel(this, model.id)
@@ -125,12 +125,15 @@ class ShareActivity : ComponentActivity() {
         if (isChangingConfigurations) return
         Fetches.onScreen -= model.id
         if (isFinishing) return
-        model.leave()
+        model.leave()?.let {
+            Fetches.start(this, model.id, it)
+            return finish()
+        }
         background = lifecycleScope.launch {
             val end = model.end.filterNotNull().first { it !is ShareEnd.Save }
             val notifications = Notifications(this@ShareActivity, model.id)
             when (end) {
-                is ShareEnd.Send -> notifications.showResult(notifications.readyToSend(end.title, end.uri, end.mimeType))
+                is ShareEnd.Send -> notifications.showResult(notifications.readyToSend(end.title, end.uris, end.mimeType, end.failed))
                 is ShareEnd.Message -> notifications.showResult(notifications.failed(model.title, getString(end.res)))
                 else -> {}
             }
@@ -161,7 +164,8 @@ class ShareActivity : ComponentActivity() {
         is ShareEnd.Message -> close(end.res)
         is ShareEnd.Save -> save(end.request)
         is ShareEnd.Send -> {
-            startActivity(SentFiles.shareMenu(this, end.uri, end.mimeType))
+            if (end.failed > 0) Toast.makeText(this, getString(R.string.some_failed, end.failed, end.uris.size + end.failed), Toast.LENGTH_LONG).show()
+            startActivity(SentFiles.shareMenu(this, end.uris, end.mimeType))
             finish()
         }
         ShareEnd.Close -> finish()

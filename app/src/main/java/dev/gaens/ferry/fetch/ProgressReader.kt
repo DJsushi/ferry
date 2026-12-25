@@ -25,3 +25,6 @@ class ProgressReader {
         val PERCENT = Regex("""^\[download]\s+(\d+)(?:\.\d+)?%""")
     }
 }
+
+/** The share of all [count] items that is done when item number [item] (from 0) is at [percent]; null while there is nothing to count. */
+fun overallPercent(item: Int, percent: Int?, count: Int): Int? = if (count == 1) percent else (item * 100 + (percent ?: 0)) / count

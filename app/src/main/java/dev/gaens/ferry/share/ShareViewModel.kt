@@ -9,7 +9,6 @@ import dev.gaens.ferry.defaults.SiteDefault
 import dev.gaens.ferry.defaults.SiteDefaults
 import dev.gaens.ferry.fetch.FetchRequest
 import dev.gaens.ferry.fetch.FetchState
-import dev.gaens.ferry.fetch.FetchTarget
 import dev.gaens.ferry.media.Choice
 import dev.gaens.ferry.media.MediaInfo
 import dev.gaens.ferry.media.Options
@@ -21,6 +20,9 @@ import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
@@ -33,8 +35,8 @@ sealed interface ShareEnd {
     data class Message(val res: Int) : ShareEnd
     /** Go on in the background. */
     data class Save(val request: FetchRequest) : ShareEnd
-    /** Hand the file to the Android share menu. */
-    data class Send(val title: String, val uri: Uri, val mimeType: String) : ShareEnd
+    /** Hand the files to the Android share menu; [failed] more could not be fetched. */
+    data class Send(val title: String, val uris: List<Uri>, val mimeType: String, val failed: Int = 0) : ShareEnd
     data object Close : ShareEnd
 }
 
@@ -61,7 +63,7 @@ class ShareViewModel(
     private lateinit var link: SharedLink
     private lateinit var action: ShareAction
     private var reading: Job? = null
-    /** A send default whose link is still being read here, so that no job knows of it yet. */
+    /** A default whose link is still being read here, so that no job knows of it yet. */
     private var unread: Choice? = null
     /** Names the share in a notification: the item once known, its site before that. */
     val title: String get() = (state.value as? SheetState.Fetching)?.item?.info?.title ?: link.site
@@ -72,85 +74,102 @@ class ShareViewModel(
         this.action = action
         reading = viewModelScope.launch {
             val default = defaults.get(link.site, action)
-            if (default != null && action == ShareAction.SAVE) {
+            if (default != null && action == ShareAction.SAVE && link.holdsOne) {
                 end.value = ShareEnd.Save(FetchRequest(action, default, link.url)) // the job reads the link
                 return@launch
             }
             unread = default
-            state.value = if (default == null) SheetState.Loading else SheetState.Fetching(null, null)
+            state.value = if (default != null && action == ShareAction.SEND) SheetState.Fetching(null, null) else SheetState.Loading
             val address = canonical(link)
             val known = links?.let { withContext(Dispatchers.IO) { it.get(address.url) } }
-            if (known != null && default == null) state.value = ready(known)
-            if (known != null && default != null) {
-                val choice = Options.fit(default, known.info)
-                if (choice in downloaded(known.id)) {
+            // A default skips the choices only where there is nothing to pick.
+            val shown = known != null && (default == null || known.size > 1)
+            if (known != null && shown) show(ready(known, default))
+            if (known != null && !shown) {
+                val item = known.single()
+                if (Options.fit(default!!, item.info) in downloaded(item.id)) {
                     unread = null
-                    return@launch send(known, choice)
+                    return@launch fetch(known, known, default)
                 }
             }
-            val item = try {
-                resolver.resolve(address).single() // v1: one item per share
+            val items = try {
+                resolver.resolve(address)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.w("FerryShare", "resolve failed", e)
-                if (known != null && default == null) return@launch // the sheet goes on with what it has
+                if (shown) return@launch // the sheet goes on with what it has
                 unread = null
                 end.value = ShareEnd.Message((e as? ShareFailure)?.messageRes ?: R.string.link_unreadable)
                 return@launch
             }
-            keep(address, item)
-            if (default == null) {
-                if (known == null) state.value = ready(item)
-                val sized = item.copy(info = askSizes(item.info))
-                keep(address, sized)
-                val ready = ready(sized)
-                // The user may have pressed the button meanwhile.
-                state.update { if (it is SheetState.Ready) ready else it }
-            } else {
+            keep(address, items)
+            if (!shown && default != null && items.size == 1) {
                 unread = null
-                send(item, Options.fit(default, item.info))
+                return@launch fetch(items, items, default)
             }
+            if (!shown) show(ready(items, default))
+            val sized = coroutineScope { items.map { async { it.copy(info = askSizes(it.info)) } }.awaitAll() }
+            keep(address, sized)
+            val ready = ready(sized, default)
+            // The user may have pressed the button meanwhile.
+            state.update { if (it is SheetState.Ready) ready else it }
         }
     }
 
-    private suspend fun ready(item: MediaItem) = SheetState.Ready(item, Options.offer(item.info), downloaded(item.id))
+    private fun show(ready: SheetState.Ready) {
+        unread = null // the user picks now
+        state.value = ready
+    }
 
-    private suspend fun keep(address: SharedLink, item: MediaItem) {
-        if (links != null) withContext(Dispatchers.IO) { links.put(address.url, item) }
+    private suspend fun ready(items: List<MediaItem>, default: Choice?): SheetState.Ready {
+        val offer = Options.offer(items.map { it.info })
+        val video = items.map { it.info }.filterNot { it.photo }.maxByOrNull { it.heights.maxOrNull() ?: 0 }
+        val initial = if (default != null && video != null) Options.fit(default, video) else offer.initial
+        return SheetState.Ready(items, offer.copy(initial = initial), items.associate { it.id to downloaded(it.id) })
+    }
+
+    private suspend fun keep(address: SharedLink, items: List<MediaItem>) {
+        if (links != null) withContext(Dispatchers.IO) { links.put(address.url, items) }
     }
 
     /**
-     * The user switches away. Android may drop the sheet now, so a send default whose link is still
-     * being read here goes to the job, which reads the link itself.
+     * The user switches away. Android may drop the sheet now, so a share with a default whose link is
+     * still being read here goes to the job, which reads the link itself. A save is returned, for the
+     * activity to start.
      */
-    fun leave() {
-        val choice = unread ?: return
+    fun leave(): FetchRequest? {
+        val choice = unread ?: return null
         unread = null
         reading?.cancel()
-        viewModelScope.launch { follow(null, FetchRequest(action, choice, link.url)) }
+        val request = FetchRequest(action, choice, link.url)
+        if (action == ShareAction.SAVE) return request
+        viewModelScope.launch { follow(null, 1, request) }
+        return null
     }
 
     /** The sheet's action button. */
-    fun confirm(item: MediaItem, choice: Choice, remember: Boolean) {
+    fun confirm(picked: List<MediaItem>, choice: Choice, remember: Boolean) {
         reading?.cancel() // at most a second read or the sizes, and the job should not wait for the engine
-        state.value = if (action == ShareAction.SEND) SheetState.Fetching(item, null) else SheetState.Closed
+        val items = (state.value as? SheetState.Ready)?.items ?: picked
+        state.value = if (action == ShareAction.SEND) SheetState.Fetching(picked.first(), null, picked.size) else SheetState.Closed
         viewModelScope.launch {
             // Before the end: closing the activity would cancel the write.
             if (remember) defaults.set(SiteDefault(link.site, action, choice))
-            if (action == ShareAction.SEND) send(item, choice)
-            else end.value = ShareEnd.Save(FetchRequest(action, choice, link.url, FetchTarget.of(item)))
+            fetch(items, picked, choice)
         }
     }
 
-    private suspend fun send(item: MediaItem, choice: Choice) =
-        follow(item, FetchRequest(ShareAction.SEND, choice, link.url, FetchTarget.of(item)))
+    private suspend fun fetch(items: List<MediaItem>, picked: List<MediaItem>, choice: Choice) {
+        val request = FetchRequest.of(action, choice, link.url, items, picked)
+        if (action == ShareAction.SEND) follow(picked.first(), picked.size, request) else end.value = ShareEnd.Save(request)
+    }
 
-    private suspend fun follow(item: MediaItem?, request: FetchRequest) {
+    private suspend fun follow(item: MediaItem?, count: Int, request: FetchRequest) {
         send(id, request).collect {
             when (it) {
-                is FetchState.Running -> state.value = SheetState.Fetching(item, it.percent)
-                is FetchState.Done -> end.value = ShareEnd.Send(it.title, it.uri, it.mimeType)
+                is FetchState.Running -> state.value = SheetState.Fetching(item, it.percent, count)
+                is FetchState.Done -> end.value = ShareEnd.Send(it.title, it.uris, it.mimeType, it.failed)
                 is FetchState.Failed -> end.value = ShareEnd.Message(it.messageRes)
                 FetchState.Cancelled -> end.value = ShareEnd.Close
             }

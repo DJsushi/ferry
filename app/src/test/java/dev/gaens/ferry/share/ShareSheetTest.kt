@@ -6,7 +6,10 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -23,8 +26,10 @@ import dev.gaens.ferry.media.Choice
 import dev.gaens.ferry.media.Format
 import dev.gaens.ferry.media.MediaInfo
 import dev.gaens.ferry.media.MediaType
+import dev.gaens.ferry.media.Options
 import dev.gaens.ferry.media.Quality
 import dev.gaens.ferry.media.Stream
+import dev.gaens.ferry.resolve.Listing
 import dev.gaens.ferry.resolve.MediaItem
 import dev.gaens.ferry.resolve.ReadLinks
 import dev.gaens.ferry.resolve.ShareFailure
@@ -67,7 +72,7 @@ class ShareSheetTest {
     private fun showSheet(model: ShareViewModel, action: ShareAction = ShareAction.SAVE, onConfirm: (Choice, Boolean) -> Unit = { _, _ -> }, onDismiss: () -> Unit = {}) {
         compose.setContent {
             val state by model.state.collectAsState()
-            FerryTheme { if (state != SheetState.Closed) ShareSheet(action, state, onConfirm, onDismiss) }
+            FerryTheme { if (state != SheetState.Closed) ShareSheet(action, state, { _, choice, remember -> onConfirm(choice, remember) }, onDismiss) }
         }
     }
 
@@ -129,7 +134,7 @@ class ShareSheetTest {
     private fun await(condition: () -> Boolean) = compose.waitUntil(5_000) { shadowOf(Looper.getMainLooper()).idle(); condition() }
 
     @Test fun `a known link is ready at once and gains what is new, keeping the choice`() {
-        links.put(spotifyLink.url, sizedItem.copy(info = sizedItem.info.copy(heights = setOf(480))))
+        links.put(spotifyLink.url, listOf(sizedItem.copy(info = sizedItem.info.copy(heights = setOf(480)))))
         val answer = CompletableDeferred<List<MediaItem>>()
         val model = ShareViewModel(defaults, links = links) { answer.await() }
         model.start(spotifyLink, ShareAction.SEND)
@@ -143,11 +148,11 @@ class ShareSheetTest {
         await { (model.state.value as SheetState.Ready).item == sizedItem }
         compose.onNodeWithText("1080p").assertExists()
         compose.onNodeWithText("Send - about 20 MB").assertIsEnabled()
-        assertEquals(sizedItem, links.get(spotifyLink.url))
+        assertEquals(listOf(sizedItem), links.get(spotifyLink.url))
     }
 
     @Test fun `a known link stays usable when reading it again fails`() {
-        links.put(spotifyLink.url, sizedItem)
+        links.put(spotifyLink.url, listOf(sizedItem))
         var failed = false
         val model = ShareViewModel(defaults, links = links) { failed = true; throw ShareFailure(R.string.no_network) }
         model.start(spotifyLink, ShareAction.SEND)
@@ -160,7 +165,7 @@ class ShareSheetTest {
     @Test fun `a send default trusts a known link only when the file is there`() {
         val stored = Choice(MediaType.VIDEO, Quality.Height(480), Format.MP4)
         runBlocking { defaults.set(SiteDefault(spotifyLink.site, ShareAction.SEND, stored)) }
-        links.put(spotifyLink.url, sizedItem)
+        links.put(spotifyLink.url, listOf(sizedItem))
         fun readings(have: Set<Choice>): Int {
             var reads = 0
             val sent = mutableListOf<FetchRequest>()
@@ -189,7 +194,7 @@ class ShareSheetTest {
         val answer = CompletableDeferred<MediaInfo>()
         val model = ShareViewModel(defaults, { _, _ -> flowOf(FetchState.Running(40)) }, { answer.await() }) { listOf(sizedItem) }
         model.start(spotifyLink, ShareAction.SEND)
-        model.confirm(sizedItem, Choice(MediaType.VIDEO, Quality.Best, Format.MP4), remember = false)
+        model.confirm(listOf(sizedItem), Choice(MediaType.VIDEO, Quality.Best, Format.MP4), remember = false)
         answer.complete(sizedItem.info)
         assertEquals(SheetState.Fetching(sizedItem, 40), model.state.value)
     }
@@ -217,7 +222,7 @@ class ShareSheetTest {
         val model = ShareViewModel(defaults, { _, _ -> states }) { listOf(rickItem) }
         model.start(spotifyLink, ShareAction.SEND)
         showSheet(model, ShareAction.SEND)
-        model.confirm(rickItem, Choice(MediaType.AUDIO, Quality.Best, Format.MP3), remember = false)
+        model.confirm(listOf(rickItem), Choice(MediaType.AUDIO, Quality.Best, Format.MP3), remember = false)
 
         compose.onNodeWithText("Never Gonna Give You Up").assertExists()
         compose.onNodeWithText("Cancel").assertIsEnabled()
@@ -225,9 +230,9 @@ class ShareSheetTest {
         compose.onNodeWithText("MP3").assertDoesNotExist()
 
         val song = Uri.parse("content://dev.gaens.ferry.sent/song.mp3")
-        states.value = FetchState.Done("Song", song, "audio/mpeg")
+        states.value = FetchState.Done("Song", listOf(song), "audio/mpeg")
         compose.waitForIdle()
-        assertEquals(ShareEnd.Send("Song", song, "audio/mpeg"), model.end.value)
+        assertEquals(ShareEnd.Send("Song", listOf(song), "audio/mpeg"), model.end.value)
     }
 
     @Test fun `cancel in a send closes the sheet`() {
@@ -235,7 +240,7 @@ class ShareSheetTest {
         val model = ShareViewModel(defaults, { _, _ -> flowOf(FetchState.Running(null)) }) { listOf(rickItem) }
         model.start(spotifyLink, ShareAction.SEND)
         showSheet(model, ShareAction.SEND, onDismiss = { dismissed++ })
-        model.confirm(rickItem, Choice(MediaType.AUDIO, Quality.Best, Format.MP3), remember = false)
+        model.confirm(listOf(rickItem), Choice(MediaType.AUDIO, Quality.Best, Format.MP3), remember = false)
 
         compose.onNodeWithText("Cancel").performClick()
         compose.waitForIdle()
@@ -294,7 +299,7 @@ class ShareSheetTest {
     @Test fun `remember stores the choice for this site and action only`() {
         val model = ShareViewModel(defaults) { listOf(rickItem) }
         model.start(spotifyLink, ShareAction.SAVE)
-        showSheet(model, onConfirm = { choice, remember -> model.confirm(rickItem, choice, remember) })
+        showSheet(model, onConfirm = { choice, remember -> model.confirm(listOf(rickItem), choice, remember) })
 
         compose.onNodeWithText("192k").performClick()
         compose.onNodeWithText("Remember for this site").performClick()
@@ -309,7 +314,7 @@ class ShareSheetTest {
     @Test fun `without the tick nothing is remembered`() {
         val model = ShareViewModel(defaults) { listOf(rickItem) }
         model.start(spotifyLink, ShareAction.SAVE)
-        showSheet(model, onConfirm = { choice, remember -> model.confirm(rickItem, choice, remember) })
+        showSheet(model, onConfirm = { choice, remember -> model.confirm(listOf(rickItem), choice, remember) })
         compose.onNodeWithText("Download").performClick()
         compose.waitForIdle()
         assertEquals(emptyList<SiteDefault>(), runBlocking { defaults.all.first() })
@@ -320,5 +325,126 @@ class ShareSheetTest {
         model.start(SharedLink.parse("https://www.reddit.com/r/AskReddit/comments/ablzuq/")!!, ShareAction.SAVE)
         compose.waitUntil { model.end.value != null }
         assertEquals(ShareEnd.Message(R.string.link_not_supported), model.end.value)
+    }
+
+    // Links that hold several items.
+
+    private val postLink = SharedLink.parse("https://www.instagram.com/p/abc/")!!
+    private fun video(n: Int, title: String = "Video by someone") = MediaItem(
+        postLink.url, sizedItem.info.copy(title = title, site = postLink.site), id = "Instagram $n", index = n, post = "Post by someone",
+    )
+    private fun photo(n: Int) = Listing.photo("Instagram $n", "https://example.com/$n.jpg", null, "Video by someone", postLink.site, "Post by someone")
+        .let { it.copy(info = it.info.copy(streams = it.info.streams.map { s -> s.copy(size = 1_000_000) })) }
+
+    /** What was fetched, once the button is pressed. */
+    private fun sharePost(items: List<MediaItem>, sent: MutableList<FetchRequest> = mutableListOf(), downloaded: (String) -> Set<Choice> = { emptySet() }): MutableList<FetchRequest> {
+        val model = ShareViewModel(defaults, { _, r -> sent += r; flowOf(FetchState.Running(null)) }, downloaded = downloaded) { items }
+        model.start(postLink, ShareAction.SEND)
+        compose.setContent {
+            val state by model.state.collectAsState()
+            FerryTheme { if (state != SheetState.Closed) ShareSheet(ShareAction.SEND, state, model::confirm) {} }
+        }
+        return sent
+    }
+    private fun ids(vararg items: MediaItem) = items.map { it.id.hashCode() }
+
+    @Test fun `a post with five items shows them all, the first picked`() {
+        val items = listOf(video(1), photo(2), video(3), video(4), video(5))
+        sharePost(items)
+        compose.onNodeWithText("instagram.com · 1 of 5 picked").assertExists()
+        compose.onNodeWithContentDescription("1 of 5, Video").assertIsOn()
+        compose.onNodeWithContentDescription("2 of 5, Photo").assertIsOff()
+        compose.onNodeWithText("Send 1 - about 60 MB").assertIsEnabled()
+        compose.onNodeWithText("Show all").assertDoesNotExist()
+    }
+
+    @Test fun `two of five are fetched with one choice`() {
+        val items = listOf(video(1), photo(2), video(3), video(4), video(5))
+        val sent = sharePost(items)
+        compose.onNodeWithContentDescription("2 of 5, Photo").performClick()
+        compose.onNodeWithText("480p").performClick()
+        compose.onNodeWithText("Send 2 - about 21 MB").performClick()
+        compose.waitForIdle()
+        val request = sent.single()
+        assertEquals(ids(items[0], items[1]), request.picks)
+        assertNull(request.target)
+        assertEquals(Quality.Height(480), request.choice.quality)
+        compose.onNodeWithText("2 items").assertExists()
+    }
+
+    @Test fun `nothing picked disables the button`() {
+        sharePost(listOf(video(1), video(2)))
+        compose.onNodeWithContentDescription("1 of 2, Video").performClick()
+        compose.onNodeWithText("Send").assertIsNotEnabled()
+    }
+
+    @Test fun `only photos picked leave nothing to choose or remember`() {
+        sharePost(listOf(photo(1), video(2)))
+        compose.onNodeWithText("Quality").assertDoesNotExist()
+        compose.onNodeWithText("MP4").assertDoesNotExist()
+        compose.onNodeWithText("Remember for this site").assertDoesNotExist()
+        compose.onNodeWithText("Send 1 - about 1.0 MB").assertIsEnabled()
+        compose.onNodeWithContentDescription("2 of 2, Video").performClick()
+        compose.onNodeWithText("MP4").assertExists()
+    }
+
+    @Test fun `a single photo has no choices`() {
+        val sent = sharePost(listOf(photo(1)))
+        compose.onNodeWithText("MP4").assertDoesNotExist()
+        compose.onNodeWithText("Send - about 1.0 MB").performClick()
+        compose.waitForIdle()
+        assertEquals(Options.PHOTO, sent.single().choice)
+        assertEquals("https://example.com/1.jpg", sent.single().target?.url)
+    }
+
+    @Test fun `show all lists titles, keeping the picks both ways`() {
+        sharePost((1..80).map { video(it, "Part $it") })
+        compose.onNodeWithContentDescription("Part 2, Video").performClick()
+        compose.onNodeWithText("Show all").performClick()
+        compose.onNodeWithText("Part 1").assertIsOn()
+        compose.onNodeWithText("Part 2").assertIsOn()
+        compose.onNodeWithText("Part 3").assertIsOff().performClick()
+        compose.onNodeWithText("Send 3 - about 180 MB").assertIsEnabled()
+        compose.onNodeWithText("Show less").performClick()
+        compose.onNodeWithContentDescription("Part 3, Video").assertIsOn()
+        compose.onNodeWithText("instagram.com · 3 of 80 picked").assertExists()
+    }
+
+    @Test fun `already downloaded needs all picks`() {
+        val best = Choice(MediaType.VIDEO, Quality.Best, Format.MP4)
+        sharePost(listOf(video(1), video(2)), downloaded = { if (it == "Instagram 1") setOf(best) else emptySet() })
+        compose.onNodeWithText("Already downloaded").assertExists()
+        compose.onNodeWithContentDescription("2 of 2, Video").performClick()
+        compose.onNodeWithText("Already downloaded").assertDoesNotExist()
+    }
+
+    @Test fun `several items open the sheet in spite of a default, with it filled in`() {
+        for (action in ShareAction.entries) runBlocking { defaults.set(SiteDefault(postLink.site, action, Choice(MediaType.VIDEO, Quality.Height(480), Format.MP4))) }
+        val sent = sharePost(listOf(video(1), video(2)))
+        compose.onNodeWithText("Send 1 - about 20 MB").assertIsEnabled()
+        assertEquals(emptyList<FetchRequest>(), sent)
+
+        val save = ShareViewModel(defaults) { listOf(video(1), video(2)) }
+        save.start(postLink, ShareAction.SAVE)
+        assertEquals(Quality.Height(480), (save.state.value as SheetState.Ready).offer.initial.quality)
+        assertNull(save.end.value)
+        assertNull(save.leave())
+    }
+
+    @Test fun `one item with a save default is saved without choices once that is known`() {
+        val stored = Choice(MediaType.VIDEO, Quality.Height(480), Format.MP4)
+        runBlocking { defaults.set(SiteDefault(postLink.site, ShareAction.SAVE, stored)) }
+        val answer = CompletableDeferred<List<MediaItem>>()
+        val model = ShareViewModel(defaults) { answer.await() }
+        model.start(postLink, ShareAction.SAVE)
+        assertEquals(SheetState.Loading, model.state.value)
+        answer.complete(listOf(video(1)))
+        val request = (model.end.value as ShareEnd.Save).request
+        assertEquals(stored, request.choice)
+        assertEquals("Instagram 1", request.target?.id)
+
+        val left = ShareViewModel(defaults) { CompletableDeferred<List<MediaItem>>().await() }
+        left.start(postLink, ShareAction.SAVE)
+        assertEquals(FetchRequest(ShareAction.SAVE, stored, postLink.url), left.leave())
     }
 }

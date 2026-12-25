@@ -6,6 +6,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import dev.gaens.ferry.R
+import dev.gaens.ferry.recent.RecentDownloads
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.flow.Flow
@@ -15,7 +16,8 @@ import kotlinx.coroutines.flow.map
 sealed interface FetchState {
     /** A null [percent] means there is nothing to count: waiting, joining or converting. */
     data class Running(val percent: Int?) : FetchState
-    data class Done(val title: String, val uri: Uri, val mimeType: String) : FetchState
+    /** [failed] counts the picked items that are not among [uris]. */
+    data class Done(val title: String, val uris: List<Uri>, val mimeType: String, val failed: Int = 0) : FetchState
     data class Failed(val messageRes: Int) : FetchState
     data object Cancelled : FetchState
 }
@@ -33,7 +35,7 @@ object Fetches {
     /** Starts a send and follows it. The job goes on when nobody follows any more; only [cancel] stops it. */
     fun send(context: Context, id: UUID, request: FetchRequest): Flow<FetchState> {
         start(context, id, request)
-        return WorkManager.getInstance(context).getWorkInfoByIdFlow(id).filterNotNull().map(::state)
+        return WorkManager.getInstance(context).getWorkInfoByIdFlow(id).filterNotNull().map { state(context, it) }
     }
 
     /** Does nothing to a finished job. */
@@ -41,11 +43,12 @@ object Fetches {
         WorkManager.getInstance(context).cancelWorkById(id)
     }
 
-    private fun state(info: WorkInfo): FetchState = when (info.state) {
-        WorkInfo.State.SUCCEEDED -> FetchState.Done(
-            info.outputData.getString(FetchWorker.TITLE)!!, Uri.parse(info.outputData.getString(FetchWorker.URI)!!),
-            info.outputData.getString(FetchWorker.MIME_TYPE)!!,
-        )
+    private suspend fun state(context: Context, info: WorkInfo): FetchState = when (info.state) {
+        WorkInfo.State.SUCCEEDED -> RecentDownloads.of(context).handedOver(info.id.hashCode()).map { it.uri(context) }.let { uris ->
+            val out = info.outputData
+            if (uris.isEmpty()) FetchState.Failed(R.string.fetch_failed) // removed in the same moment
+            else FetchState.Done(out.getString(FetchWorker.TITLE)!!, uris, out.getString(FetchWorker.MIME_TYPE)!!, out.getInt(FetchWorker.FAILED, 0))
+        }
         WorkInfo.State.FAILED -> FetchState.Failed(info.outputData.getInt(FetchWorker.ERROR, R.string.fetch_failed))
         WorkInfo.State.CANCELLED -> FetchState.Cancelled
         else -> FetchState.Running(info.progress.getInt(FetchWorker.PERCENT, -1).takeIf { it >= 0 })

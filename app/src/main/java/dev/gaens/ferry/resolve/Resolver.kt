@@ -3,9 +3,9 @@ package dev.gaens.ferry.resolve
 import android.content.Context
 import android.util.Log
 import com.yausername.youtubedl_android.YoutubeDLRequest
-import com.yausername.youtubedl_android.mapper.VideoInfo
 import dev.gaens.ferry.R
 import dev.gaens.ferry.engine.Engine
+import dev.gaens.ferry.engine.EngineError
 import dev.gaens.ferry.engine.fastYouTube
 import dev.gaens.ferry.media.MediaInfo
 import dev.gaens.ferry.resolve.reddit.Reddit
@@ -14,6 +14,7 @@ import dev.gaens.ferry.resolve.spotify.Match
 import dev.gaens.ferry.resolve.spotify.SpotifyTrack
 import dev.gaens.ferry.resolve.spotify.YtMusicSong
 import dev.gaens.ferry.resolve.spotify.YtMusic
+import dev.gaens.ferry.resolve.x.XPhotos
 import dev.gaens.ferry.share.SharedLink
 import java.io.IOException
 import java.io.Serializable
@@ -33,6 +34,12 @@ data class MediaItem(
     val cover: String? = null,
     /** The same for every link that leads to this item, and for no other item. */
     val id: String = url,
+    /** Its place among the videos of [url], which holds several. */
+    val index: Int = 1,
+    /** The title of the post or playlist it came with. */
+    val post: String? = null,
+    /** Known from a playlist only, so its formats are a guess until it is read by itself. */
+    val listed: Boolean = false,
 ) : Serializable
 
 /** Turns a shared link into items; the seam that lets tests give the sheet a fake. */
@@ -43,10 +50,7 @@ fun interface LinkResolver {
 /** A share that cannot go on, with the message the user sees. */
 class ShareFailure(val messageRes: Int, cause: Throwable? = null) : Exception(cause)
 
-/**
- * Turns a shared link into items. A list from the start, so albums and playlists later add a
- * resolver, not a new flow; v1 always returns one item.
- */
+/** Turns a shared link into its items: one, or all of a post or playlist. */
 object Resolver {
     /**
      * The same item under an address that stays the same from share to share: no tracking parameters,
@@ -67,7 +71,7 @@ object Resolver {
             SharedLink.Kind.SpotifyCollection -> throw ShareFailure(R.string.collections_not_supported)
             SharedLink.Kind.Other -> {
                 val reddit = Reddit.classify(link.url)
-                listOf(if (reddit != null) reddit(context, link, reddit) else item(context, link.url, link.site))
+                if (reddit != null) listOf(reddit(context, link, reddit)) else list(context, link.url, link.site)
             }
         }
     }
@@ -104,14 +108,24 @@ object Resolver {
     private fun embed(post: Reddit.Link.Post): Reddit.Video? = runCatching { Reddit.fetchEmbed(post) }
         .onFailure { Log.w("FerryShare", "embed page failed", it) }.getOrNull()
 
-    private suspend fun item(context: Context, url: String, site: String): MediaItem {
-        val info = fastYouTube(url) { options ->
-            Engine.run(context) { it.getInfo(YoutubeDLRequest(url).addOption("--no-playlist").addCommands(options)) }
-        }
-        return MediaItem(url, MediaInfo.from(info, site), id = itemId(url, info))
-    }
+    /** The one item behind [url], with its formats. */
+    suspend fun item(context: Context, url: String, site: String): MediaItem = list(context, url, site).first()
 
-    /** The generic extractor takes the id from the URL's end, which is the same for every Reddit video. */
-    internal fun itemId(url: String, info: VideoInfo) =
-        if (info.extractor == null || info.extractor == "generic" || info.id == null) url else "${info.extractor} ${info.id}"
+    private suspend fun list(context: Context, url: String, site: String): List<MediaItem> {
+        val onX = site in XPhotos.SITES
+        val answer = fastYouTube(url) { options ->
+            Engine.run(context) {
+                val request = YoutubeDLRequest(url).addOption("--playlist-end", Listing.MAX_ITEMS).addCommands(options)
+                Listing.OPTIONS.forEach(request::addOption)
+                // Photos have no formats. Elsewhere that is an error whose reason the user should see.
+                if (site == "instagram.com") request.addOption("--ignore-no-formats-error")
+                if (onX) XPhotos.OPTIONS.forEach(request::addOption)
+                it.execute(request)
+            }
+        }
+        val items = Listing.parse(answer.out, url, site).let { if (onX) XPhotos.add(answer.out, it, site) else it }
+        if (items.isEmpty()) throw ShareFailure(EngineError.from(answer.err).messageRes)
+        // A playlist of one: read it like any other video.
+        return items.singleOrNull()?.takeIf { it.listed && it.url != url }?.let { list(context, it.url, site) } ?: items
+    }
 }

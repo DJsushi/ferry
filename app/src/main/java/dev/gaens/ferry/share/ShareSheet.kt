@@ -4,6 +4,7 @@ import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.text.format.Formatter
+import android.util.LruCache
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.LinearEasing
@@ -23,7 +24,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -80,13 +83,15 @@ import kotlinx.coroutines.withContext
 /** What the sheet shows: still reading the link, the item with its offer, or a send under way. */
 sealed interface SheetState {
     data object Loading : SheetState
-    /** [downloaded] are the choices whose file Ferry already has. */
-    data class Ready(val item: MediaItem, val offer: Offer, val downloaded: Set<Choice> = emptySet()) : SheetState
+    /** [downloaded] are the choices whose file Ferry already has, for each `MediaItem.id`. */
+    data class Ready(val items: List<MediaItem>, val offer: Offer, val downloaded: Map<String, Set<Choice>> = emptyMap()) : SheetState {
+        val item get() = items.first()
+    }
     /**
      * No choices, only progress and cancel. [item] is null while a send with a site default still
-     * reads the link; a null [percent] means it cannot be counted.
+     * reads the link, and the first of [count]; a null [percent] means it cannot be counted.
      */
-    data class Fetching(val item: MediaItem?, val percent: Int?) : SheetState
+    data class Fetching(val item: MediaItem?, val percent: Int?, val count: Int = 1) : SheetState
     data object Closed : SheetState
 }
 
@@ -102,7 +107,7 @@ private val SheetState.item: MediaItem?
 fun ShareSheet(
     action: ShareAction,
     state: SheetState,
-    onConfirm: (Choice, remember: Boolean) -> Unit,
+    onConfirm: (picked: List<MediaItem>, Choice, remember: Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
     // Fully open: the one action sits at the bottom, and a half-open sheet would hide it on small phones.
@@ -116,20 +121,63 @@ fun ShareSheet(
 fun SheetContent(
     action: ShareAction,
     state: SheetState,
-    onConfirm: (Choice, remember: Boolean) -> Unit,
+    onConfirm: (picked: List<MediaItem>, Choice, remember: Boolean) -> Unit,
     onCancel: () -> Unit,
     thumbnail: Bitmap? = state.item?.info?.thumbnail?.let { rememberThumbnail(it) },
 ) {
     val ready = state as? SheetState.Ready
-    // Keyed on the item, so a rotation keeps the choice but a new item starts from its offer.
-    var choice by rememberSaveable(ready?.item?.url, saver = ChoiceSaver) { mutableStateOf(ready?.offer?.initial) }
+    // Keyed on the first item, so a rotation keeps the choice and the picks but a new link starts from its offer.
+    var picks by rememberSaveable(ready?.item?.id) { mutableStateOf(listOfNotNull(ready?.item?.id)) }
+    val toggle = { id: String -> picks = if (id in picks) picks - id else picks + id }
+    var showAll by rememberSaveable { mutableStateOf(false) }
+    val picked = ready?.items?.filter { it.id in picks }.orEmpty()
+    val several = ready != null && ready.items.size > 1
+    var choice by rememberSaveable(ready?.item?.id, saver = ChoiceSaver) { mutableStateOf(ready?.offer?.initial) }
     var remember by rememberSaveable { mutableStateOf(false) }
 
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp).animateContentSize(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Preview(state.item, thumbnail)
+        // On a small screen this part scrolls, and the button stays in reach.
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (ready != null && several) {
+                Picker(ready.items, picked, showAll, onShowAll = { showAll = it }, toggle)
+            } else {
+                Preview(state.item, thumbnail, (state as? SheetState.Fetching)?.count ?: 1)
+            }
+            if (ready == null) {
+                if (state !is SheetState.Fetching) LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 8.dp))
+            } else {
+                val current = choice ?: ready.offer.initial
+                // Photos are fetched as they are.
+                val hasChoices = ready.offer.initial != Options.PHOTO && (picked.isEmpty() || picked.any { !it.info.photo })
+                if (hasChoices) {
+                    Spacer(Modifier.height(8.dp))
+                    ChoiceRows(ready.offer, current) { choice = it }
+                }
+                val notice = when {
+                    picked.isNotEmpty() && picked.all { Options.fit(current, it.info) in ready.downloaded[it.id].orEmpty() } -> R.string.already_downloaded
+                    picked.any { !it.info.photo && Options.losesQuality(it.info, current) } -> R.string.quality_loss_mp3
+                    else -> null
+                }
+                if (notice != null) {
+                    Text(
+                        stringResource(notice),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (hasChoices) Row(
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        .toggleable(value = remember, role = Role.Checkbox, onValueChange = { remember = it }),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Checkbox(checked = remember, onCheckedChange = null)
+                    Text(stringResource(R.string.remember_for_site), Modifier.padding(start = 16.dp), style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+        }
         if (state is SheetState.Fetching) {
             val bar = Modifier.fillMaxWidth().padding(vertical = 8.dp)
             if (state.percent == null) LinearProgressIndicator(bar)
@@ -137,40 +185,16 @@ fun SheetContent(
             OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.cancel)) }
             return@Column
         }
-        if (ready == null) {
-            LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 8.dp))
-        } else {
-            val current = choice ?: ready.offer.initial
-            Spacer(Modifier.height(8.dp))
-            ChoiceRows(ready.offer, current) { choice = it }
-            val notice = when {
-                current in ready.downloaded -> R.string.already_downloaded
-                Options.losesQuality(ready.item.info, current) -> R.string.quality_loss_mp3
-                else -> null
-            }
-            if (notice != null) {
-                Text(
-                    stringResource(notice),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                    .toggleable(value = remember, role = Role.Checkbox, onValueChange = { remember = it }),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Checkbox(checked = remember, onCheckedChange = null)
-                Text(stringResource(R.string.remember_for_site), Modifier.padding(start = 16.dp), style = MaterialTheme.typography.bodyLarge)
-            }
-        }
         Button(
-            onClick = { ready?.let { onConfirm(choice ?: it.offer.initial, remember) } },
-            enabled = ready != null,
+            onClick = { ready?.let { onConfirm(picked, choice ?: it.offer.initial, remember && picked.any { item -> !item.info.photo }) } },
+            enabled = picked.isNotEmpty(),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            val label = stringResource(if (action == ShareAction.SEND) R.string.action_send else R.string.action_download)
-            val size = ready?.let { SizeEstimate.of(it.item.info, choice ?: it.offer.initial) }
+            val name = stringResource(if (action == ShareAction.SEND) R.string.action_send else R.string.action_download)
+            val label = if (several && picked.isNotEmpty()) stringResource(R.string.action_count, name, picked.size) else name
+            val sizes = picked.map { SizeEstimate.of(it.info, Options.fit(choice ?: ready!!.offer.initial, it.info)) }
+            // Only when all are known: the total of some would mislead.
+            val size = sizes.takeIf { it.isNotEmpty() && null !in it }?.sumOf { it!! }
                 ?.let { Formatter.formatShortFileSize(LocalContext.current, it) }
             Text(if (size == null) label else stringResource(R.string.action_with_size, label, size))
         }
@@ -178,7 +202,7 @@ fun SheetContent(
 }
 
 @Composable
-private fun Preview(item: MediaItem?, thumbnail: Bitmap?) {
+private fun Preview(item: MediaItem?, thumbnail: Bitmap?, count: Int) {
     val info = item?.info
     Row(verticalAlignment = Alignment.CenterVertically) {
         val shape = MaterialTheme.shapes.small
@@ -208,7 +232,7 @@ private fun Preview(item: MediaItem?, thumbnail: Bitmap?) {
         }
         Column(Modifier.padding(start = 16.dp).weight(1f)) {
             Text(
-                info?.title ?: stringResource(R.string.reading_link),
+                if (count > 1) stringResource(R.string.items, count) else info?.title ?: stringResource(R.string.reading_link),
                 style = MaterialTheme.typography.titleMedium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -236,7 +260,7 @@ fun ChoiceRows(offer: Offer, choice: Choice, onChange: (Choice) -> Unit) {
 
 /** "Video · 720p · MP4" */
 @Composable
-fun choiceSummary(choice: Choice) = listOf(typeLabel(choice.type), qualityLabel(choice.quality), formatLabel(choice.format)).joinToString(" · ")
+fun choiceSummary(choice: Choice) = if (choice.type == MediaType.PHOTO) typeLabel(choice.type) else listOf(typeLabel(choice.type), qualityLabel(choice.quality), formatLabel(choice.format)).joinToString(" · ")
 
 @Composable
 private fun <T> Choices(
@@ -263,7 +287,11 @@ private fun <T> Choices(
 }
 
 @Composable
-private fun typeLabel(type: MediaType) = stringResource(if (type == MediaType.AUDIO) R.string.type_audio else R.string.type_video)
+private fun typeLabel(type: MediaType) = stringResource(when (type) {
+    MediaType.AUDIO -> R.string.type_audio
+    MediaType.VIDEO -> R.string.type_video
+    MediaType.PHOTO -> R.string.type_photo
+})
 
 @Composable
 private fun formatLabel(format: Format) = when (format) {
@@ -290,23 +318,34 @@ val ChoiceSaver = androidx.compose.runtime.saveable.Saver<androidx.compose.runti
 
 /** Null until loaded, and on any failure: the preview then keeps its plain placeholder. */
 @Composable
-fun rememberThumbnail(url: String): Bitmap? = produceState<Bitmap?>(null, url) {
-    value = withContext(Dispatchers.IO) {
-        runCatching {
-            val conn = (URL(url).openConnection() as HttpURLConnection).apply { connectTimeout = 10_000; readTimeout = 10_000 }
-            try { conn.inputStream.use(BitmapFactory::decodeStream) } finally { conn.disconnect() }
-        }.getOrNull()
-    }
+fun rememberThumbnail(url: String): Bitmap? = produceState(thumbnails[url], url) {
+    if (value == null) value = withContext(Dispatchers.IO) { runCatching { loadThumbnail(url) }.getOrNull() }?.also { thumbnails.put(url, it) }
 }.value
+
+/** So that scrolling back in a list does not load them again. */
+private val thumbnails = object : LruCache<String, Bitmap>(16_000_000) {
+    override fun sizeOf(key: String, value: Bitmap) = value.byteCount
+}
+
+/** Scaled down while decoding: a full-size photo takes 12 MB of memory, and a list shows many. */
+private fun loadThumbnail(url: String): Bitmap? {
+    val conn = (URL(url).openConnection() as HttpURLConnection).apply { connectTimeout = 10_000; readTimeout = 10_000 }
+    val bytes = try { conn.inputStream.use { it.readBytes() } } finally { conn.disconnect() }
+    val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+    options.inJustDecodeBounds = false
+    options.inSampleSize = maxOf(1, minOf(options.outWidth, options.outHeight) / 300)
+    return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+}
 
 private fun previewItem(site: String, title: String, hasVideo: Boolean, audioCodec: String?) = MediaInfo(
     title = title, thumbnail = null, site = site, hasVideo = hasVideo,
     heights = if (hasVideo) setOf(360, 720, 1080) else emptySet(), audioCodec = audioCodec, videoCodec = null,
-).let { SheetState.Ready(MediaItem("https://example.com", it), Options.offer(it)) }
+).let { SheetState.Ready(listOf(MediaItem("https://example.com", it)), Options.offer(it)) }
 
 @Composable
 private fun SheetPreview(action: ShareAction, state: SheetState) = FerryTheme {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) { SheetContent(action, state, { _, _ -> }, {}, thumbnail = null) }
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) { SheetContent(action, state, { _, _, _ -> }, {}, thumbnail = null) }
 }
 
 @Preview(widthDp = 360) @Composable private fun LoadingPreview() = SheetPreview(ShareAction.SAVE, SheetState.Loading)
@@ -319,6 +358,20 @@ private fun SheetPreview(action: ShareAction, state: SheetState) = FerryTheme {
 
 @Preview(widthDp = 360) @Composable private fun AudioOnlyPreview() =
     SheetPreview(ShareAction.SAVE, previewItem("soundcloud.com", "A very long track title that goes on and on until it needs two lines or more", false, "mp3"))
+
+private fun previewItems(count: Int, title: (Int) -> String) = (1..count).map {
+    val photo = it % 3 == 0
+    MediaItem("https://example.com/$it", MediaInfo(title(it), null, "instagram.com", !photo, if (photo) emptySet() else setOf(720), null, null, if (photo) null else 61 * it, photo = photo), post = "Post by someone")
+}.let { items -> SheetState.Ready(items, Options.offer(items.map { it.info })) }
+
+@Preview(widthDp = 360) @Composable private fun PickerPreview() = SheetPreview(ShareAction.SEND, previewItems(5) { "Video by someone" })
+
+@Preview(widthDp = 360, uiMode = UI_MODE_NIGHT_YES) @Composable private fun PickerDarkPreview() = PickerPreview()
+
+@Preview(widthDp = 360) @Composable private fun PickerListPreview() = FerryTheme {
+    val items = previewItems(9) { "Part $it of a series with quite a long title that needs two lines" }.items
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) { Column(Modifier.height(400.dp).padding(16.dp)) { Picker(items, items.take(2), true, {}, {}) } }
+}
 
 @Preview(widthDp = 360) @Composable private fun FetchingPreview() =
     SheetPreview(ShareAction.SEND, SheetState.Fetching(previewItem("reddit.com", "The insurance claim will be interesting", true, null).item, 42))

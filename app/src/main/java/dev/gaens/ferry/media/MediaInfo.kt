@@ -35,6 +35,8 @@ data class MediaInfo(
     val duration: Int? = null,
     /** In yt-dlp's order, worst first. */
     val streams: List<Stream> = emptyList(),
+    /** A photo; its only stream is the picture. */
+    val photo: Boolean = false,
 ) : Serializable {
     companion object {
         fun from(info: VideoInfo, site: String): MediaInfo {
