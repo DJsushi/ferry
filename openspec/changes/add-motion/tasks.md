@@ -8,4 +8,8 @@
 
 ## 2. Integration
 
-- [ ] 2.1 Minified release on the API 37 emulator and a debug build on API 28, each with the switch on and off: select, remove, undo, open a group, save and send from the sheet; check for dropped frames
+- [x] 2.1 Minified release on the API 37 emulator and a debug build on API 28, each with the switch on and off: select, remove, undo, open a group, save and send from the sheet; check for dropped frames
+
+## 3. Follow-ups
+
+- [ ] 3.1 See on the phone whether the motion feels right in speed and stays smooth; the emulator draws in software, so its dropped frames say little
