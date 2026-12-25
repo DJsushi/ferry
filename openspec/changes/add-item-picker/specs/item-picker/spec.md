@@ -34,9 +34,13 @@ when none are.
 - **THEN** the button is disabled
 
 ### Requirement: Show all as a list
-For links with many items, the sheet SHALL offer "Show all", which shows the items as a list with
+For links with seven or more items, the sheet SHALL offer "Show all", which shows the items as a list with
 title, length and thumbnail inside the same sheet. Picks SHALL be kept when switching between the
 two views.
+
+#### Scenario: Six items
+- **WHEN** a post with six items is shared
+- **THEN** the sheet shows the thumbnails without "Show all"
 
 #### Scenario: Long playlist
 - **WHEN** a playlist with 80 videos is shared and the user presses "Show all"

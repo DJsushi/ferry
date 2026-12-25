@@ -45,14 +45,13 @@ end, so cancel, progress, the notification and the share menu stay one each.
 `watch?v=...&list=...` remains the single video (`--no-playlist`); only a pure playlist link opens
 the picker.
 
-## Proposed, not yet confirmed by the user
-
-Task 1.1 settles these before anything is built.
-
-- The strip layout: thumbnails to swipe through where the single preview is, plus "Show all" as a
-  list inside the same sheet for long playlists.
-- Only the first item is picked at the start, so a quick send works as it does today.
-- "Show all" appears from about seven items on.
+### Strip, first item picked, "Show all" from seven
+Confirmed by the user on 2026-12-25. Thumbnails to swipe through sit where the single preview is.
+From seven items on, "Show all" turns the same sheet into a list with titles and lengths. Only the
+first item is picked at the start, so a quick send works as it does today and a long playlist never
+starts by accident.
+*Alternatives:* a grid, which has no room for the titles of playlist videos; always a list, where
+Instagram items, which have no titles of their own, would look alike.
 
 ## Risks / Trade-offs
 

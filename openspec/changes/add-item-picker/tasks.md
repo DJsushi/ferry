@@ -2,7 +2,7 @@
 
 ## 1. Settle the unknowns
 
-- [ ] 1.1 Go through "Proposed, not yet confirmed" in `design.md` with the user; verify each point is moved to "Decisions" or changed, and the specs still match
+- [x] 1.1 Go through "Proposed, not yet confirmed" in `design.md` with the user; verify each point is moved to "Decisions" or changed, and the specs still match
 - [ ] 1.2 Read a real Instagram carousel (videos and photos), an X post with several videos and a YouTube playlist with yt-dlp, and save the responses as fixtures; verify `design.md` states what each gives, and whether photos can be fetched without a login
 
 ## 2. Several items per link
