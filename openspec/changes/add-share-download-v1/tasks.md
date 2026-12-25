@@ -2,31 +2,34 @@
 
 ## 1. Engine and build setup
 
-- [ ] 1.1 Add `io.github.junkfood02.youtubedl-android` `library` and `ffmpeg` (0.18.1) to the version catalog and app; verify `./gradlew :app:assembleDebug` succeeds
-- [ ] 1.2 Configure ABI splits (`arm64-v8a`, `armeabi-v7a` for release, plus `x86_64` in debug) with no universal APK; verify `./gradlew :app:assembleRelease` produces one APK per ABI
-- [ ] 1.3 Initialise the engine once, off the main thread, on first use, and add a debug-only "engine version" line in `MainActivity`; verify on the emulator that it shows a yt-dlp version
-- [ ] 1.4 Measure each release APK and the installed size after first engine use; verify every APK is under 100 MB and record both numbers in `README.md`
+- [x] 1.1 Add `io.github.junkfood02.youtubedl-android` `library` and `ffmpeg` (0.18.1) to the version catalog and app; verify `./gradlew :app:assembleDebug` succeeds
+- [x] 1.2 Configure ABI splits (`arm64-v8a`, `armeabi-v7a` for release, plus `x86_64` in debug) with no universal APK; verify `./gradlew :app:assembleRelease` produces one APK per ABI
+- [x] 1.3 Initialise the engine once, off the main thread, on first use, and add a debug-only "engine version" line in `MainActivity`; verify on the emulator that it shows a yt-dlp version
+- [x] 1.4 Measure each release APK and the installed size after first engine use; verify every APK is under 100 MB and record both numbers in `README.md`
 
 ## 2. Share intake
 
-- [ ] 2.1 Implement link extraction (first http/https link in text) and site naming (lower-case host, strip leading `www.`/`m.`) in pure Kotlin; verify unit tests cover the spec scenarios, including `music.youtube.com` staying apart from `youtube.com`
-- [ ] 2.2 Classify links: Spotify track, Spotify album/playlist/artist/show (rejected), other; verify unit tests for each Spotify URL shape, with and without `?si=`
-- [ ] 2.3 Declare `ShareActivity` with translucent theme, `excludeFromRecents`, empty `taskAffinity`, and two `activity-alias` entries "Ferry Save" and "Ferry Send" (`ACTION_SEND`, `text/plain`); verify with `adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "<link>" -n dev.gaens.ferry/<alias>` that each alias reports its action
-- [ ] 2.4 Show "No link found" and "Albums and playlists aren't supported yet", then close; verify a Robolectric test per message
+- [x] 2.1 Implement link extraction (first http/https link in text) and site naming (lower-case host, strip leading `www.`/`m.`) in pure Kotlin; verify unit tests cover the spec scenarios, including `music.youtube.com` staying apart from `youtube.com`
+- [x] 2.2 Classify links: Spotify track, Spotify album/playlist/artist/show (rejected), other; verify unit tests for each Spotify URL shape, with and without `?si=`
+- [x] 2.3 Declare `ShareActivity` with translucent theme, `excludeFromRecents`, empty `taskAffinity`, and two `activity-alias` entries "Ferry Save" and "Ferry Send" (`ACTION_SEND`, `text/plain`); verify with `adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "<link>" -n dev.gaens.ferry/<alias>` that each alias reports its action
+- [x] 2.4 Show "No link found" and "Albums and playlists aren't supported yet", then close; verify a Robolectric test per message
 
 ## 3. Metadata and options
 
-- [ ] 3.1 Read item metadata through the engine (`--dump-json`) into a domain model: title, thumbnail, site, has-video, available heights, source audio/video codecs; verify with a unit test on saved JSON fixtures from Instagram, Reddit and YouTube
-- [ ] 3.2 Build the offered options from metadata (type preselection, quality list limited to what exists, MP3/MP4 defaults, "Original"); verify unit tests for the share-sheet spec scenarios
-- [ ] 3.3 Implement the quality-loss rule (lossy source re-encoded); verify unit tests: MP3 from Opus and from AAC warns, "Original" never warns
-- [ ] 3.4 Map "unsupported link" engine errors to the share-intake message; verify a unit test with a captured engine error
+- [x] 3.1 Read item metadata through the engine (`--dump-json`) into a domain model: title, thumbnail, site, has-video, available heights, source audio/video codecs; verify with a unit test on saved JSON fixtures from Instagram, YouTube and Reddit (yt-dlp output for a `v.redd.it` DASH manifest)
+- [x] 3.2 Build the offered options from metadata (type preselection, quality list limited to what exists, MP3/MP4 defaults, "Original"); verify unit tests for the share-sheet spec scenarios
+- [x] 3.3 Implement the quality-loss rule (lossy source re-encoded); verify unit tests: MP3 from Opus and from AAC warns, "Original" never warns
+- [x] 3.4 Map "unsupported link" engine errors to the share-intake message; verify a unit test with a captured engine error
 
-## 4. Spotify resolution
+## 4. Spotify and Reddit resolution
 
-- [ ] 4.1 Parse the public Spotify track page meta tags (title, artists, album, release date, duration, cover); verify a unit test on a saved page fixture, and a test that a page missing title or duration fails with the "could not read" error
-- [ ] 4.2 Search YouTube Music songs through the engine for artist and title; verify on the emulator that a known track returns results
+- [x] 4.1 Parse the public Spotify track page meta tags (title, artists, album, release date, duration, cover); verify a unit test on a saved page fixture, and a test that a page missing title or duration fails with the "could not read" error
+- [ ] 4.2 Search YouTube Music songs for artist and title with one InnerTube request (`youtubei/v1/search`, `WEB_REMIX` client, songs filter) and parse each result's video ID, title, artists, album and duration; verify a unit test on a saved response fixture, and on the emulator that a known track returns results
 - [ ] 4.3 Implement match scoring (title similarity, artist overlap, duration penalty, hard tolerance, minimum score 70); verify unit tests for "studio beats live" and "no confident match"
 - [ ] 4.4 Collect a fixture set of 10 real tracks (pop, non-Latin titles, remixes, live, featured artists) and tune tolerance and threshold; verify every fixture picks the expected result, and record the final values in `design.md`
+- [ ] 4.5 Resolve Reddit `/s/` share links by following the redirect, and map post URLs (www, old, m, with a title slug or a query) to `embed.reddit.com/r/<sub>/comments/<id>/`; verify unit tests on each URL shape
+- [ ] 4.6 Read the `v.redd.it` video ID, title and thumbnail from the embed page fetched with a browser User-Agent, and hand `https://v.redd.it/<id>/DASHPlaylist.mpd` to the engine; verify a unit test on a saved embed-page fixture, and a test that a page without a Reddit video gives "This link isn't supported"
+- [ ] 4.7 Fall back to a hidden WebView that loads the post page and reads the same video ID when the embed route fails; verify on the emulator with the embed route forced to fail
 
 ## 5. Share sheet UI
 
@@ -63,4 +66,4 @@
 ## 10. Integration on a real phone
 
 - [ ] 10.1 Check which MIME types Instagram, Spotify, YouTube and Reddit use when sharing a link (Intent Intercept); verify the findings are recorded in `design.md` and the intent filters still match all four
-- [ ] 10.2 Run the main journeys on a real arm64 phone: Instagram post to a Telegram chat through Ferry Send, Spotify track saved as MP3, Reddit video saved, YouTube video saved at 720p, a site default skipping the sheet; verify each against its spec scenarios and note any failure as a new task
+- [ ] 10.2 Run the main journeys on a real arm64 phone: Instagram post to a Telegram chat through Ferry Send, Spotify track saved as MP3, Reddit video shared from the Reddit app (`/s/` link) saved, YouTube video saved at 720p, a site default skipping the sheet; verify each against its spec scenarios and note any failure as a new task

@@ -30,6 +30,29 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
+    }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
+    // The engine unpacks its Python and ffmpeg zips from nativeLibraryDir, so they must be extracted.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+    // One APK per ABI keeps each under 100 MB. Splits can't differ per build type, so x86_64
+    // (emulator) is added only when a debug task is requested.
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a")
+            if (gradle.startParameter.taskNames.any { it.contains("debug", ignoreCase = true) }) {
+                include("x86_64")
+            }
+            isUniversalApk = false
+        }
     }
 }
 
@@ -40,7 +63,13 @@ dependencies {
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
+    implementation(libs.youtubedl.library)
+    implementation(libs.youtubedl.ffmpeg)
 
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.jackson.databind)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(libs.androidx.test.junit)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }

@@ -1,0 +1,61 @@
+package dev.gaens.ferry
+
+enum class MediaType { AUDIO, VIDEO }
+
+/** "Original" keeps the source's own container and codec without converting. */
+enum class Format { MP3, MP4, ORIGINAL }
+
+sealed interface Quality {
+    data object Best : Quality
+    /** Video, counted on the smaller side as yt-dlp's `res` does. */
+    data class Height(val px: Int) : Quality
+    /** Audio, kbit/s. */
+    data class Bitrate(val kbps: Int) : Quality
+}
+
+data class Choice(val type: MediaType, val quality: Quality, val format: Format)
+
+/** What the sheet offers for one item, and what it preselects. */
+data class Offer(val types: List<MediaType>, val initial: Choice, private val heights: List<Int>) {
+    fun qualities(type: MediaType): List<Quality> = listOf(Quality.Best) + when (type) {
+        MediaType.VIDEO -> heights.map { Quality.Height(it) }
+        MediaType.AUDIO -> Options.BITRATES.map { Quality.Bitrate(it) }
+    }
+
+    fun formats(type: MediaType): List<Format> = when (type) {
+        MediaType.AUDIO -> listOf(Format.MP3, Format.ORIGINAL)
+        MediaType.VIDEO -> listOf(Format.MP4, Format.ORIGINAL)
+    }
+}
+
+object Options {
+    val HEIGHTS = listOf(1080, 720, 480)
+    val BITRATES = listOf(320, 192, 128)
+
+    /** Spotify audio comes from a matched song, so video makes no sense there. */
+    private const val SPOTIFY = "open.spotify.com"
+    private val MUSIC_SITES = setOf(SPOTIFY, "music.youtube.com")
+
+    fun offer(info: MediaInfo): Offer {
+        val videoOffered = info.hasVideo && info.site != SPOTIFY
+        val preferred = if (info.site in MUSIC_SITES || !videoOffered) MediaType.AUDIO else MediaType.VIDEO
+        val types = if (videoOffered) listOf(preferred, MediaType.entries.first { it != preferred }) else listOf(MediaType.AUDIO)
+        val top = info.heights.maxOrNull() ?: 0
+        return Offer(types, defaultFor(preferred), HEIGHTS.filter { it <= top })
+    }
+
+    private val LOSSLESS = listOf("flac", "alac", "wav", "pcm")
+
+    /**
+     * True when the choice converts a lossy source again (MP3 from Opus, AAC or MP3). MP4 is a
+     * remux (`--merge-output-format`), so it never re-encodes; an unknown codec gets no notice.
+     */
+    fun losesQuality(info: MediaInfo, choice: Choice): Boolean {
+        if (choice.format != Format.MP3) return false
+        val codec = info.audioCodec ?: return false
+        return LOSSLESS.none { codec.startsWith(it) }
+    }
+
+    fun defaultFor(type: MediaType) =
+        Choice(type, Quality.Best, if (type == MediaType.AUDIO) Format.MP3 else Format.MP4)
+}

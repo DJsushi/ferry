@@ -1,3 +1,8 @@
 <resources>
     <string name="app_name">Ferry</string>
+    <string name="share_save">Ferry Save</string>
+    <string name="share_send">Ferry Send</string>
+    <string name="no_link_found">No link found</string>
+    <string name="link_not_supported">This link isn\'t supported</string>
+    <string name="collections_not_supported">Albums and playlists aren\'t supported yet</string>
 </resources>

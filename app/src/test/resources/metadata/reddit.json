@@ -1,0 +1,81 @@
+{
+  "title": "DASHPlaylist",
+  "thumbnail": null,
+  "extractor": "generic",
+  "webpage_url": "https://v.redd.it/a2mdj5d57qyc1/DASHPlaylist.mpd",
+  "duration": null,
+  "vcodec": "avc1.4d401f",
+  "acodec": "mp4a.40.2",
+  "formats": [
+    {
+      "format_id": "6",
+      "height": null,
+      "width": null,
+      "vcodec": "none",
+      "acodec": "mp4a.40.2",
+      "abr": 67.887,
+      "tbr": 67.887,
+      "ext": "m4a"
+    },
+    {
+      "format_id": "7",
+      "height": null,
+      "width": null,
+      "vcodec": "none",
+      "acodec": "mp4a.40.2",
+      "abr": 133.855,
+      "tbr": 133.855,
+      "ext": "m4a"
+    },
+    {
+      "format_id": "1",
+      "height": 318,
+      "width": 220,
+      "vcodec": "avc1.4d401e",
+      "acodec": "none",
+      "abr": 0,
+      "tbr": 206.692,
+      "ext": "mp4"
+    },
+    {
+      "format_id": "2",
+      "height": 390,
+      "width": 270,
+      "vcodec": "avc1.4d401e",
+      "acodec": "none",
+      "abr": 0,
+      "tbr": 401.076,
+      "ext": "mp4"
+    },
+    {
+      "format_id": "3",
+      "height": 522,
+      "width": 360,
+      "vcodec": "avc1.4d401e",
+      "acodec": "none",
+      "abr": 0,
+      "tbr": 725.602,
+      "ext": "mp4"
+    },
+    {
+      "format_id": "4",
+      "height": 694,
+      "width": 480,
+      "vcodec": "avc1.4d401f",
+      "acodec": "none",
+      "abr": 0,
+      "tbr": 1117.688,
+      "ext": "mp4"
+    },
+    {
+      "format_id": "5",
+      "height": 1042,
+      "width": 720,
+      "vcodec": "avc1.4d401f",
+      "acodec": "none",
+      "abr": 0,
+      "tbr": 1955.972,
+      "ext": "mp4"
+    }
+  ]
+}
