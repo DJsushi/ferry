@@ -1,11 +1,11 @@
 package dev.gaens.ferry.fetch
 
 import android.content.Context
+import android.net.Uri
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import dev.gaens.ferry.R
-import java.io.File
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.flow.Flow
@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.map
 sealed interface FetchState {
     /** A null [percent] means there is nothing to count: waiting, joining or converting. */
     data class Running(val percent: Int?) : FetchState
-    data class Done(val file: File, val mimeType: String) : FetchState
+    data class Done(val title: String, val uri: Uri, val mimeType: String) : FetchState
     data class Failed(val messageRes: Int) : FetchState
     data object Cancelled : FetchState
 }
@@ -43,7 +43,8 @@ object Fetches {
 
     private fun state(info: WorkInfo): FetchState = when (info.state) {
         WorkInfo.State.SUCCEEDED -> FetchState.Done(
-            File(info.outputData.getString(FetchWorker.FILE)!!), info.outputData.getString(FetchWorker.MIME_TYPE)!!,
+            info.outputData.getString(FetchWorker.TITLE)!!, Uri.parse(info.outputData.getString(FetchWorker.URI)!!),
+            info.outputData.getString(FetchWorker.MIME_TYPE)!!,
         )
         WorkInfo.State.FAILED -> FetchState.Failed(info.outputData.getInt(FetchWorker.ERROR, R.string.fetch_failed))
         WorkInfo.State.CANCELLED -> FetchState.Cancelled

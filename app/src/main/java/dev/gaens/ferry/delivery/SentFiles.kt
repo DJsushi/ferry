@@ -2,23 +2,24 @@ package dev.gaens.ferry.delivery
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import androidx.core.content.FileProvider
 import java.io.File
 import java.io.IOException
 
-/** Files handed to another app: kept in the cache for a day, so that app can finish reading them. */
+/** Ferry's own copies of files handed to another app. `RecentDownloads` decides how long they stay. */
 object SentFiles {
-    const val MAX_AGE_MS = 24 * 3_600_000L
+    fun uri(context: Context, file: File): Uri = FileProvider.getUriForFile(context, "${context.packageName}.sent", file)
 
-    /** Opens the Android share menu with [file]. */
-    fun shareMenu(context: Context, file: File, mimeType: String): Intent {
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.sent", file)
+    /** Opens the Android share menu with the file at [uri], one of Ferry's own or a saved one. */
+    fun shareMenu(context: Context, uri: Uri, mimeType: String): Intent {
         val send = Intent(Intent.ACTION_SEND).setType(mimeType).putExtra(Intent.EXTRA_STREAM, uri)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         return Intent.createChooser(send, null)
     }
 
-    fun dir(context: Context) = File(context.cacheDir, "sent")
+    /** Not the cache, which Android may clear, and not a folder that goes into backups. */
+    fun dir(context: Context) = File(context.noBackupFilesDir, "sent")
 
     /** Moves [file] into [dir] under the name [name] picks, given which names are taken. */
     @Synchronized // two jobs with one title must not pick the same name
@@ -28,9 +29,5 @@ object SentFiles {
         if (!file.renameTo(target)) throw IOException("cannot move to $target")
         target.setLastModified(now) // yt-dlp may leave the source's own date
         return target
-    }
-
-    fun deleteOld(dir: File, now: Long = System.currentTimeMillis()) {
-        dir.listFiles()?.filter { now - it.lastModified() > MAX_AGE_MS }?.forEach { it.delete() }
     }
 }

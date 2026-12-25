@@ -25,6 +25,7 @@ import dev.gaens.ferry.delivery.SentFiles
 import dev.gaens.ferry.fetch.FetchRequest
 import dev.gaens.ferry.fetch.Fetches
 import dev.gaens.ferry.fetch.Notifications
+import dev.gaens.ferry.recent.RecentDownloads
 import dev.gaens.ferry.resolve.Resolver
 import dev.gaens.ferry.resolve.StreamSizes
 import dev.gaens.ferry.ui.theme.FerryTheme
@@ -42,7 +43,7 @@ enum class ShareAction { SAVE, SEND }
 class ShareActivity : ComponentActivity() {
     private val model: ShareViewModel by viewModels {
         viewModelFactory {
-            initializer { ShareViewModel(SiteDefaults.of(applicationContext), { id, request -> Fetches.send(applicationContext, id, request) }, StreamSizes::ask) { Resolver.resolve(applicationContext, it) } }
+            initializer { ShareViewModel(SiteDefaults.of(applicationContext), { id, request -> Fetches.send(applicationContext, id, request) }, StreamSizes::ask, RecentDownloads.of(applicationContext)::choices) { Resolver.resolve(applicationContext, it) } }
         }
     }
 
@@ -123,7 +124,7 @@ class ShareActivity : ComponentActivity() {
             val end = model.end.filterNotNull().first { it !is ShareEnd.Save }
             val notifications = Notifications(this@ShareActivity, model.id)
             when (end) {
-                is ShareEnd.Send -> notifications.showResult(notifications.readyToSend(end.file, end.mimeType))
+                is ShareEnd.Send -> notifications.showResult(notifications.readyToSend(end.title, end.uri, end.mimeType))
                 is ShareEnd.Message -> notifications.showResult(notifications.failed(model.title, getString(end.res)))
                 else -> {}
             }
@@ -154,7 +155,7 @@ class ShareActivity : ComponentActivity() {
         is ShareEnd.Message -> close(end.res)
         is ShareEnd.Save -> save(end.request)
         is ShareEnd.Send -> {
-            startActivity(SentFiles.shareMenu(this, end.file, end.mimeType))
+            startActivity(SentFiles.shareMenu(this, end.uri, end.mimeType))
             finish()
         }
         ShareEnd.Close -> finish()

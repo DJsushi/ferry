@@ -1,13 +1,17 @@
 package dev.gaens.ferry.settings
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Button
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -15,6 +19,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -24,8 +29,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -37,6 +44,7 @@ import dev.gaens.ferry.media.Format
 import dev.gaens.ferry.media.MediaType
 import dev.gaens.ferry.media.Options
 import dev.gaens.ferry.media.Quality
+import dev.gaens.ferry.recent.Limits
 import dev.gaens.ferry.share.ChoiceRows
 import dev.gaens.ferry.share.ChoiceSaver
 import dev.gaens.ferry.share.ShareAction
@@ -52,13 +60,15 @@ data class EngineStatus(val version: String? = null, val updating: Boolean = fal
 fun SettingsScreen(
     defaults: List<SiteDefault>?,
     engine: EngineStatus,
+    limits: Limits,
     onChange: (SiteDefault) -> Unit,
     onRemove: (SiteDefault) -> Unit,
     onUpdate: () -> Unit,
+    onLimits: (Limits) -> Unit,
 ) {
     // The key of the default being edited, so a rotation keeps the sheet open.
     var editing by rememberSaveable { mutableStateOf<Pair<String, ShareAction>?>(null) }
-    Scaffold(topBar = { CenterAlignedTopAppBar(title = { Text(stringResource(R.string.app_name)) }) }) { padding ->
+    Scaffold(topBar = { CenterAlignedTopAppBar(title = { Text(stringResource(R.string.tab_settings)) }) }) { padding ->
         LazyColumn(contentPadding = padding) {
             if (defaults?.isEmpty() == true) item {
                 Text(
@@ -77,6 +87,11 @@ fun SettingsScreen(
                         modifier = Modifier.clickable { editing = row.site to row.action },
                     )
                 }
+            }
+            item(key = "recent") {
+                Header(stringResource(R.string.recent_title))
+                Limit(R.string.keep_for, Limits.DAYS, limits.days, ::period) { onLimits(limits.copy(days = it)) }
+                Limit(R.string.space, Limits.MEGABYTES, limits.megabytes, ::space) { onLimits(limits.copy(megabytes = it)) }
             }
             item(key = "engine") {
                 Header(stringResource(R.string.engine))
@@ -98,6 +113,47 @@ fun SettingsScreen(
         }
     }
 }
+
+/** A row with the current value; tapping it opens the choices. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun Limit(@StringRes name: Int, options: List<Int>, selected: Int, label: @Composable (Int) -> String, onSelect: (Int) -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    ListItem(
+        headlineContent = { Text(stringResource(name)) },
+        supportingContent = { Text(label(selected)) },
+        modifier = Modifier.clickable { open = true },
+    )
+    if (open) ModalBottomSheet(onDismissRequest = { open = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(Modifier.selectableGroup().padding(bottom = 16.dp)) {
+            Text(stringResource(name), Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.titleMedium)
+            options.forEach {
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        .selectable(selected = it == selected, role = Role.RadioButton) { onSelect(it); open = false }
+                        .padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(selected = it == selected, onClick = null)
+                    Text(label(it), Modifier.padding(start = 16.dp), style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun period(days: Int) = when (days) {
+    1 -> stringResource(R.string.one_day)
+    7 -> stringResource(R.string.one_week)
+    14 -> stringResource(R.string.two_weeks)
+    30 -> stringResource(R.string.one_month)
+    else -> stringResource(R.string.days, days)
+}
+
+@Composable
+private fun space(megabytes: Int) =
+    if (megabytes < 1000) stringResource(R.string.size_mb, megabytes) else stringResource(R.string.size_gb, megabytes / 1000)
 
 @Composable
 private fun Header(text: String) = Text(
@@ -124,7 +180,7 @@ private fun Editor(row: SiteDefault, onDone: (Choice) -> Unit, onRemove: () -> U
 
 @Composable
 private fun ScreenPreview(defaults: List<SiteDefault>, engine: EngineStatus) =
-    FerryTheme { SettingsScreen(defaults, engine, {}, {}, {}) }
+    FerryTheme { SettingsScreen(defaults, engine, Limits(), {}, {}, {}, {}) }
 
 private val previewDefaults = listOf(
     SiteDefault("reddit.com", ShareAction.SAVE, Choice(MediaType.VIDEO, Quality.Height(720), Format.MP4)),

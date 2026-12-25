@@ -3,6 +3,7 @@ package dev.gaens.ferry.resolve
 import android.content.Context
 import android.util.Log
 import com.yausername.youtubedl_android.YoutubeDLRequest
+import com.yausername.youtubedl_android.mapper.VideoInfo
 import dev.gaens.ferry.R
 import dev.gaens.ferry.engine.Engine
 import dev.gaens.ferry.engine.fastYouTube
@@ -29,6 +30,8 @@ data class MediaItem(
     val spotify: SpotifyTrack? = null,
     val match: YtMusicSong? = null,
     val cover: String? = null,
+    /** The same for every link that leads to this item, and for no other item. */
+    val id: String = url,
 )
 
 /** Turns a shared link into items; the seam that lets tests give the sheet a fake. */
@@ -69,7 +72,8 @@ object Resolver {
         val song = Match.best(track, songs)
             ?: throw ShareFailure(R.string.no_matching_song)
         val item = item(context, "https://music.youtube.com/watch?v=${song.videoId}", link.site)
-        return item.copy(spotify = track, match = song)
+        // Not the song's own id: the file gets the track's tags.
+        return item.copy(spotify = track, match = song, id = "spotify $id")
     }
 
     private suspend fun reddit(context: Context, link: SharedLink, reddit: Reddit.Link): MediaItem {
@@ -90,6 +94,10 @@ object Resolver {
         val info = fastYouTube(url) { options ->
             Engine.run(context) { it.getInfo(YoutubeDLRequest(url).addOption("--no-playlist").addCommands(options)) }
         }
-        return MediaItem(url, MediaInfo.from(info, site))
+        return MediaItem(url, MediaInfo.from(info, site), id = itemId(url, info))
     }
+
+    /** The generic extractor takes the id from the URL's end, which is the same for every Reddit video. */
+    internal fun itemId(url: String, info: VideoInfo) =
+        if (info.extractor == null || info.extractor == "generic" || info.id == null) url else "${info.extractor} ${info.id}"
 }

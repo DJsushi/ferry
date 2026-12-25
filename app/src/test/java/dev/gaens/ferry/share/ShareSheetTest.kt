@@ -1,5 +1,6 @@
 package dev.gaens.ferry.share
 
+import android.net.Uri
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.assertIsEnabled
@@ -106,6 +107,19 @@ class ShareSheetTest {
         compose.onNodeWithText("Send - about 20 MB").assertIsEnabled()
     }
 
+    @Test fun `already downloaded follows the choice`() {
+        val have = Choice(MediaType.VIDEO, Quality.Height(480), Format.MP4)
+        val model = ShareViewModel(defaults, downloaded = { if (it == sizedItem.id) setOf(have) else emptySet() }) { listOf(sizedItem) }
+        model.start(spotifyLink, ShareAction.SEND)
+        showSheet(model, ShareAction.SEND)
+
+        compose.onNodeWithText("Already downloaded").assertDoesNotExist()
+        compose.onNodeWithText("480p").performClick()
+        compose.onNodeWithText("Already downloaded").assertExists()
+        compose.onNodeWithText("1080p").performClick()
+        compose.onNodeWithText("Already downloaded").assertDoesNotExist()
+    }
+
     @Test fun `the button works before its size is known`() {
         val answer = CompletableDeferred<MediaInfo>()
         val unsized = sizedItem.copy(info = sizedItem.info.copy(streams = emptyList()))
@@ -156,9 +170,10 @@ class ShareSheetTest {
         compose.onNodeWithText("Send").assertDoesNotExist()
         compose.onNodeWithText("MP3").assertDoesNotExist()
 
-        states.value = FetchState.Done(File("/x/song.mp3"), "audio/mpeg")
+        val song = Uri.parse("content://dev.gaens.ferry.sent/song.mp3")
+        states.value = FetchState.Done("Song", song, "audio/mpeg")
         compose.waitForIdle()
-        assertEquals(ShareEnd.Send(File("/x/song.mp3"), "audio/mpeg"), model.end.value)
+        assertEquals(ShareEnd.Send("Song", song, "audio/mpeg"), model.end.value)
     }
 
     @Test fun `cancel in a send closes the sheet`() {

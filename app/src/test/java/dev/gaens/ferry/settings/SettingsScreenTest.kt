@@ -5,10 +5,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.gaens.ferry.R
 import dev.gaens.ferry.defaults.SiteDefault
@@ -16,6 +19,7 @@ import dev.gaens.ferry.media.Choice
 import dev.gaens.ferry.media.Format
 import dev.gaens.ferry.media.MediaType
 import dev.gaens.ferry.media.Quality
+import dev.gaens.ferry.recent.Limits
 import dev.gaens.ferry.share.ShareAction
 import dev.gaens.ferry.ui.theme.FerryTheme
 import org.junit.Assert.assertEquals
@@ -31,15 +35,17 @@ class SettingsScreenTest {
     private val send = SiteDefault("reddit.com", ShareAction.SEND, Choice(MediaType.AUDIO, Quality.Bitrate(192), Format.MP3))
     private var defaults by mutableStateOf(listOf(save, send))
     private var engine by mutableStateOf(EngineStatus("2026.12.12"))
+    private var limits by mutableStateOf(Limits())
     private var updates = 0
 
     private fun show() = compose.setContent {
         FerryTheme {
             SettingsScreen(
-                defaults, engine,
+                defaults, engine, limits,
                 onChange = { new -> defaults = defaults.map { if (it.action == new.action) new else it } },
                 onRemove = { defaults = defaults - it },
                 onUpdate = { updates++ },
+                onLimits = { limits = it },
             )
         }
     }
@@ -77,8 +83,22 @@ class SettingsScreenTest {
         assertEquals(listOf(send), defaults)
     }
 
+    @Test fun `period and space are set one at a time`() {
+        defaults = emptyList()
+        show()
+        compose.onNodeWithText("1 week").performClick()
+        compose.onNodeWithText("3 days").performClick()
+        compose.onNodeWithText("2 GB").performClick()
+        compose.onNodeWithText("500 MB").performClick()
+        compose.waitForIdle()
+        assertEquals(Limits(days = 3, megabytes = 500), limits)
+        compose.onNodeWithText("3 days").assertExists()
+        compose.onNodeWithText("500 MB").assertExists()
+    }
+
     @Test fun `update now reports its result and cannot run twice`() {
         show()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Update now"))
         compose.onNodeWithText("yt-dlp 2026.12.12").assertExists()
         compose.onNodeWithText("Update now").performClick()
         assertEquals(1, updates)

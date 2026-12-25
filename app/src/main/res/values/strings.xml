@@ -49,4 +49,21 @@
     <string name="update_current">Already the newest version</string>
     <string name="channel_ready">Ready to send</string>
     <string name="ready_to_send">Ready to send. Tap to pick an app.</string>
+    <string name="tab_recent">Recent</string>
+    <string name="tab_settings">Settings</string>
+    <string name="recent_title">Recent downloads</string>
+    <string name="no_downloads">Nothing downloaded lately. What you save or send with Ferry shows up here, ready to send again.</string>
+    <string name="recent_saved">%s · Saved</string>
+    <string name="recent_sent">%s · Sent</string>
+    <string name="no_app_opens">No app can open this file</string>
+    <string name="already_downloaded">Already downloaded</string>
+    <string name="keep_for">Keep unused downloads for</string>
+    <string name="space">Space for sent files</string>
+    <string name="one_day">1 day</string>
+    <string name="days">%d days</string>
+    <string name="one_week">1 week</string>
+    <string name="two_weeks">2 weeks</string>
+    <string name="one_month">1 month</string>
+    <string name="size_mb">%d MB</string>
+    <string name="size_gb">%d GB</string>
 </resources>

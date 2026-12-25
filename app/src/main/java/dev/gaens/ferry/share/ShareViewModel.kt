@@ -1,5 +1,6 @@
 package dev.gaens.ferry.share
 
+import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -15,7 +16,6 @@ import dev.gaens.ferry.media.Options
 import dev.gaens.ferry.resolve.LinkResolver
 import dev.gaens.ferry.resolve.MediaItem
 import dev.gaens.ferry.resolve.ShareFailure
-import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -31,7 +31,7 @@ sealed interface ShareEnd {
     /** Go on in the background. */
     data class Save(val request: FetchRequest) : ShareEnd
     /** Hand the file to the Android share menu. */
-    data class Send(val file: File, val mimeType: String) : ShareEnd
+    data class Send(val title: String, val uri: Uri, val mimeType: String) : ShareEnd
     data object Close : ShareEnd
 }
 
@@ -41,6 +41,8 @@ class ShareViewModel(
     private val send: (UUID, FetchRequest) -> Flow<FetchState> = { _, _ -> emptyFlow() },
     /** Fills in the sizes that the item's site left out. */
     private val askSizes: suspend (MediaInfo) -> MediaInfo = { it },
+    /** The choices whose file is already there, for a `MediaItem.id`. */
+    private val downloaded: suspend (String) -> Set<Choice> = { emptySet() },
     private val resolver: LinkResolver,
 ) : ViewModel() {
     /** The share's id, and its job's. */
@@ -81,7 +83,7 @@ class ShareViewModel(
                 return@launch
             }
             if (default == null) {
-                state.value = SheetState.Ready(item, Options.offer(item.info))
+                state.value = SheetState.Ready(item, Options.offer(item.info), downloaded(item.id))
                 val info = askSizes(item.info)
                 // The user may have pressed the button meanwhile.
                 state.update { if (it is SheetState.Ready) it.copy(item = item.copy(info = info)) else it }
@@ -121,7 +123,7 @@ class ShareViewModel(
         send(id, request).collect {
             when (it) {
                 is FetchState.Running -> state.value = SheetState.Fetching(item, it.percent)
-                is FetchState.Done -> end.value = ShareEnd.Send(it.file, it.mimeType)
+                is FetchState.Done -> end.value = ShareEnd.Send(it.title, it.uri, it.mimeType)
                 is FetchState.Failed -> end.value = ShareEnd.Message(it.messageRes)
                 FetchState.Cancelled -> end.value = ShareEnd.Close
             }

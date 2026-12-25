@@ -21,11 +21,10 @@ class NotificationsTest {
 
     @Test fun `ready to send pops up and opens the share menu with the file`() {
         val file = File(SentFiles.dir(app).apply { mkdirs() }, "Clip.mp4").apply { writeText("x") }
-        val notification = Notifications(app, UUID.randomUUID()).readyToSend(file, "video/mp4")
+        val notification = Notifications(app, UUID.randomUUID()).readyToSend("Clip", SentFiles.uri(app, file), "video/mp4")
 
         val channel = app.getSystemService(NotificationManager::class.java).getNotificationChannel(notification.channelId)
         assertEquals(NotificationManager.IMPORTANCE_HIGH, channel.importance)
-        assertEquals(SentFiles.MAX_AGE_MS, notification.timeoutAfter)
 
         val chooser = shadowOf(notification.contentIntent).savedIntent
         assertEquals(Intent.ACTION_CHOOSER, chooser.action)

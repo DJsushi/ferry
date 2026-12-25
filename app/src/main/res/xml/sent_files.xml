@@ -1,3 +1,4 @@
 <paths>
-    <cache-path name="sent" path="sent/" />
+    <!-- FileProvider has no name for noBackupFilesDir, which sits next to files/. -->
+    <files-path name="sent" path="../no_backup/sent/" />
 </paths>

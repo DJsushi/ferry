@@ -1,6 +1,7 @@
 package dev.gaens.ferry.delivery
 
 import android.content.Context
+import android.content.Intent
 import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
@@ -35,6 +36,13 @@ object MediaLibrary {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) insert(context, file, type, "$root/Ferry", free)
             else copy(context, file, File(dir, free))
         }
+
+    /** False once the user deleted it, also while it is still in the gallery's bin. */
+    fun exists(context: Context, uri: Uri): Boolean = runCatching {
+        val column = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) MediaStore.MediaColumns.IS_TRASHED else null
+        context.contentResolver.query(uri, arrayOf(column ?: MediaStore.MediaColumns._ID), null, null, null)
+            ?.use { it.moveToFirst() && (column == null || it.getInt(0) == 0) } ?: false
+    }.getOrDefault(false)
 
     @RequiresApi(Build.VERSION_CODES.Q)
     private suspend fun insert(context: Context, file: File, type: MediaType, folder: String, name: String): Uri {
@@ -72,6 +80,10 @@ object MediaLibrary {
         }
     }
 }
+
+/** Opens a file in the app the user has for it. */
+fun viewFile(uri: Uri, mimeType: String): Intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, mimeType)
+    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
 
 /** The MIME type for a file's extension; a general one for types this Android does not know. */
 fun mimeType(file: File, type: MediaType): String =

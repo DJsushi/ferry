@@ -15,7 +15,7 @@ import androidx.core.content.ContextCompat
 import androidx.work.WorkManager
 import dev.gaens.ferry.R
 import dev.gaens.ferry.delivery.SentFiles
-import java.io.File
+import dev.gaens.ferry.delivery.viewFile
 import java.util.UUID
 
 /** The notifications of one fetch job, all under the job's own id. */
@@ -46,19 +46,16 @@ class Notifications(private val context: Context, private val job: UUID) {
     fun saved(title: String, uri: Uri?, mimeType: String): Notification = result(title, context.getString(R.string.saved), android.R.drawable.stat_sys_download_done)
         .apply {
             if (uri != null) {
-                val view = Intent(Intent.ACTION_VIEW).setDataAndType(uri, mimeType)
-                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-                setContentIntent(PendingIntent.getActivity(context, id, view, PendingIntent.FLAG_IMMUTABLE))
+                setContentIntent(PendingIntent.getActivity(context, id, viewFile(uri, mimeType), PendingIntent.FLAG_IMMUTABLE))
             }
         }.build()
 
     /** For a send whose sheet the user left; tapping it opens the share menu. */
-    fun readyToSend(file: File, mimeType: String): Notification =
-        result(file.nameWithoutExtension, context.getString(R.string.ready_to_send), android.R.drawable.stat_sys_download_done, READY)
+    fun readyToSend(title: String, uri: Uri, mimeType: String): Notification =
+        result(title, context.getString(R.string.ready_to_send), android.R.drawable.stat_sys_download_done, READY)
             .setPriority(NotificationCompat.PRIORITY_HIGH) // Android 7, which has no channels
-            .setTimeoutAfter(SentFiles.MAX_AGE_MS) // the file is deleted after that
             .setContentIntent(PendingIntent.getActivity(
-                context, id, SentFiles.shareMenu(context, file, mimeType).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE,
+                context, id, SentFiles.shareMenu(context, uri, mimeType).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE,
             ))
             .build()
 
@@ -70,7 +67,7 @@ class Notifications(private val context: Context, private val job: UUID) {
         .setOnlyAlertOnce(true) // the job and a sheet just left may both show the same end
 
     /** Under a tag, because WorkManager removes the progress notification of the same id at the end. */
-    fun showResult(notification: Notification) = show(notification, "result")
+    fun showResult(notification: Notification) = show(notification, TAG)
 
     fun cancelProgress() = manager.cancel(id)
 
@@ -81,9 +78,13 @@ class Notifications(private val context: Context, private val job: UUID) {
         ) manager.notify(tag, id, notification)
     }
 
-    private companion object {
-        const val PROGRESS = "progress"
-        const val RESULT = "result"
-        const val READY = "ready"
+    companion object {
+        private const val PROGRESS = "progress"
+        private const val RESULT = "result"
+        private const val READY = "ready"
+        private const val TAG = "result"
+
+        /** Takes back what [showResult] showed for the job with this notification [id]. */
+        fun cancelResult(context: Context, id: Int) = NotificationManagerCompat.from(context).cancel(TAG, id)
     }
 }

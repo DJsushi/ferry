@@ -18,6 +18,10 @@ data class FetchTarget(
     val artist: String? = null,
     val album: String? = null,
     val year: Int? = null,
+    /** `MediaItem.id` */
+    val id: String = url,
+    /** For Ferry's own list. */
+    val thumbnail: String? = null,
 ) {
     /**
      * Input for `--load-info-json`: yt-dlp reads the URL as usual, then lets these fields win. The
@@ -44,6 +48,8 @@ data class FetchTarget(
                 artist = track?.artists?.joinToString(", ")?.ifEmpty { null },
                 album = track?.album,
                 year = track?.year,
+                id = item.id,
+                thumbnail = track?.coverUrl ?: item.info.thumbnail,
             )
         }
     }
@@ -64,6 +70,8 @@ data class FetchRequest(val action: ShareAction, val choice: Choice, val link: S
         "artist" to target?.artist,
         "album" to target?.album,
         "year" to (target?.year ?: 0),
+        "id" to target?.id,
+        "thumbnail" to target?.thumbnail,
     )
 
     companion object {
@@ -79,6 +87,8 @@ data class FetchRequest(val action: ShareAction, val choice: Choice, val link: S
                     artist = data.getString("artist"),
                     album = data.getString("album"),
                     year = data.getInt("year", 0).takeIf { it != 0 },
+                    id = data.getString("id") ?: url,
+                    thumbnail = data.getString("thumbnail"),
                 )
             },
         )

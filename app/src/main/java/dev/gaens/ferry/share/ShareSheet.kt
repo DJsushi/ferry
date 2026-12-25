@@ -80,7 +80,8 @@ import kotlinx.coroutines.withContext
 /** What the sheet shows: still reading the link, the item with its offer, or a send under way. */
 sealed interface SheetState {
     data object Loading : SheetState
-    data class Ready(val item: MediaItem, val offer: Offer) : SheetState
+    /** [downloaded] are the choices whose file Ferry already has. */
+    data class Ready(val item: MediaItem, val offer: Offer, val downloaded: Set<Choice> = emptySet()) : SheetState
     /**
      * No choices, only progress and cancel. [item] is null while a send with a site default still
      * reads the link; a null [percent] means it cannot be counted.
@@ -142,9 +143,14 @@ fun SheetContent(
             val current = choice ?: ready.offer.initial
             Spacer(Modifier.height(8.dp))
             ChoiceRows(ready.offer, current) { choice = it }
-            if (Options.losesQuality(ready.item.info, current)) {
+            val notice = when {
+                current in ready.downloaded -> R.string.already_downloaded
+                Options.losesQuality(ready.item.info, current) -> R.string.quality_loss_mp3
+                else -> null
+            }
+            if (notice != null) {
                 Text(
-                    stringResource(R.string.quality_loss_mp3),
+                    stringResource(notice),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -284,7 +290,7 @@ val ChoiceSaver = androidx.compose.runtime.saveable.Saver<androidx.compose.runti
 
 /** Null until loaded, and on any failure: the preview then keeps its plain placeholder. */
 @Composable
-private fun rememberThumbnail(url: String): Bitmap? = produceState<Bitmap?>(null, url) {
+fun rememberThumbnail(url: String): Bitmap? = produceState<Bitmap?>(null, url) {
     value = withContext(Dispatchers.IO) {
         runCatching {
             val conn = (URL(url).openConnection() as HttpURLConnection).apply { connectTimeout = 10_000; readTimeout = 10_000 }

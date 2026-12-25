@@ -2,6 +2,7 @@ package dev.gaens.ferry.fetch
 
 import android.content.Context
 import android.content.pm.ServiceInfo
+import android.net.Uri
 import android.os.Build
 import android.util.Log
 import androidx.work.CoroutineWorker
@@ -18,6 +19,8 @@ import dev.gaens.ferry.engine.fastYouTube
 import dev.gaens.ferry.media.Choice
 import dev.gaens.ferry.media.MediaType
 import dev.gaens.ferry.media.Options
+import dev.gaens.ferry.recent.Download
+import dev.gaens.ferry.recent.RecentDownloads
 import dev.gaens.ferry.resolve.Resolver
 import dev.gaens.ferry.resolve.ShareFailure
 import dev.gaens.ferry.share.ShareAction
@@ -47,7 +50,7 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
                 FetchTarget.of(item)
             }
             title = target.title
-            deliver(request.action, target, choice, fastYouTube(target.url) { fetch(target, choice, it) })
+            deliver(request.action, target, choice, link.site)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -94,24 +97,52 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         dir.listFiles()?.singleOrNull { it.name.startsWith("media.") } ?: throw ShareFailure(R.string.fetch_failed)
     }
 
-    private suspend fun deliver(action: ShareAction, target: FetchTarget, choice: Choice, file: File): Result {
+    /** Hands over a file that is already there, or fetches it. */
+    private suspend fun deliver(action: ShareAction, target: FetchTarget, choice: Choice, site: String): Result {
+        val recent = RecentDownloads.of(applicationContext)
+        val known = recent.reuse(target.id, choice, action, notifications.id)
+        Log.i(TAG, "$action ${target.id}: ${known?.let { "reuse ${it.action} ${it.location}" } ?: "fetch"}")
+        if (known != null && (action == ShareAction.SEND || known.action == ShareAction.SAVE)) {
+            return done(action, target.title, known.uri(applicationContext), known.mimeType)
+        }
         val type = choice.type
-        val title = target.title
-        val artist = if (type == MediaType.AUDIO) target.artist ?: File(dir, "artist").takeIf { it.exists() }?.readText() else null
-        val name = { taken: (String) -> Boolean -> FileNames.of(title, artist, file.extension, taken) }
-        return when (action) {
+        // A copy sent before is saved under the name it has.
+        val file = known?.let { File(SentFiles.dir(applicationContext), it.location) } ?: fastYouTube(target.url) { fetch(target, choice, it) }
+        val name = { taken: (String) -> Boolean ->
+            if (known != null) FileNames.of(file.nameWithoutExtension, null, file.extension, taken)
+            else FileNames.of(target.title, artist(target, type), file.extension, taken)
+        }
+        val mimeType = mimeType(file, type)
+        val uri: Uri?
+        val location: String?
+        when (action) {
             ShareAction.SAVE -> {
-                val uri = MediaLibrary.save(applicationContext, file, type, name)
-                notifications.showResult(notifications.saved(title, uri, mimeType(file, type)))
-                Result.success()
+                uri = MediaLibrary.save(applicationContext, file, type, name)
+                location = uri?.toString()
             }
             ShareAction.SEND -> {
-                val mimeType = mimeType(file, type)
                 val sent = SentFiles.add(SentFiles.dir(applicationContext), file, name = name)
-                if (id !in Fetches.onScreen) notifications.showResult(notifications.readyToSend(sent, mimeType))
-                Result.success(workDataOf(FILE to sent.path, MIME_TYPE to mimeType))
+                uri = SentFiles.uri(applicationContext, sent)
+                location = sent.name
             }
         }
+        // Without a URI Ferry could not find the saved file again.
+        if (location != null) recent.add(Download(
+            target.id, target.title, site, target.thumbnail, choice, action, System.currentTimeMillis(), location, mimeType, notifications.id,
+        ))
+        return done(action, target.title, uri, mimeType)
+    }
+
+    private fun artist(target: FetchTarget, type: MediaType) =
+        if (type == MediaType.AUDIO) target.artist ?: File(dir, "artist").takeIf { it.exists() }?.readText() else null
+
+    private fun done(action: ShareAction, title: String, uri: Uri?, mimeType: String): Result {
+        if (action == ShareAction.SAVE) {
+            notifications.showResult(notifications.saved(title, uri, mimeType))
+            return Result.success()
+        }
+        if (id !in Fetches.onScreen) notifications.showResult(notifications.readyToSend(title, uri!!, mimeType))
+        return Result.success(workDataOf(TITLE to title, URI to uri.toString(), MIME_TYPE to mimeType))
     }
 
     companion object {
@@ -121,7 +152,8 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         /** Output data of a failed job: the string resource with the reason. */
         const val ERROR = "error"
         /** Output data of a finished send. */
-        const val FILE = "file"
+        const val TITLE = "title"
+        const val URI = "uri"
         const val MIME_TYPE = "mimeType"
     }
 }
