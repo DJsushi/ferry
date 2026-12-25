@@ -31,7 +31,7 @@ data class FetchTarget(
         artist?.let { put("meta_artist", it) }
         album?.let { put("meta_album", it) }
         year?.let { put("meta_date", it.toString()) }
-        cover?.let { put("thumbnails", listOf(mapOf("url" to it))) }
+        cover?.let { put("thumbnails", listOf(mapOf("url" to it, "http_headers" to mapOf("Accept" to "image/*")))) }
     })
 
     companion object {

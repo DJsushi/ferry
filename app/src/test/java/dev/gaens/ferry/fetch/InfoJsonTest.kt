@@ -28,4 +28,10 @@ class InfoJsonTest {
         assertEquals(setOf("_type", "url", "title", "meta_title"), json.fieldNames().asSequence().toSet())
         assertFalse(json.has("thumbnails"))
     }
+
+    /** Reddit's image server sends a web page to a client that asks for one, as yt-dlp does by default. */
+    @Test fun `the cover is asked for as a picture`() {
+        val json = json(FetchTarget("https://v.redd.it/x/DASHPlaylist.mpd", "Post", cover = "https://external-preview.redd.it/a.png"))
+        assertEquals("image/*", json["thumbnails"][0]["http_headers"]["Accept"].asText())
+    }
 }
