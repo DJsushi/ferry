@@ -36,3 +36,10 @@ Not verified yet:
 - Which apps take several files at once, and photos and videos together (part of 5.1).
 - Fetching a photo again when its address has expired after some days.
 - Fetching many items, such as 50 or more playlist videos, in one job.
+
+Ideas for later, each a change of its own:
+
+- Posts of private accounts the user follows: an optional sign-in per site, Instagram first, on the
+  site's own page inside Ferry. Ferry keeps only the cookies, out of backups, and uses them only
+  when a post cannot be read without a login. First find out whether yt-dlp reads private posts that
+  way. Risk: the site may lock an account that is used by an automated tool.
