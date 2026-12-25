@@ -19,6 +19,11 @@ opening, changing and closing its sheets. An animation SHALL NOT delay a downloa
 - **WHEN** the user opens a group and goes back
 - **THEN** the page comes in moving forward, and the list comes back moving backward
 
+#### Scenario: Swiping back from a group
+- **WHEN** the user starts the back gesture on a group's page and holds it
+- **THEN** the page shrinks with the finger and the list shows behind it; letting go opens the list, and moving
+  the finger back returns to the page
+
 #### Scenario: Files removed
 - **WHEN** the user removes files from the list
 - **THEN** their rows fade out and the others close the gap

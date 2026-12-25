@@ -1,10 +1,21 @@
 package dev.gaens.ferry.recent
 
+import androidx.activity.BackEventCompat
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.SeekableTransitionState
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.rememberTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -13,7 +24,6 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -21,15 +31,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -38,14 +51,17 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -55,6 +71,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
@@ -83,7 +100,9 @@ import dev.gaens.ferry.ui.fastEffects
 import dev.gaens.ferry.ui.moving
 import dev.gaens.ferry.ui.spatial
 import dev.gaens.ferry.ui.theme.FerryTheme
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -110,7 +129,9 @@ fun RecentScreen(
     val picked = files.orEmpty().filter { it.key in selected }
     val selecting = picked.isNotEmpty()
     val back = { if (selecting) selected = emptyList() else openJob = null }
-    BackHandler(selecting || open != null, back)
+    BackHandler(selecting, back)
+    val pages = remember { SeekableTransitionState(open?.get(0)?.job) }
+    val swipe = backSwipe(pages, open?.get(0)?.job, enabled = open != null && !selecting) { openJob = null }
 
     val buttons = remember { MutableTransitionState(false) }
     buttons.targetState = selecting
@@ -130,32 +151,8 @@ fun RecentScreen(
     }
 
     Scaffold(
-        topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    val title = if (selecting) stringResource(R.string.selected_count, picked.size) else open?.let { groupTitle(it) } ?: stringResource(R.string.recent_title)
-                    // A new count alone does not fade, or it would flicker with every tap.
-                    Fade(title to selecting, key = { (text, selecting) -> if (selecting) null else text }) { (text) ->
-                        Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                },
-                navigationIcon = {
-                    Fade(if (selecting) R.drawable.ic_remove else if (open != null) R.drawable.ic_back else null) { icon ->
-                        if (icon != null) IconButton(back) {
-                            Icon(painterResource(icon), stringResource(if (icon == R.drawable.ic_back) R.string.back else R.string.stop_selecting))
-                        }
-                    }
-                },
-                actions = {
-                    Fade(grouped.takeIf { !selecting && open == null }) { shown ->
-                        if (shown != null) IconButton({ openJob = null; onGrouped(!shown) }) {
-                            if (shown) Icon(painterResource(R.drawable.ic_files), stringResource(R.string.show_files))
-                            else Icon(painterResource(R.drawable.ic_groups), stringResource(R.string.show_groups))
-                        }
-                    }
-                },
-            )
-        },
+        // Each page has its own top bar, which takes care of the top.
+        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
         floatingActionButton = {
             // While the buttons leave nothing is picked any more, but they keep their count.
             var count by remember { mutableIntStateOf(0) }
@@ -182,46 +179,127 @@ fun RecentScreen(
         val filesState = rememberLazyListState()
         // The buttons must not cover the last row.
         val space by animateDpAsState(if (selecting) 88.dp else 0.dp, spatial(), label = "space")
-        AnimatedContent(
-            Page(grouped, open?.get(0)?.job), label = "page",
-            transitionSpec = {
-                val forward = if (targetState.job != null) 1 else -1
-                if (initialState.job == targetState.job) fadeThrough()
-                else (slideInHorizontally(spatial()) { forward * it / 10 } + fadeIn(effects())) togetherWith
-                    (slideOutHorizontally(spatial()) { -forward * it / 10 } + fadeOut(fastEffects()))
-            },
-        ) { page ->
-            // Of the page itself, not of where the user is by now: on its way out it still shows its own rows.
-            val files = if (page.job != null) groups.find { it[0].job == page.job }.orEmpty() else downloads.orEmpty().takeIf { !page.grouped }
-            val state = if (page.job != null) rememberLazyListState() else if (page.grouped) groupsState else filesState
-            LazyColumn(Modifier.fillMaxSize(), state, padding) {
-                if (downloads?.isEmpty() == true) item {
-                    Text(
-                        stringResource(R.string.no_downloads),
-                        moving().padding(16.dp),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        rememberTransition(pages, label = "page").AnimatedContent(transitionSpec = {
+            val forward = if (targetState != null) 1 else -1
+            if (swipe.on) ContentTransform(
+                fadeIn(whole(), initialAlpha = 0.5f),
+                // Letting go plays the second half, in which the page fades.
+                scaleOut(whole(), 0.8f) + slideOutHorizontally(whole()) { swipe.direction * it / 10 } + fadeOut(tween(SWIPE / 2, SWIPE / 2)),
+                targetContentZIndex = -1f, sizeTransform = null,
+            ) else ContentTransform(
+                slideInHorizontally(spatial()) { forward * it / 10 } + fadeIn(effects()),
+                slideOutHorizontally(spatial()) { -forward * it / 10 } + fadeOut(fastEffects()),
+                targetContentZIndex = forward.toFloat(), sizeTransform = null,
+            )
+        }) { job ->
+            // On its way out a page keeps its own rows, also when they were just removed.
+            var group by remember { mutableStateOf<List<Download>?>(null) }
+            if (job != null) groups.find { it[0].job == job }?.let { group = it }
+            val selecting = selecting && job == openJob
+            val corner by transition.animateDp({ whole() }, label = "corner") { if (it == EnterExitState.PostExit && swipe.on) 56.dp else 0.dp }
+            Surface(Modifier.fillMaxSize(), RoundedCornerShape(corner), MaterialTheme.colorScheme.background, shadowElevation = corner / 5) {
+                Column {
+                    CenterAlignedTopAppBar(
+                        title = {
+                            val title = if (selecting) stringResource(R.string.selected_count, picked.size) else group?.let { groupTitle(it) } ?: stringResource(R.string.recent_title)
+                            // A new count alone does not fade, or it would flicker with every tap.
+                            Fade(title to selecting, key = { (text, selecting) -> if (selecting) null else text }) { (text) ->
+                                Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        },
+                        navigationIcon = {
+                            Fade(if (selecting) R.drawable.ic_remove else if (group != null) R.drawable.ic_back else null) { icon ->
+                                if (icon != null) IconButton(back) {
+                                    Icon(painterResource(icon), stringResource(if (icon == R.drawable.ic_back) R.string.back else R.string.stop_selecting))
+                                }
+                            }
+                        },
+                        actions = {
+                            Fade(grouped.takeIf { !selecting && group == null }) { shown ->
+                                if (shown != null) IconButton({ openJob = null; onGrouped(!shown) }) {
+                                    if (shown) Icon(painterResource(R.drawable.ic_files), stringResource(R.string.show_files))
+                                    else Icon(painterResource(R.drawable.ic_groups), stringResource(R.string.show_groups))
+                                }
+                            }
+                        },
                     )
+                    AnimatedContent(grouped, transitionSpec = { fadeThrough() }, label = "mode") { grouped ->
+                        val files = group ?: downloads.orEmpty().takeIf { !grouped }
+                        val state = if (group != null) rememberLazyListState() else if (grouped) groupsState else filesState
+                        LazyColumn(Modifier.fillMaxSize(), state, padding) {
+                            if (downloads?.isEmpty() == true) item {
+                                Text(
+                                    stringResource(R.string.no_downloads),
+                                    moving().padding(16.dp),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            if (files == null) items(groups, key = { it[0].job }) { group ->
+                                val single = group.singleOrNull()
+                                if (single != null) FileRow(moving(), single, onClick = { onOpen(single) }, onSend = { onSend(group) })
+                                else Entry(moving(), group[0].thumbnail, groupTitle(group), groupDetails(group), onClick = { openJob = group[0].job }, onSend = { onSend(group) })
+                            } else items(files, key = { it.key }) { file ->
+                                val toggle = { selected = if (file.key in selected) selected - file.key else selected + file.key }
+                                FileRow(
+                                    moving(), file, if (selecting) file in picked else null,
+                                    onClick = { if (selecting) toggle() else onOpen(file) }, onLongClick = toggle, onSend = { onSend(listOf(file)) },
+                                )
+                            }
+                            item { Spacer(Modifier.height(space)) }
+                        }
+                    }
                 }
-                if (files == null) items(groups, key = { it[0].job }) { group ->
-                    val single = group.singleOrNull()
-                    if (single != null) FileRow(moving(), single, onClick = { onOpen(single) }, onSend = { onSend(group) })
-                    else Entry(moving(), group[0].thumbnail, groupTitle(group), groupDetails(group), onClick = { openJob = group[0].job }, onSend = { onSend(group) })
-                } else items(files, key = { it.key }) { file ->
-                    val toggle = { selected = if (file.key in selected) selected - file.key else selected + file.key }
-                    FileRow(
-                        moving(), file, if (selecting) file in picked else null,
-                        onClick = { if (selecting) toggle() else onOpen(file) }, onLongClick = toggle, onSend = { onSend(listOf(file)) },
-                    )
-                }
-                item { Spacer(Modifier.height(space)) }
             }
         }
     }
 }
 
-/** What the list shows: groups, single files, or the files of one [job]. */
-private data class Page(val grouped: Boolean, val job: Int?)
+/** How long the whole transition of a back gesture is, in milliseconds. */
+private const val SWIPE = 300
+/** Material's curve for back gestures: most of the preview shows early. */
+private val gestureEasing = CubicBezierEasing(0.1f, 0.1f, 0f, 1f)
+private fun <T> whole() = tween<T>(SWIPE, easing = LinearEasing)
+
+/** Whether the way back is, or was last, led by a gesture, and which way the page moves with it. */
+private class Swipe {
+    var on by mutableStateOf(false)
+    var direction = 1
+    var progress by mutableStateOf<Float?>(null)
+}
+
+/** Moves [pages] to [job], or along with the back gesture as far as its first half. */
+@Composable
+private fun backSwipe(pages: SeekableTransitionState<Int?>, job: Int?, enabled: Boolean, onBack: () -> Unit): Swipe {
+    val swipe = remember { Swipe() }
+    PredictiveBackHandler(enabled) { events ->
+        try {
+            // Nothing to preview with animations off, nor for the back button, which sends no events.
+            val animated = currentCoroutineContext()[MotionDurationScale]?.scaleFactor != 0f
+            events.collect {
+                if (animated) {
+                    swipe.on = true
+                    swipe.direction = if (it.swipeEdge == BackEventCompat.EDGE_LEFT) 1 else -1
+                    swipe.progress = gestureEasing.transform(it.progress)
+                }
+            }
+            onBack()
+        } finally {
+            swipe.progress = null
+        }
+    }
+    val progress = swipe.progress
+    LaunchedEffect(progress, job) {
+        if (progress != null) return@LaunchedEffect pages.seekTo(progress / 2, null)
+        if (pages.currentState != job) pages.animateTo(job)
+        else if (pages.targetState != job) { // the gesture was taken back
+            animate(pages.fraction, 0f, animationSpec = spatial()) { value, _ -> launch { pages.seekTo(value.coerceIn(0f, 1f)) } }
+            pages.snapTo(job)
+        }
+        swipe.on = false
+    }
+    return swipe
+}
 
 @Composable
 private fun groupTitle(group: List<Download>) = group[0].post ?: stringResource(R.string.items, group.size)

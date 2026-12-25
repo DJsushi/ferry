@@ -1,5 +1,8 @@
 package dev.gaens.ferry.recent
 
+import androidx.activity.BackEventCompat
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -256,6 +259,31 @@ class RecentScreenTest {
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
         assertTrue("$before $between ${left()}", between > before && between < left())
+    }
+
+    @Test fun `the back gesture previews the list behind a group's page`() {
+        downloads = post + song
+        lateinit var back: OnBackPressedDispatcher
+        compose.setContent {
+            back = LocalOnBackPressedDispatcherOwner.current!!.onBackPressedDispatcher
+            FerryTheme { RecentScreen(downloads, true, {}, {}, {}, { _, _ -> }) }
+        }
+        fun swipe() = compose.runOnIdle {
+            back.dispatchOnBackStarted(BackEventCompat(0f, 0f, 0f, BackEventCompat.EDGE_LEFT))
+            back.dispatchOnBackProgressed(BackEventCompat(100f, 0f, 0.5f, BackEventCompat.EDGE_LEFT))
+        }
+        text("Post by natgeo").performClick()
+        text("Recent downloads").assertDoesNotExist()
+        swipe()
+        text("Two").assertExists()
+        text("Recent downloads").assertExists()
+        compose.runOnIdle { back.dispatchOnBackCancelled() }
+        text("Two").assertExists()
+        text("Recent downloads").assertDoesNotExist()
+        swipe()
+        compose.runOnIdle { back.onBackPressed() }
+        text("Two").assertDoesNotExist()
+        text("Recent downloads").assertExists()
     }
 
     @Test fun `the empty state shows only once the list is read`() {

@@ -26,6 +26,13 @@ Compose API is still experimental), choosing speeds.
 
 *Alternative:* own durations and easings, which would drift from the components.
 
+### Back gesture previews the list
+On a group's page the gesture drives the way back (Material's predictive back): the page, its top bar included,
+shrinks to 90 % with rounded corners over the list, and letting go plays the rest. With the back button, or with
+animations off, there is no preview. Leaving Ferry and closing sheets already have theirs, from Android and
+from Material's sheet; those follow the finger whatever Ferry's switch says. The manifest opts in for Android 13
+to 15; from 16 on it is the default.
+
 ### One switch through Compose's duration scale
 Every Compose animation, those inside Material's components included, multiplies its duration by the
 window's `MotionDurationScale`; this is how Android's "Remove animations" works. Ferry gives its windows

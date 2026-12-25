@@ -5,6 +5,7 @@
 - [x] 1.1 Shared transitions, the duration scale and the "Animations" switch in the settings; verify unit tests for the scale (switch, Android's setting, kept after a restart) and a Compose UI test for the switch
 - [x] 1.2 Recent downloads: selecting, removing, lists, group page and tabs; verify the existing list tests and frames from the emulator
 - [x] 1.3 Share sheet and settings sheets, including closing and a second press; verify Compose UI tests and frames from the emulator
+- [x] 1.4 Back gesture on a group's page previews the list; verify Compose UI tests for holding, cancelling and finishing it, and frames from the emulator
 
 ## 2. Integration
 
