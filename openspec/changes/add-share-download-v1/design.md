@@ -18,6 +18,16 @@ Constraints found while exploring (2026-12-24):
 - A share-menu intent filter can match only action, category, data URI and MIME type. Shared
   links arrive in `EXTRA_TEXT`, so Ferry cannot limit itself to certain apps or sites.
 - Google Play rejects YouTube downloaders, so distribution is GitHub releases (F-Droid later).
+- Since late May 2026 Reddit refuses logged-out `.json` requests, and yt-dlp's Reddit extractor
+  now always asks for a login (yt-dlp #17856, no fix planned). Checked 2026-12-25: the embed page
+  `embed.reddit.com/r/<sub>/comments/<id>/`, fetched with a browser User-Agent, holds the post's
+  `v.redd.it/<id>`; `v.redd.it/<id>/DASHPlaylist.mpd` downloads without cookies, and yt-dlp's
+  generic extractor joins its h264 video and aac audio. The normal post page needs a browser TLS
+  fingerprint and a JS challenge.
+- yt-dlp's YouTube Music search gives only titles when flat; full results took 26 s for five
+  songs on a desktop (one JS challenge per result). YouTube Music's own search API (InnerTube
+  `youtubei/v1/search`, `WEB_REMIX` client, songs filter) returns title, artists, album and
+  duration in one request (0.6 s), without an account; spotDL uses it through ytmusicapi.
 
 ## Goals / Non-Goals
 
@@ -64,6 +74,13 @@ runtime (blocked by the Android 10 execution rule above).
 The engine is initialised once, off the main thread, on first use; the first share after
 install waits for it to unpack its zipped Python and ffmpeg.
 
+### Ferry resolves, yt-dlp fetches
+Ferry's own code only turns a link into something yt-dlp can fetch: a Spotify track into a
+YouTube video ID, a Reddit post into a `v.redd.it` DASH manifest. Downloading, joining streams,
+converting and tagging always go through yt-dlp and ffmpeg, which also cover every other site
+and update without an app update. A resolver is added only where yt-dlp's own path is blocked or
+too slow, and is dropped once yt-dlp handles it again.
+
 ### Options map onto yt-dlp format selection
 - Video, height H, MP4: prefer H.264 + AAC so the merge is a remux, not a re-encode, e.g.
   `-S res:H,vcodec:h264,acodec:m4a` with `--merge-output-format mp4`.
@@ -83,7 +100,8 @@ needing a video re-encode).
       |
   LinkParser --> (url, site)              pure Kotlin
       |
-  Resolver --> List<MediaItem>            Spotify page + YT Music search, or yt-dlp metadata
+  Resolver --> List<MediaItem>            Spotify page + YT Music search, Reddit embed page ->
+                                          DASH manifest, or yt-dlp metadata
       |                                   v1: more than one item -> "not supported yet"
   options = site default ?: sheet choice
       |
@@ -96,14 +114,24 @@ loop, not a new flow. Each fetch is one WorkManager job keyed by a share id; the
 the job for Send, a notification shows it for Save.
 
 ### Spotify resolution copies spotDL's approach
-Read the track page's meta tags (see Context), then search YouTube Music songs through yt-dlp's
-YouTube Music search, and score each result: normalised title similarity, artist overlap, and a
+Read the track page's meta tags (see Context), then search YouTube Music songs with one InnerTube
+request from Kotlin, as ytmusicapi does (see Context), and score each result: normalised title similarity, artist overlap, and a
 duration penalty, with a hard duration cut-off. The highest score above a minimum wins.
 Starting values (to tune against a fixture set of real tracks): duration tolerance ±7 s or 5 %,
 whichever is larger; minimum score 70 of 100, as in spotDL. Tags for the file come from Spotify,
 not YouTube.
 *Alternatives:* Spotify Web API (restricted, see Context); song.link (third-party dependency,
 kept as a possible later shortcut).
+
+### Reddit resolved through the embed page
+A Kotlin resolver follows `/r/<sub>/s/<code>` share links to the post URL, fetches the post's
+embed page with a browser User-Agent, and reads the `v.redd.it` video ID, title and thumbnail
+from it (the DASH manifest carries no title). It hands `https://v.redd.it/<id>/DASHPlaylist.mpd`
+to the engine. When the embed route fails, a hidden WebView loads the post page and reads the
+same ID: it runs real Chrome, so Reddit's TLS check and JS challenge pass on their own.
+*Alternatives:* yt-dlp with Reddit cookies (needs a login, a non-goal); curl_cffi impersonation
+(not available on Android); fix-embed proxies such as rxddit and vxreddit (they hit the same
+block).
 
 ### Site defaults in DataStore
 Defaults are a small serialized list keyed by `(site, action)` in Jetpack DataStore. No
@@ -139,6 +167,11 @@ yt-dlp's stable channel, checked at most once a day by a periodic WorkManager jo
 - [Wrong song matched] → the sheet previews the matched track; doubtful matches are refused.
 - [Ferry shows up in every app that shares text] → unavoidable on Android; Ferry closes at once
   on text without a link.
+- [The InnerTube search response changes shape] → parser covered by a saved-response fixture; a
+  failed search is reported, not treated as "no matching song".
+- [Reddit closes the embed route; the page already loads Cloudflare Turnstile] → WebView
+  fallback; resolver covered by a saved embed-page fixture; "This link isn't supported" when no
+  video ID is found.
 - [Downloading breaks the sites' terms of service] → no Play listing; stated in the README.
 
 ## Migration Plan
@@ -155,3 +188,5 @@ ones.
 - How to apply Spotify tags: yt-dlp metadata overrides or a separate ffmpeg pass.
 - Final duration tolerance and minimum score, after testing on real tracks.
 - Whether song.link is worth adding as a fast path.
+- Whether real Reddit `/s/` share links redirect without a challenge (an invalid code returns a
+  plain 307 to the subreddit).

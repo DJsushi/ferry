@@ -8,3 +8,8 @@ video or audio. Spotify tracks are matched to YouTube Music.
 - Build: `./gradlew :app:assembleDebug`. Package `dev.gaens.ferry`, minSdk 24, targetSdk 37.
 - Every APK must stay under 100 MB; re-measure after any engine library bump.
 - Commits: Conventional Commits, branch `master`.
+- Pure-Kotlin logic (parsing, scoring, fallback, file names, engine arguments, error mapping) is
+  test-first: write the spec scenario as a failing test, then the code. Parsers of outside data
+  start from a real saved fixture. UI, WorkManager, MediaStore and engine work is tested after,
+  plus emulator checks.
+- Never change an existing test's expectation just to make it pass; tell the user why first.

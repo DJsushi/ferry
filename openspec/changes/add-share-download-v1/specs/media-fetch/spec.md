@@ -27,6 +27,18 @@ the result has both picture and sound.
 - **WHEN** a Reddit video whose picture and sound are served separately is fetched as video
 - **THEN** the resulting file plays with both picture and sound
 
+### Requirement: Reddit without an account
+Ferry SHALL fetch public Reddit video posts without a Reddit account, including links shared
+from the Reddit app as `/r/<sub>/s/<code>` short links.
+
+#### Scenario: Public video from the Reddit app
+- **WHEN** a `https://www.reddit.com/r/<sub>/s/<code>` link to a public video post is shared
+- **THEN** Ferry fetches the video with sound without asking for a login
+
+#### Scenario: Post without a Reddit video
+- **WHEN** a shared Reddit post has no video hosted on Reddit
+- **THEN** Ferry shows "This link isn't supported" and closes
+
 ### Requirement: Audio files tagged
 Audio files SHALL carry title, artist and cover art when the source provides them. For music
 resolved from a Spotify link, the tags SHALL come from the Spotify track (title, artists,

@@ -36,8 +36,9 @@ both behind one share flow.
   option.
 - `site-defaults`: stored per-site, per-action defaults that skip the sheet, and the settings
   screen that lists, edits and removes them.
-- `media-fetch`: downloading audio or video from a link with the chosen options, converting
-  and tagging it, progress and errors, and keeping the download engine up to date.
+- `media-fetch`: downloading audio or video from a link with the chosen options, including
+  Reddit posts without an account, converting and tagging it, progress and errors, and keeping
+  the download engine up to date.
 - `music-link-resolution`: turning a Spotify track link into the matching YouTube Music track.
 - `media-delivery`: what happens to a finished file: saved to shared storage (Save) or handed
   to another app and cleaned up afterwards (Send).
@@ -53,6 +54,7 @@ None (new project).
 - ABI splits are required: a universal APK with all four ABIs would be about 194 MB.
 - The installed size is larger than the APK, because the engine unpacks its zipped Python and
   ffmpeg on first run.
-- Network access to the shared sites, YouTube Music and `open.spotify.com`.
+- Network access to the shared sites, YouTube Music, `open.spotify.com`, `embed.reddit.com` and
+  `v.redd.it`.
 - Downloading from these services breaks their terms of service; Google Play does not accept
   such apps, so Ferry ships outside it.
