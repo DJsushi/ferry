@@ -13,12 +13,27 @@ android {
         applicationId = "dev.gaens.ferry"
         minSdk = 24
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.0.1"
+        val version = "0.0.1" // x-release-please-version
+        versionName = version
+        // 1.2.3 is 10203, so every release counts as newer than the ones before it.
+        versionCode = version.split(".").fold(0) { code, part -> code * 100 + part.toInt() }
+    }
+
+    // Without a key in the environment the release build stays unsigned.
+    signingConfigs {
+        System.getenv("FERRY_KEYSTORE")?.let { keystore ->
+            create("release") {
+                storeFile = file(keystore)
+                storePassword = System.getenv("FERRY_KEYSTORE_PASSWORD")
+                keyAlias = "ferry"
+                keyPassword = storePassword
+            }
+        }
     }
 
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
             optimization {
                 enable = true
             }
