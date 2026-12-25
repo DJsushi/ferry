@@ -26,14 +26,14 @@
 
 ## 5. Integration
 
-- [ ] 5.1 On a real phone, send a mixed carousel and an X post to a Telegram chat, and save three videos of a playlist; verify every file arrives and note any app that refuses them as a new task
+- [x] 5.1 On a real phone, send a mixed carousel and an X post to a Telegram chat, and save three videos of a playlist; verify every file arrives and note any app that refuses them as a new task
 
 ## Follow-ups
 
 Not verified yet:
 
 - An X post that mixes photos and videos; the order is only tested on a made-up response.
-- Which apps take several files at once, and photos and videos together (part of 5.1).
+- Which apps besides Telegram take several files at once, and photos and videos together.
 - Fetching a photo again when its address has expired after some days.
 - Fetching many items, such as 50 or more playlist videos, in one job.
 
