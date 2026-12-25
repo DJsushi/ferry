@@ -16,3 +16,26 @@ video or audio. Spotify tracks are matched to YouTube Music.
   start from a real saved fixture. UI, WorkManager, MediaStore and engine work is tested after,
   plus emulator checks.
 - Never change an existing test's expectation just to make it pass; tell the user why first.
+
+## Working agreements
+
+- Work through `openspec/changes/<change>/tasks.md` with the openspec-apply-change skill; tick a
+  task only after its check passed. Commit after each finished task.
+- Anything left unverified goes into the change's "Follow-ups" section of `tasks.md` right away;
+  open decisions go into `design.md` "Open Questions". `shortcut:` comments only for code limits.
+- Ask before a `design.md` edit that changes or adds a decision; recording something already
+  agreed needs no ask.
+- UI follows Material 3 as recorded in `design.md` ("Sheet layout follows Material 3").
+
+## Running it on this machine (NixOS)
+
+- Gradle needs to run outside the sandbox (its home is read-only inside).
+- Emulator, headless:
+  `steam-run ~/Android/Sdk/emulator/emulator -avd Medium_Phone_API_37.0 -no-snapshot-save -no-boot-anim -no-window -gpu swiftshader_indirect`
+  then `adb wait-for-device` and wait for `getprop sys.boot_completed` = 1. Stop it when done.
+- Install: `adb install -r app/build/outputs/apk/debug/app-x86_64-debug.apk`.
+- Share a link to Ferry:
+  `adb shell am start -a android.intent.action.SEND -t text/plain -n dev.gaens.ferry/.ShareSave --es android.intent.extra.TEXT "'<url>'"`
+  (`.ShareSend` for Send). Logs: `adb logcat -s FerryShare`. Screenshots: `adb exec-out screencap -p`.
+- A "System UI isn't responding" dialog shows up now and then on the emulator: tap Wait.
+- 360 dp wide screen for layout checks: `adb shell wm density 480`; undo with `wm density reset`.
