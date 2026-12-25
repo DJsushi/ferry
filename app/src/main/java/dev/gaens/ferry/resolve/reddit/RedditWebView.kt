@@ -2,6 +2,8 @@ package dev.gaens.ferry.resolve.reddit
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Bitmap
+import android.os.SystemClock
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import com.fasterxml.jackson.databind.ObjectMapper
@@ -20,8 +22,11 @@ object RedditWebView {
     private val mapper = ObjectMapper()
     private const val TIMEOUT_MS = 25_000L
     private const val POLL_MS = 500L
+    /** Time without a new load that ends the search; Reddit's bot check reloads the page about 0.2 s after a load. */
+    private const val SETTLED_MS = 3_000L
+    // Only inside the post: the rest of the page can hold ads and other posts with videos of their own.
     private const val READ = """(() => {
-        const m = document.documentElement.outerHTML.match(/https:\/\/v\.redd\.it\/([a-z0-9]+)\//);
+        const m = document.querySelector("shreddit-post")?.outerHTML.match(/https:\/\/v\.redd\.it\/([a-z0-9]+)\//);
         if (!m) return null;
         const meta = n => document.querySelector('meta[property="' + n + '"]')?.content || null;
         const h1 = document.querySelector('h1')?.textContent?.trim() || null;
@@ -30,16 +35,21 @@ object RedditWebView {
 
     @SuppressLint("SetJavaScriptEnabled")
     suspend fun video(context: Context, url: String): Reddit.Video? = withContext(Dispatchers.Main) {
+        var loadedAt: Long? = null // null while a page loads
         val web = WebView(context.applicationContext).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
-            webViewClient = WebViewClient() // keep redirects and the challenge reload inside this view
+            // Having a client also keeps redirects and the challenge reload inside this view.
+            webViewClient = object : WebViewClient() {
+                override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) { loadedAt = null }
+                override fun onPageFinished(view: WebView, url: String) { loadedAt = SystemClock.elapsedRealtime() }
+            }
             loadUrl(url)
         }
         try {
             withTimeoutOrNull(TIMEOUT_MS) {
                 var found: Reddit.Video? = null
-                while (found == null) {
+                while (found == null && loadedAt.let { it == null || SystemClock.elapsedRealtime() - it < SETTLED_MS }) {
                     delay(POLL_MS)
                     found = parse(web.evaluate(READ))
                 }

@@ -150,7 +150,7 @@ needing a video re-encode).
       |
   Resolver --> List<MediaItem>            Spotify page + YT Music search, Reddit embed page ->
                                           DASH manifest, or yt-dlp metadata
-      |                                   v1: more than one item -> "not supported yet"
+      |                                   v1: more than one item -> the first one
   options = site default ?: sheet choice
       |
   FetchWorker (per item) --> file         WorkManager, foreground (dataSync)
@@ -186,7 +186,9 @@ A Kotlin resolver follows `/r/<sub>/s/<code>` share links to the post URL, fetch
 embed page with a browser User-Agent, and reads the `v.redd.it` video ID, title and thumbnail
 from it (the DASH manifest carries no title). It hands `https://v.redd.it/<id>/DASHPlaylist.mpd`
 to the engine. When the embed route fails, a hidden WebView loads the post page and reads the
-same ID: it runs real Chrome, so Reddit's TLS check and JS challenge pass on their own.
+same ID: it runs real Chrome, so Reddit's TLS check and JS challenge pass on their own. It looks
+only inside the post, because ads and other posts on the page have videos of their own, and gives
+up 3 seconds after the last page load (the challenge reloads the page about 0.2 s after a load).
 *Alternatives:* yt-dlp with Reddit cookies (needs a login, a non-goal); curl_cffi impersonation
 (not available on Android); fix-embed proxies such as rxddit and vxreddit (they hit the same
 block).
