@@ -33,7 +33,7 @@ item has no video, Ferry SHALL fetch audio with the item's best quality.
 - **THEN** Ferry fetches 720p
 
 ### Requirement: Settings screen lists defaults
-Opening Ferry from the launcher SHALL show a settings screen that lists every stored default,
+Ferry, opened from the launcher, SHALL offer a settings screen that lists every stored default,
 grouped by site, with its action, type, quality and format. It SHALL show an empty state when
 there are none.
 

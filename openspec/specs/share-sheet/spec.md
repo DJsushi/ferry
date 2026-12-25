@@ -110,3 +110,11 @@ Finding it SHALL NOT delay the button or any other part of the sheet.
 #### Scenario: No estimate possible
 - **WHEN** neither a size nor a bitrate with a duration can be found
 - **THEN** the button shows its label alone and still works
+
+### Requirement: Already downloaded notice
+When the current choice matches a file Ferry can reuse, the sheet SHALL say that it is already
+downloaded.
+
+#### Scenario: Choice matches, then not
+- **WHEN** the sheet shows "Already downloaded" for 720p and the user picks 1080p
+- **THEN** the notice disappears
