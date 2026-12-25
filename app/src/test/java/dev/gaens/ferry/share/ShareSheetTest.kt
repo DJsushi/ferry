@@ -157,6 +157,37 @@ class ShareSheetTest {
         assertEquals(listOf(stored), sent.map { it.choice })
     }
 
+    @Test fun `leaving a send default while the link is read lets the job read it`() {
+        val stored = Choice(MediaType.AUDIO, Quality.Bitrate(192), Format.MP3)
+        runBlocking { defaults.set(SiteDefault("open.spotify.com", ShareAction.SEND, stored)) }
+        val sent = mutableListOf<FetchRequest>()
+        val model = ShareViewModel(defaults, { _, request -> sent += request; flowOf(FetchState.Running(null)) }) { CompletableDeferred<List<MediaItem>>().await() }
+        model.start(spotifyLink, ShareAction.SEND)
+        showSheet(model, ShareAction.SEND)
+        compose.onNodeWithText("Cancel").assertIsEnabled()
+
+        model.leave()
+        model.leave()
+        assertEquals(listOf(FetchRequest(ShareAction.SEND, stored, spotifyLink.url)), sent)
+    }
+
+    @Test fun `leaving starts nothing when the job already runs or nothing was chosen`() {
+        val sent = mutableListOf<FetchRequest>()
+        fun model() = ShareViewModel(defaults, { _, request -> sent += request; flowOf(FetchState.Running(null)) }) { listOf(rickItem) }
+            .apply { start(spotifyLink, ShareAction.SEND) }
+        val asking = model()
+        showSheet(asking, ShareAction.SEND)
+        compose.onNodeWithText("Send").assertIsEnabled()
+        asking.leave()
+        assertEquals(emptyList<FetchRequest>(), sent)
+
+        runBlocking { defaults.set(SiteDefault("open.spotify.com", ShareAction.SEND, Choice(MediaType.AUDIO, Quality.Best, Format.MP3))) }
+        val running = model()
+        compose.waitForIdle()
+        running.leave()
+        assertEquals(listOf(rickItem.url), sent.map { it.target?.url })
+    }
+
     @Test fun `remember stores the choice for this site and action only`() {
         val model = ShareViewModel(defaults) { listOf(rickItem) }
         model.start(spotifyLink, ShareAction.SAVE)

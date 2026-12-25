@@ -117,6 +117,7 @@ class ShareActivity : ComponentActivity() {
         if (isChangingConfigurations) return
         Fetches.onScreen -= model.id
         if (isFinishing) return
+        model.leave()
         background = lifecycleScope.launch {
             val end = model.end.filterNotNull().first { it !is ShareEnd.Save }
             val notifications = Notifications(this@ShareActivity, model.id)

@@ -209,6 +209,8 @@ edits the same store.
   Recents) as soon as another app opens, and ignores a share menu opened from the background. The
   job then posts "Ready to send" on its own high-importance channel, so it pops up; the
   notification goes when the file does, after 24 hours. Only Cancel, swipe or back stops the job.
+  With a send default the sheet reads the link first; leaving before that is done hands the link to
+  the job, which reads it again itself.
 - Notifications: `POST_NOTIFICATIONS` is requested on API 33+ the first time Save or Send is used;
   if denied, both still work and only the notices are missing.
 

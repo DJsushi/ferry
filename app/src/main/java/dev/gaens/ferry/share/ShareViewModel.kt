@@ -17,6 +17,7 @@ import dev.gaens.ferry.resolve.ShareFailure
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
@@ -47,6 +48,9 @@ class ShareViewModel(
     var pendingSave: FetchRequest? = null
     private lateinit var link: SharedLink
     private lateinit var action: ShareAction
+    private var reading: Job? = null
+    /** A send default whose link is still being read here, so that no job knows of it yet. */
+    private var unread: Choice? = null
     /** Names the share in a notification: the item once known, its site before that. */
     val title: String get() = (state.value as? SheetState.Fetching)?.item?.info?.title ?: link.site
 
@@ -54,12 +58,13 @@ class ShareViewModel(
         if (::link.isInitialized) return
         this.link = link
         this.action = action
-        viewModelScope.launch {
+        reading = viewModelScope.launch {
             val default = defaults.get(link.site, action)
             if (default != null && action == ShareAction.SAVE) {
                 end.value = ShareEnd.Save(FetchRequest(action, default, link.url)) // the job reads the link
                 return@launch
             }
+            unread = default
             state.value = if (default == null) SheetState.Loading else SheetState.Fetching(null, null)
             val item = try {
                 resolver.resolve(link).single() // v1: one item per share
@@ -67,12 +72,27 @@ class ShareViewModel(
                 throw e
             } catch (e: Exception) {
                 Log.w("FerryShare", "resolve failed", e)
+                unread = null
                 end.value = ShareEnd.Message((e as? ShareFailure)?.messageRes ?: R.string.link_unreadable)
                 return@launch
             }
             if (default == null) state.value = SheetState.Ready(item, Options.offer(item.info))
-            else send(item, Options.fit(default, item.info))
+            else {
+                unread = null
+                send(item, Options.fit(default, item.info))
+            }
         }
+    }
+
+    /**
+     * The user switches away. Android may drop the sheet now, so a send default whose link is still
+     * being read here goes to the job, which reads the link itself.
+     */
+    fun leave() {
+        val choice = unread ?: return
+        unread = null
+        reading?.cancel()
+        viewModelScope.launch { follow(null, FetchRequest(action, choice, link.url)) }
     }
 
     /** The sheet's action button. */
@@ -86,8 +106,11 @@ class ShareViewModel(
         }
     }
 
-    private suspend fun send(item: MediaItem, choice: Choice) {
-        send(id, FetchRequest(ShareAction.SEND, choice, link.url, FetchTarget.of(item))).collect {
+    private suspend fun send(item: MediaItem, choice: Choice) =
+        follow(item, FetchRequest(ShareAction.SEND, choice, link.url, FetchTarget.of(item)))
+
+    private suspend fun follow(item: MediaItem?, request: FetchRequest) {
+        send(id, request).collect {
             when (it) {
                 is FetchState.Running -> state.value = SheetState.Fetching(item, it.percent)
                 is FetchState.Done -> end.value = ShareEnd.Send(it.file, it.mimeType)

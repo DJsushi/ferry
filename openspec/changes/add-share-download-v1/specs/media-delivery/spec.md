@@ -53,6 +53,10 @@ no such notification is shown.
 - **WHEN** the user opens another app during a send and the file becomes ready
 - **THEN** a "Ready to send" notification pops up, and tapping it opens the Android share menu with the file
 
+#### Scenario: User leaves while a send with a site default still reads the link
+- **WHEN** a site default skips the choices and the user opens another app before the link has been read
+- **THEN** the send goes on and ends in the same notification
+
 #### Scenario: User cancels
 - **WHEN** the user presses "Cancel", swipes the sheet away or presses back
 - **THEN** the send stops and no notification follows
