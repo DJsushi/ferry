@@ -10,6 +10,7 @@ import dev.gaens.ferry.fetch.FetchRequest
 import dev.gaens.ferry.fetch.FetchState
 import dev.gaens.ferry.fetch.FetchTarget
 import dev.gaens.ferry.media.Choice
+import dev.gaens.ferry.media.MediaInfo
 import dev.gaens.ferry.media.Options
 import dev.gaens.ferry.resolve.LinkResolver
 import dev.gaens.ferry.resolve.MediaItem
@@ -21,6 +22,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** How a share ends in the activity: the sheet closes and this happens. */
@@ -37,6 +39,8 @@ sealed interface ShareEnd {
 class ShareViewModel(
     private val defaults: SiteDefaults,
     private val send: (UUID, FetchRequest) -> Flow<FetchState> = { _, _ -> emptyFlow() },
+    /** Fills in the sizes that the item's site left out. */
+    private val askSizes: suspend (MediaInfo) -> MediaInfo = { it },
     private val resolver: LinkResolver,
 ) : ViewModel() {
     /** The share's id, and its job's. */
@@ -76,8 +80,12 @@ class ShareViewModel(
                 end.value = ShareEnd.Message((e as? ShareFailure)?.messageRes ?: R.string.link_unreadable)
                 return@launch
             }
-            if (default == null) state.value = SheetState.Ready(item, Options.offer(item.info))
-            else {
+            if (default == null) {
+                state.value = SheetState.Ready(item, Options.offer(item.info))
+                val info = askSizes(item.info)
+                // The user may have pressed the button meanwhile.
+                state.update { if (it is SheetState.Ready) it.copy(item = item.copy(info = info)) else it }
+            } else {
                 unread = null
                 send(item, Options.fit(default, item.info))
             }

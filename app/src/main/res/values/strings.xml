@@ -22,6 +22,7 @@
     <string name="remember_for_site">Remember for this site</string>
     <string name="action_download">Download</string>
     <string name="action_send">Send</string>
+    <string name="action_with_size">%1$s - about %2$s</string>
     <string name="link_unreadable">Couldn\'t read the link</string>
     <string name="matched_song">%1$s · YouTube Music</string>
     <string name="no_network">No internet connection</string>

@@ -3,6 +3,7 @@ package dev.gaens.ferry.share
 import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.text.format.Formatter
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.LinearEasing
@@ -52,6 +53,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -67,6 +69,7 @@ import dev.gaens.ferry.media.MediaType
 import dev.gaens.ferry.media.Offer
 import dev.gaens.ferry.media.Options
 import dev.gaens.ferry.media.Quality
+import dev.gaens.ferry.media.SizeEstimate
 import dev.gaens.ferry.resolve.MediaItem
 import dev.gaens.ferry.ui.theme.FerryTheme
 import java.net.HttpURLConnection
@@ -160,7 +163,10 @@ fun SheetContent(
             enabled = ready != null,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text(stringResource(if (action == ShareAction.SEND) R.string.action_send else R.string.action_download))
+            val label = stringResource(if (action == ShareAction.SEND) R.string.action_send else R.string.action_download)
+            val size = ready?.let { SizeEstimate.of(it.item.info, choice ?: it.offer.initial) }
+                ?.let { Formatter.formatShortFileSize(LocalContext.current, it) }
+            Text(if (size == null) label else stringResource(R.string.action_with_size, label, size))
         }
     }
 }

@@ -22,6 +22,7 @@ import dev.gaens.ferry.media.Format
 import dev.gaens.ferry.media.MediaInfo
 import dev.gaens.ferry.media.MediaType
 import dev.gaens.ferry.media.Quality
+import dev.gaens.ferry.media.Stream
 import dev.gaens.ferry.resolve.MediaItem
 import dev.gaens.ferry.resolve.ShareFailure
 import dev.gaens.ferry.resolve.spotify.SpotifyTrack
@@ -90,6 +91,39 @@ class ShareSheetTest {
         compose.onNodeWithText("Download").assertIsNotEnabled()
         answer.complete(listOf(rickItem))
         compose.onNodeWithText("Download").assertIsEnabled()
+    }
+
+    private val sizedItem = rickItem.copy(info = rickItem.info.copy(site = "youtube.com", heights = setOf(1080, 480), streams = listOf(
+        Stream(true, true, 480, "avc1", "mp4a", 0, 20_000_000, null),
+        Stream(true, true, 1080, "avc1", "mp4a", 0, 60_000_000, null),
+    )))
+
+    @Test fun `the button's size follows the quality`() {
+        showSheet(ShareViewModel(defaults) { listOf(sizedItem) }.apply { start(spotifyLink, ShareAction.SEND) }, ShareAction.SEND)
+
+        compose.onNodeWithText("Send - about 60 MB").assertIsEnabled()
+        compose.onNodeWithText("480p").performClick()
+        compose.onNodeWithText("Send - about 20 MB").assertIsEnabled()
+    }
+
+    @Test fun `the button works before its size is known`() {
+        val answer = CompletableDeferred<MediaInfo>()
+        val unsized = sizedItem.copy(info = sizedItem.info.copy(streams = emptyList()))
+        showSheet(ShareViewModel(defaults, askSizes = { answer.await() }) { listOf(unsized) }.apply { start(spotifyLink, ShareAction.SAVE) })
+
+        compose.onNodeWithText("Download").assertIsEnabled()
+        compose.onNodeWithText("480p").performClick()
+        answer.complete(sizedItem.info)
+        compose.onNodeWithText("Download - about 20 MB").assertIsEnabled() // and the choice stays
+    }
+
+    @Test fun `a size that arrives after the button was pressed changes nothing`() {
+        val answer = CompletableDeferred<MediaInfo>()
+        val model = ShareViewModel(defaults, { _, _ -> flowOf(FetchState.Running(40)) }, { answer.await() }) { listOf(sizedItem) }
+        model.start(spotifyLink, ShareAction.SEND)
+        model.confirm(sizedItem, Choice(MediaType.VIDEO, Quality.Best, Format.MP4), remember = false)
+        answer.complete(sizedItem.info)
+        assertEquals(SheetState.Fetching(sizedItem, 40), model.state.value)
     }
 
     private fun assertDismissStartsNoFetch(dismiss: () -> Unit) {

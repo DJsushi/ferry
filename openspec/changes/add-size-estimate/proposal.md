@@ -28,5 +28,5 @@ None.
 ## Impact
 
 - `media` (duration, and size or bitrate per format, read from yt-dlp's metadata), `share` (button).
-- Possibly one or two small extra requests per share, to ask a server for a file's size.
+- Up to four small extra requests per share, where a site does not state its files' sizes.
 - No new dependencies.

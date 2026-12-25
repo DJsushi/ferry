@@ -3,6 +3,18 @@ package dev.gaens.ferry.media
 import com.yausername.youtubedl_android.mapper.VideoFormat
 import com.yausername.youtubedl_android.mapper.VideoInfo
 
+/** One stream yt-dlp could fetch. [kbps] is 0 and [size] (bytes) null when unknown. */
+data class Stream(
+    val hasVideo: Boolean,
+    val hasAudio: Boolean,
+    val res: Int?,
+    val videoCodec: String?,
+    val audioCodec: String?,
+    val kbps: Int,
+    val size: Long?,
+    val url: String?,
+)
+
 /**
  * What the sheet needs to know about one item, read from yt-dlp's `--dump-json`.
  *
@@ -18,6 +30,10 @@ data class MediaInfo(
     val heights: Set<Int>,
     val audioCodec: String?,
     val videoCodec: String?,
+    /** Seconds; null when the site does not say. */
+    val duration: Int? = null,
+    /** In yt-dlp's order, worst first. */
+    val streams: List<Stream> = emptyList(),
 ) {
     companion object {
         fun from(info: VideoInfo, site: String): MediaInfo {
@@ -35,6 +51,20 @@ data class MediaInfo(
                     .maxWithOrNull(compareBy({ audioRank(it.acodec) }, { it.abr }))?.acodec,
                 videoCodec = video.filter { it.vcodec.isCodec() }
                     .maxWithOrNull(compareBy({ it.res() ?: 0 }, { it.tbr }))?.vcodec,
+                duration = info.duration.takeIf { it > 0 },
+                streams = formats.map {
+                    Stream(
+                        hasVideo = it.hasVideo(),
+                        // A null codec is unknown, not absent: only "none" says there is no sound.
+                        hasAudio = it.acodec != "none",
+                        res = it.res(),
+                        videoCodec = it.vcodec,
+                        audioCodec = it.acodec,
+                        kbps = it.tbr,
+                        size = it.fileSize.takeIf { n -> n > 0 } ?: it.fileSizeApproximate.takeIf { n -> n > 0 },
+                        url = it.url,
+                    )
+                },
             )
         }
 
