@@ -1,6 +1,7 @@
 package dev.gaens.ferry.resolve
 
 import android.content.Context
+import android.util.Log
 import com.yausername.youtubedl_android.YoutubeDLRequest
 import dev.gaens.ferry.R
 import dev.gaens.ferry.engine.Engine
@@ -82,7 +83,8 @@ object Resolver {
     }
 
     /** Null on any failure of the embed route, so the WebView gets its turn. */
-    private fun embed(post: Reddit.Link.Post): Reddit.Video? = runCatching { Reddit.fetchEmbed(post) }.getOrNull()
+    private fun embed(post: Reddit.Link.Post): Reddit.Video? = runCatching { Reddit.fetchEmbed(post) }
+        .onFailure { Log.w("FerryShare", "embed page failed", it) }.getOrNull()
 
     private suspend fun item(context: Context, url: String, site: String): MediaItem {
         val info = fastYouTube(url) { options ->

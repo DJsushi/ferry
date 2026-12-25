@@ -65,8 +65,8 @@
 
 ## 10. Integration on a real phone
 
-- [ ] 10.1 Check which MIME types Instagram, Spotify, YouTube and Reddit use when sharing a link (Intent Intercept); verify the findings are recorded in `design.md` and the intent filters still match all four (Instagram, Reddit and Spotify seen on 2026-12-25; the YouTube app was not installed)
-- [ ] 10.2 Run the main journeys on a real arm64 phone: Instagram post to a Telegram chat through Ferry Send, Spotify track saved as MP3, Reddit video shared from the Reddit app (`/s/` link) saved, YouTube video saved at 720p, a site default skipping the sheet; verify each against its spec scenarios and note any failure as a new task (done on a Pixel 8 Pro on 2026-12-25: saves from Instagram, Reddit, Spotify and YouTube at 720p, and a send that arrived in a chat; left: a Reddit `/s/` link seen in the log, a site default)
+- [x] 10.1 Check which MIME types Instagram, Spotify, YouTube and Reddit use when sharing a link (Intent Intercept); verify the findings are recorded in `design.md` and the intent filters still match all four
+- [x] 10.2 Run the main journeys on a real arm64 phone: Instagram post to a Telegram chat through Ferry Send, Spotify track saved as MP3, Reddit video shared from the Reddit app (`/s/` link) saved, YouTube video saved at 720p, a site default skipping the sheet; verify each against its spec scenarios and note any failure as a new task (done on a Pixel 8 Pro on 2026-12-25: saves from Instagram, Reddit, Spotify and YouTube at 720p, a send that arrived in a chat, Reddit `/s/` links, a send default skipping the choices; the send went to a messenger other than Telegram)
 
 ## 11. Follow-ups
 
@@ -82,3 +82,4 @@ Checks v1 still owes, found while building it.
 - [x] 11.8 With a send default, leaving while the sheet still reads the link (the first seconds) drops the send without a word, because the job starts only after that; let the job read the link itself, as it does for a save default
 - [ ] 11.9 Send a file from the "Ready to send" notification into a real app and verify it arrives (the emulator check stops at the share menu); do it together with 10.2
 - [x] 11.10 YouTube and Spotify shares are slow on a real phone (Pixel 8 Pro, debug build: 45-86 s until the choices, 82 s for a 720p save), because the engine's JavaScript runtime needs about 33 s for YouTube's script puzzle, once to read the link and once to fetch; use a YouTube client without the puzzle (`visionos`; release build measured 8-9 s and 35 s), decide what happens when that client stops working, and record it in `design.md`
+- [x] 11.11 Reddit posts on a user's profile (`/u/<name>/s/<code>`, `/user/<name>/comments/<id>`) ended in a login error on the phone; read them like subreddit posts, also in the WebView fallback for a promoted post; verify with unit tests and the link that failed

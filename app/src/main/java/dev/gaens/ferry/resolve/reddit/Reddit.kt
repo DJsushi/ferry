@@ -12,8 +12,9 @@ import java.net.URL
  */
 object Reddit {
     sealed interface Link {
+        /** A post on a user's profile has the profile's own subreddit, `u_<name>`. */
         data class Post(val subreddit: String, val id: String) : Link
-        /** `/r/<sub>/s/<code>` from the Reddit app; redirects to the post. */
+        /** `/r/<sub>/s/<code>` or `/u/<name>/s/<code>` from the Reddit app; redirects to the post. */
         data class Share(val url: String) : Link
         data class Video(val id: String) : Link
     }
@@ -23,8 +24,8 @@ object Reddit {
     // Without a browser User-Agent Reddit answers 403.
     private const val USER_AGENT =
         "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
-    private val POST = Regex("""^/r/([^/]+)/comments/([a-z0-9]+)""")
-    private val SHARE = Regex("""^/r/[^/]+/s/[A-Za-z0-9]+""")
+    private val POST = Regex("""^/(r|u|user)/([^/]+)/comments/([a-z0-9]+)""")
+    private val SHARE = Regex("""^/(?:r|u|user)/[^/]+/s/[A-Za-z0-9]+""")
     private val VIDEO_ID = Regex("""^/([a-z0-9]+)/?$""")
     private val PLAYER = Regex("""<shreddit-player\b[^>]*>""")
     private val PLAYER_VIDEO = Regex("""\bsrc="https://v\.redd\.it/([a-z0-9]+)/""")
@@ -38,7 +39,10 @@ object Reddit {
         val path = uri.path.orEmpty()
         if (host == "v.redd.it") return VIDEO_ID.find(path)?.let { Link.Video(it.groupValues[1]) }
         if (host != "reddit.com" && !host.endsWith(".reddit.com")) return null
-        POST.find(path)?.let { return Link.Post(it.groupValues[1], it.groupValues[2]) }
+        POST.find(path)?.let {
+            val (kind, name, id) = it.destructured
+            return Link.Post(if (kind == "r") name else "u_$name", id)
+        }
         return if (SHARE.containsMatchIn(path)) Link.Share(url) else null
     }
 

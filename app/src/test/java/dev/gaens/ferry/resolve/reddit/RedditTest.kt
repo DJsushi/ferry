@@ -59,4 +59,12 @@ class RedditTest {
         assertNull(Reddit.parseEmbed(embed("deleted")))
         assertNull(Reddit.parseEmbed("<html>Blocked</html>"))
     }
+
+    @Test fun `posts and share links on a user's profile`() {
+        assertEquals(Reddit.Link.Post("u_Voodoo_io", "1yfntnu"), Reddit.classify("https://www.reddit.com/user/Voodoo_io/comments/1yfntnu/a_game/"))
+        assertEquals(Reddit.Link.Post("u_Voodoo_io", "1yfntnu"), Reddit.classify("https://www.reddit.com/u/Voodoo_io/comments/1yfntnu/"))
+        val share = "https://www.reddit.com/u/Voodoo_io/s/Ph2cstFgPG"
+        assertEquals(Reddit.Link.Share(share), Reddit.classify(share))
+        assertEquals(null, Reddit.classify("https://www.reddit.com/user/Voodoo_io/"))
+    }
 }

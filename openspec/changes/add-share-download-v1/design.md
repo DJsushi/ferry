@@ -47,7 +47,8 @@ Constraints found while exploring (2026-12-24):
 
 ### Two share entries are two aliases of one activity
 `ShareActivity` is declared once and exposed through two `activity-alias` entries, "Ferry Save"
-and "Ferry Send", each with an `ACTION_SEND` / `text/plain` filter. The activity reads the alias
+and "Ferry Send", each with an `ACTION_SEND` / `text/plain` filter (what Instagram, Reddit, Spotify
+and YouTube send for a link, seen on a Pixel 8 Pro on 2026-12-25). The activity reads the alias
 from `intent.component` to know the action.
 *Alternatives:* two buttons in the sheet (no way to choose when a site default skips the sheet);
 always download then ask in a notification (extra tap and a wait on every share).
@@ -186,8 +187,8 @@ A Kotlin resolver follows `/r/<sub>/s/<code>` share links to the post URL, fetch
 embed page with a browser User-Agent, and reads the `v.redd.it` video ID, title and thumbnail
 from it (the DASH manifest carries no title). It hands `https://v.redd.it/<id>/DASHPlaylist.mpd`
 to the engine. When the embed route fails, a hidden WebView loads the post page and reads the
-same ID: it runs real Chrome, so Reddit's TLS check and JS challenge pass on their own. It looks
-only inside the post, because ads and other posts on the page have videos of their own, and gives
+same ID: it runs real Chrome, so Reddit's TLS check and JS challenge pass on their own. It reads
+only the shared post's own data block and element, because ads on the page have videos of their own, and gives
 up 3 seconds after the last page load (the challenge reloads the page about 0.2 s after a load).
 *Alternatives:* yt-dlp with Reddit cookies (needs a login, a non-goal); curl_cffi impersonation
 (not available on Android); fix-embed proxies such as rxddit and vxreddit (they hit the same
@@ -257,11 +258,7 @@ ones.
 
 ## Open Questions
 
-- Which MIME type the YouTube app uses when sharing a link; v1 assumes `text/plain`, which
-  Instagram, Reddit and Spotify do use (seen on a Pixel 8 Pro, 2026-12-25).
 - Whether Instagram cookies or a login are needed for public posts, and how to offer them.
 - Whether song.link is worth adding as a fast path.
-- Whether real Reddit `/s/` share links redirect without a challenge (an invalid code returns a
-  plain 307 to the subreddit).
 - Spotify preview thumbnail: YouTube's video frame, shown letterboxed (today), or the Spotify
   track's square cover.

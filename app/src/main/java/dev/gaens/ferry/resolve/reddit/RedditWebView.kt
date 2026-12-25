@@ -24,13 +24,16 @@ object RedditWebView {
     private const val POLL_MS = 500L
     /** Time without a new load that ends the search; Reddit's bot check reloads the page about 0.2 s after a load. */
     private const val SETTLED_MS = 3_000L
-    // Only inside the post: the rest of the page can hold ads and other posts with videos of their own.
+    // Only the shared post's data and element: the rest of the page can hold ads with videos of their own.
+    // A promoted post has no shreddit-post element, and a crosspost names its video only inside that element.
     private const val READ = """(() => {
-        const m = document.querySelector("shreddit-post")?.outerHTML.match(/https:\/\/v\.redd\.it\/([a-z0-9]+)\//);
+        const data = document.querySelector("shreddit-screenview-data")?.getAttribute("data") || "";
+        const post = document.querySelector("shreddit-post")?.outerHTML || "";
+        const m = (data + post).match(/https:\/\/v\.redd\.it\/([a-z0-9]+)/);
         if (!m) return null;
         const meta = n => document.querySelector('meta[property="' + n + '"]')?.content || null;
-        const h1 = document.querySelector('h1')?.textContent?.trim() || null;
-        return { id: m[1], title: h1 || meta('og:title'), thumbnail: meta('og:image') };
+        const title = document.querySelector('shreddit-post')?.getAttribute('post-title') || document.title.replace(/ : (r|u)\/\S+$/, '');
+        return { id: m[1], title: title || null, thumbnail: meta('og:image') };
     })()"""
 
     @SuppressLint("SetJavaScriptEnabled")
