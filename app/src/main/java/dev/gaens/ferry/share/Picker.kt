@@ -47,8 +47,8 @@ private const val LIST_FROM = 7
 @Composable
 fun Picker(items: List<MediaItem>, picked: List<MediaItem>, showAll: Boolean, onShowAll: (Boolean) -> Unit, onToggle: (id: String) -> Unit) {
     val ids = picked.map { it.id }.toSet()
-    // On Instagram, for one, all items of a post share a title.
-    val named = items.map { it.info.title }.distinct().size > 1
+    // On Instagram all items of a post share a title, "Photo by" or "Video by" someone.
+    val named = items.map { it.info.title.replaceFirst("Photo by", "Video by") }.distinct().size > 1
     if (showAll) {
         LazyColumn(Modifier.heightIn(max = 320.dp)) {
             itemsIndexed(items, key = { _, it -> it.id }) { i, item -> ListRow(item, name(item, named, i, items.size), item.id in ids) { onToggle(item.id) } }
