@@ -25,8 +25,9 @@ you about updates.
 
    [<img src="docs/obtainium.png" height="60" alt="Get it on Obtainium">](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/DJsushi/ferry)
 
-   Or tap **Add App** in Obtainium and enter `https://github.com/DJsushi/ferry`.
-3. Tap **Add**, then **Install**. The options can stay as they are; Obtainium picks the APK for your phone.
+   Or tap **Add** in Obtainium and enter `https://github.com/DJsushi/ferry`.
+3. Tap the **+** next to the address, then **Install**. The options can stay as they are; Obtainium picks the APK for
+   your phone.
 4. The first time, Android asks whether Obtainium may install apps. Allow it.
 
 If Obtainium says that GitHub's rate limit was reached, wait an hour or add a GitHub token in its settings.

@@ -25,9 +25,9 @@
 ## 5. Publish
 
 - [x] 5.1 Look through the files and the history for secrets and personal data once more, then create the public repository `DJsushi/ferry` with a description, let Actions create pull requests, and push; verify the test job passes on GitHub
-- [ ] 5.2 The user sets the two secrets with the commands given to them; verify `gh secret list` shows both
+- [x] 5.2 The user sets the two secrets with the commands given to them; verify `gh secret list` shows both
 - [ ] 5.3 Try the minified release signed with the real key on the user's phone: save, send, a Spotify track; verify the user confirms it
-- [ ] 5.4 After the user's go-ahead, merge the release pull request; verify `v0.0.1` is public with both APKs and that their certificate matches the README
+- [x] 5.4 After the user's go-ahead, merge the release pull request; verify `v0.0.1` is public with both APKs and that their certificate matches the README
 
 ## 6. Integration
 
