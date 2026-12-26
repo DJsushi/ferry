@@ -20,8 +20,8 @@ Start after `improve-selecting` is finished; both change `RecentScreen.kt`.
 
 ## 4. Integration
 
-- [ ] 4.1 Describe pasting in the README's "Use" section; verify that its names match the app
-- [ ] 4.2 On the API 37 emulator, save and send a real link from the button and from the tile, with and without a site default, and paste while another send is running; verify the results match sharing the same link, also in the minified release build
+- [x] 4.1 Describe pasting in the README's "Use" section; verify that its names match the app
+- [x] 4.2 On the API 37 emulator, save and send a real link from the button and from the tile, with and without a site default, and paste while another send is running; verify the results match sharing the same link, also in the minified release build
 
 ## 5. Follow-ups
 
