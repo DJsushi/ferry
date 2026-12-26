@@ -133,10 +133,9 @@ fun RecentScreen(
     /** The job of the group whose page is open. */
     var openJob by rememberSaveable { mutableStateOf<Int?>(null) }
     val open = groups.find { it[0].job == openJob }
-    /** Null where the rows are groups, which cannot be selected. */
-    val files = open ?: downloads.orEmpty().takeIf { !grouped }
     var selected by rememberSaveable { mutableStateOf(emptyList<String>()) }
-    val picked = files.orEmpty().filter { it.key in selected }
+    val pickedRows = rows(open ?: downloads.orEmpty().takeIf { !grouped }, groups).filterKeys { it in selected }.values
+    val picked = pickedRows.flatten()
     val selecting = picked.isNotEmpty()
     val back = { if (selecting) selected = emptyList() else openJob = null }
     BackHandler(selecting, back)
@@ -212,7 +211,9 @@ fun RecentScreen(
                     CenterAlignedTopAppBar(
                         title = {
                             // Null for the list, which has the switch there.
-                            val title = if (selecting) stringResource(R.string.selected_count, picked.size) else group?.let { groupTitle(it) }
+                            val title = if (!selecting) group?.let { groupTitle(it) }
+                            else if (picked.size == pickedRows.size) stringResource(R.string.selected_count, picked.size)
+                            else stringResource(R.string.selected_files_count, pickedRows.size, picked.size)
                             // A new count alone does not fade, or it would flicker with every tap.
                             Fade(title to selecting, key = { (text, selecting) -> if (selecting) "selecting" else text }) { (text) ->
                                 // Equally high, so that nothing moves up or down while they fade.
@@ -237,10 +238,10 @@ fun RecentScreen(
                         },
                     )
                     AnimatedContent(grouped, transitionSpec = { fadeThrough() }, label = "mode") { grouped ->
-                        val files = group ?: downloads.orEmpty().takeIf { !grouped }
+                        val rows = rows(group ?: downloads.orEmpty().takeIf { !grouped }, groups)
                         val state = if (group != null) rememberLazyListState() else if (grouped) groupsState else filesState
                         val drag = remember(state) { DragSelect(state) }
-                        drag.rows = files.orEmpty().map { it.key }
+                        drag.rows = rows.keys.toList()
                         drag.onSelect = { selected = it }
                         val density = LocalDensity.current
                         LaunchedEffect(drag, density) { drag.scroll(density, covered = BUTTONS) }
@@ -251,15 +252,17 @@ fun RecentScreen(
                                     Steps(Modifier.padding(top = 32.dp))
                                 }
                             }
-                            if (files == null) items(groups, key = { it[0].job }) { group ->
-                                val single = group.singleOrNull()
-                                if (single != null) FileRow(moving(), single, onClick = { onOpen(single) }, onSend = { onSend(group) })
-                                else Entry(moving(), group.map { it.thumbnail }, groupTitle(group), groupDetails(group), onClick = { openJob = group[0].job }, onSend = { onSend(group) })
-                            } else items(files, key = { it.key }) { file ->
-                                val toggle = { selected = if (file.key in selected) selected - file.key else selected + file.key }
-                                FileRow(
-                                    moving(), file, if (selecting) file in picked else null,
-                                    onClick = { if (selecting) toggle() else onOpen(file) }, onLongClick = { drag.start(file.key, selected) }, onSend = { onSend(listOf(file)) },
+                            items(rows.toList(), key = { (key) -> key }) { (key, files) ->
+                                val single = files.singleOrNull()
+                                Entry(
+                                    moving(), files.map { it.thumbnail }, single?.title ?: groupTitle(files),
+                                    if (single != null) "${source(single)} · ${choiceSummary(single.choice)}" else groupDetails(files),
+                                    checked = if (selecting) key in selected else null,
+                                    onClick = {
+                                        if (selecting) selected = if (key in selected) selected - key else selected + key
+                                        else if (single != null) onOpen(single) else openJob = files[0].job
+                                    },
+                                    onLongClick = { drag.start(key, selected) }, onSend = { onSend(files) },
                                 )
                             }
                             item { Spacer(Modifier.height(space)) }
@@ -270,6 +273,10 @@ fun RecentScreen(
         }
     }
 }
+
+/** What each row stands for, by its key: one of the [files], or a whole group where those are null. */
+private fun rows(files: List<Download>?, groups: List<List<Download>>): Map<String, List<Download>> =
+    files?.associate { it.key to listOf(it) } ?: groups.associateBy { "${it[0].job}" }
 
 /** The space that the buttons for a selection take at the bottom. */
 private val BUTTONS = 88.dp
@@ -334,10 +341,6 @@ private fun groupDetails(group: List<Download>): String {
 /** "reddit.com · Sent" */
 @Composable
 private fun source(file: Download) = stringResource(if (file.action == ShareAction.SAVE) R.string.recent_saved else R.string.recent_sent, file.site)
-
-@Composable
-private fun FileRow(modifier: Modifier, file: Download, checked: Boolean? = null, onClick: () -> Unit, onLongClick: (() -> Unit)? = null, onSend: () -> Unit) =
-    Entry(modifier, listOf(file.thumbnail), file.title, "${source(file)} · ${choiceSummary(file.choice)}", checked, onClick, onLongClick, onSend)
 
 /** [checked] is null unless the user is selecting. A group has the [thumbnails] of all its files. */
 @Composable

@@ -8,12 +8,12 @@
 
 ## 2. Selecting groups
 
-- [ ] 2.1 Select rows instead of files, in the grouped list too, by long press, tap and drag; tell the user why `groups cannot be selected, but files on a group's page can` changes before changing it; verify Compose UI tests for removing and undoing a group, sending a group with a single file, and a tap on a group while selecting
-- [ ] 2.2 Show rows and files in the top bar while a group is selected; verify Compose UI tests for both count scenarios, and a screenshot at 360 dp with "12 selected · 108 files"
+- [x] 2.1 Select rows instead of files, in the grouped list too, by long press, tap and drag; tell the user why `groups cannot be selected, but files on a group's page can` changes before changing it; verify Compose UI tests for removing and undoing a group, sending a group with a single file, and a tap on a group while selecting
+- [x] 2.2 Show rows and files in the top bar while a group is selected; verify Compose UI tests for both count scenarios, and a screenshot at 360 dp with "12 selected · 108 files"
 
 ## 3. Integration
 
-- [ ] 3.1 On the API 37 and API 28 emulators, drag in the grouped list, the list of files and a group's page, then send, remove and undo; verify that scrolling, taps, opening a group and the back gesture still work, also with animations off
+- [x] 3.1 On the API 37 and API 28 emulators, drag in the grouped list, the list of files and a group's page, then send, remove and undo; verify that scrolling, taps, opening a group and the back gesture still work, also with animations off
 
 ## 4. Follow-ups
 

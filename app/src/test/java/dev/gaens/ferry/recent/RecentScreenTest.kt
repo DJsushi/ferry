@@ -207,18 +207,65 @@ class RecentScreenTest {
         assertEquals(listOf("open a"), events)
     }
 
-    @Test fun `groups cannot be selected, but files on a group's page can`() {
+    @Test fun `files on a group's page can be selected`() {
         downloads = listOf(video) + post
         show()
-        longPress("A video")
-        longPress("Post by natgeo")
-        text("selected").assertDoesNotExist()
         text("Post by natgeo").performClick()
         longPress("Three")
+        compose.onNodeWithText("1 selected").assertExists()
         text("One").performClick()
         button("Send 2").performClick()
         assertEquals("send One, Three", events.last())
         compose.onNodeWithText("Post by natgeo").assertExists()
+    }
+
+    @Test fun `a group is sent as a whole, together with a single file`() {
+        downloads = listOf(video) + post
+        show()
+        longPress("Post by natgeo")
+        compose.onNodeWithText("1 selected · 3 files").assertExists()
+        text("A video").performClick()
+        compose.onNodeWithText("2 selected · 4 files").assertExists()
+        button("Send 4").performClick()
+        assertEquals(listOf("send a, One, Two, Three"), events)
+        text("Post by natgeo").performClick() // no longer selecting
+        text("Two").assertExists()
+    }
+
+    @Test fun `single files in the grouped list are counted once`() {
+        show()
+        longPress("A video")
+        text("A song").performClick()
+        compose.onNodeWithText("2 selected").assertExists()
+        button("Send 2").assertExists()
+    }
+
+    @Test fun `while selecting a tap on a group selects it instead of opening it`() {
+        downloads = listOf(video) + post
+        show()
+        longPress("A video")
+        text("Post by natgeo").assertIsOff().performClick().assertIsOn()
+        text("Two").assertDoesNotExist()
+        text("Post by natgeo").performClick().assertIsOff()
+        compose.onNodeWithText("1 selected").assertExists()
+    }
+
+    @Test fun `a removed group comes back as a whole with undo`() {
+        downloads = listOf(video) + post
+        show()
+        longPress("Post by natgeo")
+        button("Remove").performClick()
+        assertEquals(listOf("remove One, Two, Three"), events)
+        text("Post by natgeo").assertDoesNotExist()
+        compose.onNodeWithText("Undo").performClick()
+        text("3 items · instagram.com · Sent").assertExists()
+    }
+
+    @Test fun `dragging selects groups and single files alike`() {
+        downloads = listOf(video) + post + song
+        show()
+        drag("A video", "Post by natgeo", "A song")
+        compose.onNodeWithText("3 selected · 5 files").assertExists()
     }
 
     /** Five rows of files, all above the edge at which the list scrolls. */

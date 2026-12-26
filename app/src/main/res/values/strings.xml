@@ -69,6 +69,7 @@
     <string name="select">Select</string>
     <string name="stop_selecting">Stop selecting</string>
     <string name="selected_count">%d selected</string>
+    <string name="selected_files_count">%1$d selected · %2$d files</string>
     <string name="removed_count">%d removed</string>
     <string name="undo">Undo</string>
     <plurals name="files_gone">
