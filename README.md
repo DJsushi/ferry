@@ -4,10 +4,10 @@ Ferry is an Android app that gets the video, photo or song behind a link. Share 
 Save** to keep the file on your phone, or to **Ferry Send** to pass the file itself on to a chat.
 
 <p>
-  <img src="docs/share-menu.png" width="24%" alt="Android's share menu with Ferry Save and Ferry Send">
-  <img src="docs/sheet.png" width="24%" alt="Ferry's sheet with the choice of video or audio, quality and format">
-  <img src="docs/recent.png" width="24%" alt="Ferry's list of recent downloads">
-  <img src="docs/help.png" width="24%" alt="Ferry's help screen with the three steps">
+  <img src="docs/share-menu.png" width="150" alt="Android's share menu with Ferry Save and Ferry Send">
+  <img src="docs/sheet.png" width="150" alt="Ferry's sheet with the choice of video or audio, quality and format">
+  <img src="docs/recent.png" width="150" alt="Ferry's list of recent downloads">
+  <img src="docs/help.png" width="150" alt="Ferry's help screen with the three steps">
 </p>
 
 ## Install
@@ -29,6 +29,8 @@ you about updates.
 3. Tap the **+** next to the address, then **Install**. The options can stay as they are; Obtainium picks the APK for
    your phone.
 4. The first time, Android asks whether Obtainium may install apps. Allow it.
+5. Google Play Protect may not know Ferry yet and suggest a scan, which sends the app to Google. To skip that, tap
+   **More details**, then **Install without scanning**.
 
 If Obtainium says that GitHub's rate limit was reached, wait an hour or add a GitHub token in its settings.
 

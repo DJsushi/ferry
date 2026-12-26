@@ -54,5 +54,8 @@ video or audio. Spotify tracks are matched to YouTube Music.
 - Share a link to Ferry:
   `adb shell am start -a android.intent.action.SEND -t text/plain -n dev.gaens.ferry/.ShareSave --es android.intent.extra.TEXT "'<url>'"`
   (`.ShareSend` for Send). Logs: `adb logcat -s FerryShare`. Screenshots: `adb exec-out screencap -p`.
+- The published ARM APKs install on the API 37 emulator (good for checking Obtainium), but cannot download there: its ARM
+  translator ignores `LD_LIBRARY_PATH`, so Python does not start (`libandroid-support.so` not found). Use x86_64 or a phone.
+- Start the emulator with `-read-only` to throw away everything a check changes.
 - A "System UI isn't responding" dialog shows up now and then on the emulator: tap Wait.
 - 360 dp wide screen for layout checks: `adb shell wm density 480`; undo with `wm density reset`.
