@@ -38,9 +38,9 @@
   original)
 - [x] Many items in one job (checked on 2026-12-26 on the emulator: 52 playlist videos of 1 to 3 seconds took
   10 min 43 s; 46 were saved, and the notification named the 6 that are private or gone)
-- [ ] Videos of an X post that also has photos carry no post name, and their title differs from the
-  photos' one. So the notification says "3 items" when the first pick is a video, and "Show all" and
-  the screen reader repeat the caption instead of saying "1 of 3"
+- [x] Videos of an X post that also has photos carried no post name, and their title differed from the
+  photos' one, so the notification said "3 items" and the screen reader repeated the caption; they now
+  get the post's name (unit test on a real post, and checked on the emulator on 2026-12-26)
 
 Ideas for later, each a change of its own:
 

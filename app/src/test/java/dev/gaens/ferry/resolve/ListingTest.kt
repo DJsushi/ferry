@@ -90,6 +90,14 @@ class ListingTest {
         assertEquals(listOf(1, 1, 2, 3, 4), items.map { it.index })
     }
 
+    @Test fun `an x post's videos are named like its photos`() {
+        val items = x("x_mixed")
+        assertEquals(listOf(false, true, true), items.map { it.info.photo })
+        val name = "Minnesota Football - Kicked off training camp with some fuel from @bucadibeppo 🍝 🙌 #RTB #SkiUMah #Gophers"
+        assertEquals(listOf(name, name, name), items.map { it.info.title })
+        assertEquals(listOf(name, name, name), items.map { it.post })
+    }
+
     @Test fun `no items in an answer without any`() {
         assertEquals(emptyList<MediaItem>(), x("", "[twitter] Extracting URL\nnot base64!\n"))
     }

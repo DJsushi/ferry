@@ -25,7 +25,8 @@ object XPhotos {
         val text = post.at("/legacy/full_text").asText().replace(LINK, "").replace(SPACE, " ").trim()
         val title = listOf(author, text).filter { it.isNotEmpty() }.joinToString(" - ").ifEmpty { site }
         // Without a video in the post yt-dlp follows a link in its text, which is not what was shared.
-        val videos = items.filter { it.id.startsWith("twitter ") }.toMutableList()
+        val videos = items.filter { it.id.startsWith("twitter ") }
+            .map { it.copy(info = it.info.copy(title = title), post = title) }.toMutableList() // yt-dlp's own title differs a little
         return media.mapNotNull { m ->
             val id = "twitter ${m["id_str"]?.asText()}"
             val address = m["media_url_https"]?.asText()
