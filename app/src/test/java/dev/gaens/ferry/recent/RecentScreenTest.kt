@@ -8,7 +8,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -24,6 +28,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -77,6 +82,7 @@ class RecentScreenTest {
 
     private fun text(text: String) = compose.onNodeWithText(text, substring = true)
     private fun button(name: String) = compose.onNodeWithContentDescription(name)
+    private fun TouchInjectionScope.longPressAndHold() { down(center); advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100); move() }
     private fun longPress(title: String) = text(title).performTouchInput { longClick() }
 
     @Test fun `a save and a send are listed in the given order with their details`() {
@@ -213,6 +219,84 @@ class RecentScreenTest {
         button("Send 2").performClick()
         assertEquals("send One, Three", events.last())
         compose.onNodeWithText("Post by natgeo").assertExists()
+    }
+
+    /** Five rows of files, all above the edge at which the list scrolls. */
+    private fun fiveFiles() {
+        downloads = (1..5).map { video.copy(item = "v$it", title = "Video $it,", job = 100 + it) }
+        grouped = false
+        show()
+    }
+
+    /** Holds the row [from], moves over the rows [to] one after the other, and lifts the finger. */
+    private fun drag(from: String, vararg to: String) {
+        val start = text(from).getUnclippedBoundsInRoot().top
+        val ways = to.map { text(it).getUnclippedBoundsInRoot().top - start }
+        text(from).performTouchInput {
+            down(center)
+            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+            ways.forEach { moveTo(center + Offset(0f, it.toPx())) }
+            up()
+        }
+    }
+
+    private fun assertChecked(vararg numbers: Int) = (1..5).forEach { if (it in numbers) text("Video $it,").assertIsOn() else text("Video $it,").assertIsOff() }
+
+    @Test fun `dragging after the long press selects the rows on the way`() {
+        fiveFiles()
+        drag("Video 2,", "Video 3,", "Video 4,")
+        assertChecked(2, 3, 4)
+        text("Video 1,").performClick() // taps still work
+        assertChecked(1, 2, 3, 4)
+        button("Send 4").performClick()
+        assertEquals(listOf("send v1, v2, v3, v4"), events)
+    }
+
+    @Test fun `dragging back takes rows out again`() {
+        fiveFiles()
+        drag("Video 3,", "Video 5,", "Video 4,")
+        assertChecked(3, 4)
+    }
+
+    @Test fun `dragging past the start selects the other way`() {
+        fiveFiles()
+        drag("Video 3,", "Video 5,", "Video 2,")
+        assertChecked(2, 3)
+    }
+
+    @Test fun `rows selected before the drag stay selected`() {
+        fiveFiles()
+        longPress("Video 4,")
+        drag("Video 2,", "Video 5,", "Video 2,")
+        assertChecked(2, 4)
+    }
+
+    @Test fun `a row that comes in during the drag does not move its start`() {
+        fiveFiles()
+        fun middle(title: String) = text(title).getUnclippedBoundsInRoot().run { (top + bottom) / 2 }
+        val finger = middle("Video 2,")
+        text("Video 2,").performTouchInput { longPressAndHold() }
+        downloads = listOf(video) + downloads!!
+        compose.waitForIdle()
+        val way = middle("Video 4,") - finger
+        text("Video 2,").performTouchInput { moveBy(Offset(0f, way.toPx())); up() }
+        assertChecked(2, 3, 4)
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(0)
+        text("A video").assertIsOff()
+    }
+
+    @Test fun `a long press on a selected row keeps it selected`() {
+        fiveFiles()
+        longPress("Video 2,")
+        longPress("Video 2,")
+        assertChecked(2)
+    }
+
+    @Test fun `a drag without a long press selects nothing`() {
+        fiveFiles()
+        text("Video 4,").performTouchInput { swipeUp() }
+        text("selected").assertDoesNotExist()
+        assertEquals(emptyList<String>(), events)
     }
 
     @Test fun `removed files come back with undo`() {

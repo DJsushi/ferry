@@ -76,6 +76,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -237,7 +238,10 @@ fun RecentScreen(
                     AnimatedContent(grouped, transitionSpec = { fadeThrough() }, label = "mode") { grouped ->
                         val files = group ?: downloads.orEmpty().takeIf { !grouped }
                         val state = if (group != null) rememberLazyListState() else if (grouped) groupsState else filesState
-                        LazyColumn(Modifier.fillMaxSize(), state, padding) {
+                        val drag = remember(state) { DragSelect(state) }
+                        drag.rows = files.orEmpty().map { it.key }
+                        drag.onSelect = { selected = it }
+                        LazyColumn(Modifier.fillMaxSize().pointerInput(drag) { with(drag) { follow() } }, state, padding) {
                             if (downloads?.isEmpty() == true) item {
                                 Column(moving().padding(16.dp)) {
                                     Text(stringResource(R.string.no_downloads), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -252,7 +256,7 @@ fun RecentScreen(
                                 val toggle = { selected = if (file.key in selected) selected - file.key else selected + file.key }
                                 FileRow(
                                     moving(), file, if (selecting) file in picked else null,
-                                    onClick = { if (selecting) toggle() else onOpen(file) }, onLongClick = toggle, onSend = { onSend(listOf(file)) },
+                                    onClick = { if (selecting) toggle() else onOpen(file) }, onLongClick = { drag.start(file.key, selected) }, onSend = { onSend(listOf(file)) },
                                 )
                             }
                             item { Spacer(Modifier.height(space)) }

@@ -2,8 +2,8 @@
 
 ## 1. Selecting by dragging
 
-- [ ] 1.1 Try whether the list can follow the finger after a row's long press, as design.md describes; verify with a Compose UI test that long presses a row, moves over two more and finds three selected. If it cannot, stop and revise the design with the user
-- [ ] 1.2 Select the range from the first row to the finger, with a long press that always selects; verify unit tests written first for the range (down, back, past the start, selected before, a new row on top, first row gone), and Compose UI tests per scenario
+- [x] 1.1 Try whether the list can follow the finger after a row's long press, as design.md describes; verify with a Compose UI test that long presses a row, moves over two more and finds three selected. If it cannot, stop and revise the design with the user
+- [x] 1.2 Select the range from the first row to the finger, with a long press that always selects; verify unit tests written first for the range (down, back, past the start, selected before, a new row on top, first row gone), and Compose UI tests per scenario
 - [ ] 1.3 Scroll near the edges, the bottom one above the buttons; verify unit tests written first for the speed at the edge, and on the emulator that a held finger selects to the end of a long list in both directions
 
 ## 2. Selecting groups
