@@ -20,6 +20,9 @@ press first; a vibration for each row passed.
   every row touched stays selected; simpler, but rows selected by overshooting must be taken out one by one.
 - Rows selected before the drag stay selected.
 - The list scrolls near its edges; the bottom edge starts above the buttons, which would hide the row at the finger.
+- It scrolls only towards an edge that the finger has moved towards from where it came down. Else a drag up from one of
+  the bottom rows would first run down and select the rows below. The price: from the very bottom row, scrolling down
+  takes a drag onto the buttons or below them.
 - Groups can be selected in the grouped list, and a tap on one while selecting does not open it. This replaces the
   decision of 2026-12-25 to select only where rows are single files.
 - With a group selected the top bar shows two numbers, "2 selected · 10 files": what was ticked, and what is sent or

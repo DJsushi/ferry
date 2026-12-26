@@ -64,12 +64,16 @@ before the drag. Lifting the finger SHALL keep the selection.
 
 ### Requirement: Scrolling while dragging
 While the finger is near the top or bottom edge of the list during such a drag, the list SHALL scroll that
-way, and the rows that come to the finger SHALL be selected. The bottom edge SHALL lie above the buttons
-for the selection.
+way, and the rows that come to the finger SHALL be selected. It SHALL scroll only towards an edge that the
+finger has moved towards from where it came down. The bottom edge SHALL lie above the buttons for the selection.
 
 #### Scenario: More rows than fit
 - **WHEN** the user drags from a row to just above the buttons and holds the finger still there
 - **THEN** the list scrolls on and selects the rows that come up, until its end
+
+#### Scenario: Drag away from the edge
+- **WHEN** the user long presses a row just above the buttons and moves up to the row before it
+- **THEN** the list does not scroll, and only these two rows are selected
 
 ### Requirement: Count of a selection with groups
 While a group is selected, the top bar SHALL show both the number of selected rows and the number of files
