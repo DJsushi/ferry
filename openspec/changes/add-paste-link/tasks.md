@@ -6,7 +6,7 @@ Start after `improve-selecting` is finished; both change `RecentScreen.kt`.
 
 - [x] 1.1 Add the dialog with its field and the buttons "Save" and "Send"; verify Compose UI tests written per scenario of "Save or send a pasted link" for the buttons (link, words, empty) and one for keeping changed text across a recreation
 - [x] 1.2 Add `PasteActivity`, which reads the clipboard once it has the focus and hands over to the aliases of `ShareActivity`; verify Robolectric tests for a link within text, words, a picture and an empty clipboard, and for the component and text that "Save" and "Send" start
-- [ ] 1.3 Check on the API 28 and API 37 emulators, starting `PasteActivity` over another app, that the link is filled in, that Android's notice shows at most once, also after a rotation, and what turning the screen off does; note the last in design.md
+- [x] 1.3 Check on the API 28 and API 37 emulators, starting `PasteActivity` over another app, that the link is filled in, that Android's notice shows at most once, also after a rotation, and what turning the screen off does; note the last in design.md
 
 ## 2. The button in the list
 

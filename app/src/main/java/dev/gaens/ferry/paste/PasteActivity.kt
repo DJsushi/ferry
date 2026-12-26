@@ -4,6 +4,7 @@ import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Intent
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import dev.gaens.ferry.share.ShareAction
 import dev.gaens.ferry.share.SharedLink
@@ -14,6 +15,9 @@ import dev.gaens.ferry.ui.setContent
 class PasteActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // As dark as Material's scrim; the theme, made for the sheet, turns it off for dialogs too.
+        window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+        window.setDimAmount(0.32f)
         setContent(Motion(this)) { PasteDialog(::copiedLink, ::share, ::finish) }
     }
 

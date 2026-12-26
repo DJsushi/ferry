@@ -56,8 +56,8 @@ whenever one of them shows.
 
 ## Risks / Trade-offs
 
-- [`noHistory` may close the dialog when the screen turns off, losing typed text] -> checked on the emulator; if so,
-  accepted, since the copied link is filled in again.
+- [`noHistory` may close the dialog when the screen turns off, losing typed text] -> it does not, on API 28 and API 37
+  (checked 2026-12-26). It closes only when the user goes elsewhere.
 - [The dialog's focus may come late or not at all from the tile] -> checked first (task 1.3), on API 28 and API 37.
 - [After several refusals Android may turn down the tile without asking] -> the row always says how to add it by hand.
 - [Opening quick settings starts Ferry's process, which cleans up old files at each start] -> already so for every share,
