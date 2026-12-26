@@ -3,9 +3,23 @@ package dev.gaens.ferry.recent
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.abs
+
+/** From how far off its edges a list scrolls: about one row. */
+private val EDGE = 56.dp
+/** The highest speed at an edge, per second: about 14 rows. */
+private val SPEED = 800.dp
 
 /** Selects the rows of a [list] over which the finger moves after a long press. */
 class DragSelect(private val list: LazyListState) {
@@ -17,7 +31,8 @@ class DragSelect(private val list: LazyListState) {
     private var from: String? = null
     private var before = emptyList<String>()
     /** Where the finger is, once it moved. */
-    private var finger: Float? = null
+    private var finger by mutableStateOf<Float?>(null)
+    private var down = 0f
 
     /** The row [key] was long pressed while the rows [selected] were selected. */
     fun start(key: String, selected: List<String>) {
@@ -28,13 +43,14 @@ class DragSelect(private val list: LazyListState) {
 
     suspend fun PointerInputScope.follow() = awaitEachGesture {
         // Before the rows see it: after its long press a row keeps all movement to itself.
-        val down = awaitFirstDown(requireUnconsumed = false, PointerEventPass.Initial)
+        val first = awaitFirstDown(requireUnconsumed = false, PointerEventPass.Initial)
+        down = first.position.y
         from = null // a screen reader long presses without a finger
         do {
-            val change = awaitPointerEvent(PointerEventPass.Initial).changes.find { it.id == down.id } ?: break
+            val change = awaitPointerEvent(PointerEventPass.Initial).changes.find { it.id == first.id } ?: break
             if (from != null) {
                 val y = change.position.y
-                if (finger != null || abs(y - down.position.y) > viewConfiguration.touchSlop) {
+                if (finger != null || abs(y - down) > viewConfiguration.touchSlop) {
                     finger = y
                     select()
                 }
@@ -43,6 +59,26 @@ class DragSelect(private val list: LazyListState) {
         } while (change.pressed)
         finger = null
         from = null
+    }
+
+    /** Scrolls the list while the finger is near an edge. At its end the list is [covered] by the buttons for the selection. */
+    suspend fun scroll(density: Density, covered: Dp) = with(density) {
+        fun speed(): Float {
+            val height = list.layoutInfo.run { viewportSize.height - afterContentPadding } - covered.toPx()
+            val speed = edgeSpeed(down, finger ?: return 0f, height, EDGE.toPx())
+            return if (if (speed < 0) list.canScrollBackward else list.canScrollForward) speed * SPEED.toPx() else 0f
+        }
+        snapshotFlow { speed() != 0f }.collectLatest { scrolling ->
+            if (scrolling) list.scroll {
+                var last = withFrameNanos { it }
+                while (true) {
+                    val now = withFrameNanos { it }
+                    scrollBy(speed() * (now - last) / 1e9f)
+                    last = now
+                    select() // other rows are at the finger now
+                }
+            }
+        }
     }
 
     private fun select() {
@@ -59,4 +95,15 @@ class DragSelect(private val list: LazyListState) {
 fun dragged(rows: List<String>, before: List<String>, from: String, to: String): List<String>? {
     val ends = listOf(rows.indexOf(from), rows.indexOf(to))
     return if (-1 in ends) null else (before + rows.subList(ends.min(), ends.max() + 1)).distinct()
+}
+
+/**
+ * How fast a list as high as [height] scrolls while a finger that came down at [start] is at [finger]: from -1 (up) to 1,
+ * and 0 outside the [zone] at each end.
+ */
+fun edgeSpeed(start: Float, finger: Float, height: Float, zone: Float): Float = when {
+    // Only on the way to an edge: else a drag up from the last row would first run down.
+    finger < start -> -((zone - finger) / zone).coerceIn(0f, 1f)
+    finger > start -> ((finger - (height - zone)) / zone).coerceIn(0f, 1f)
+    else -> 0f
 }

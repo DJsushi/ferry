@@ -77,6 +77,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -187,7 +188,7 @@ fun RecentScreen(
         val groupsState = rememberLazyListState()
         val filesState = rememberLazyListState()
         // The buttons must not cover the last row.
-        val space by animateDpAsState(if (selecting) 88.dp else 0.dp, spatial(), label = "space")
+        val space by animateDpAsState(if (selecting) BUTTONS else 0.dp, spatial(), label = "space")
         rememberTransition(pages, label = "page").AnimatedContent(transitionSpec = {
             val forward = if (targetState != null) 1 else -1
             if (swipe.on) ContentTransform(
@@ -241,6 +242,8 @@ fun RecentScreen(
                         val drag = remember(state) { DragSelect(state) }
                         drag.rows = files.orEmpty().map { it.key }
                         drag.onSelect = { selected = it }
+                        val density = LocalDensity.current
+                        LaunchedEffect(drag, density) { drag.scroll(density, covered = BUTTONS) }
                         LazyColumn(Modifier.fillMaxSize().pointerInput(drag) { with(drag) { follow() } }, state, padding) {
                             if (downloads?.isEmpty() == true) item {
                                 Column(moving().padding(16.dp)) {
@@ -268,6 +271,8 @@ fun RecentScreen(
     }
 }
 
+/** The space that the buttons for a selection take at the bottom. */
+private val BUTTONS = 88.dp
 /** How long the whole transition of a back gesture is, in milliseconds. */
 private const val SWIPE = 300
 /** Material's curve for back gestures: most of the preview shows early. */

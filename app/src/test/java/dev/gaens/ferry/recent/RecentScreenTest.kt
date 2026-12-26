@@ -285,6 +285,21 @@ class RecentScreenTest {
         text("A video").assertIsOff()
     }
 
+    @Test fun `a finger held at the edge selects on to the end of the list`() {
+        downloads = (1..30).map { video.copy(item = "v$it", title = "Video $it,", job = 100 + it) }
+        grouped = false
+        show()
+        text("Video 2,").performTouchInput { longPressAndHold(); moveBy(Offset(0f, 2000f)) }
+        compose.waitForIdle() // the list stops at its end
+        text("Video 30,").assertIsOn()
+        compose.onNodeWithText("29 selected").assertExists()
+        compose.onRoot().performTouchInput { moveTo(Offset(center.x, -10f)) }
+        compose.waitForIdle()
+        text("Video 1,").assertIsOn()
+        compose.onNodeWithText("2 selected").assertExists()
+        compose.onRoot().performTouchInput { up() }
+    }
+
     @Test fun `a long press on a selected row keeps it selected`() {
         fiveFiles()
         longPress("Video 2,")
