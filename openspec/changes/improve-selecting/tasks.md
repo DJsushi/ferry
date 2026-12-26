@@ -17,4 +17,4 @@
 
 ## 4. Follow-ups
 
-- [ ] 4.1 Check on the phone how dragging and the scrolling speed feel
+- [x] 4.1 Check on the phone how dragging and the scrolling speed feel (confirmed by the user on 2026-12-26 with a minified test build)
