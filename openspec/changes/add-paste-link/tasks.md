@@ -10,7 +10,7 @@ Start after `improve-selecting` is finished; both change `RecentScreen.kt`.
 
 ## 2. The button in the list
 
-- [ ] 2.1 Show "Paste link" in both lists, trading places with the buttons for selected files, with free space below the last row; verify Compose UI tests for the empty list, selecting, a group's page and the last row, and that the existing tests for removing and undoing still pass
+- [x] 2.1 Show "Paste link" in both lists, trading places with the buttons for selected files, with free space below the last row; verify Compose UI tests for the empty list, selecting, a group's page and the last row, and that the existing tests for removing and undoing still pass
 - [ ] 2.2 Name the button in step 1 of the three steps; verify the help and empty list tests, and screenshots of both at 360 dp
 
 ## 3. The quick settings tile

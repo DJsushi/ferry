@@ -1,6 +1,7 @@
 package dev.gaens.ferry
 
 import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -30,6 +31,7 @@ import dev.gaens.ferry.delivery.SentFiles
 import dev.gaens.ferry.delivery.commonMimeType
 import dev.gaens.ferry.delivery.viewFile
 import dev.gaens.ferry.help.HelpActivity
+import dev.gaens.ferry.paste.PasteActivity
 import dev.gaens.ferry.recent.Download
 import dev.gaens.ferry.recent.Limits
 import dev.gaens.ferry.recent.RecentDownloads
@@ -65,6 +67,7 @@ class MainActivity : ComponentActivity() {
                         onSend = ::send,
                         onRemove = { files, undone -> lifecycleScope.launch { recent.remove(files, undone) } },
                         onHelp = { HelpActivity.open(this, motion) },
+                        onPaste = { startActivity(Intent(this, PasteActivity::class.java)) },
                     )
                 },
                 settings = {

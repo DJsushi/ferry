@@ -128,6 +128,7 @@ fun RecentScreen(
     onSend: (List<Download>) -> Unit,
     onRemove: (List<Download>, undone: suspend () -> Boolean) -> Unit,
     onHelp: () -> Unit = {},
+    onPaste: () -> Unit = {},
 ) {
     val groups = remember(downloads) { downloads.orEmpty().groups() }
     /** The job of the group whose page is open. */
@@ -166,8 +167,14 @@ fun RecentScreen(
             // While the buttons leave nothing is picked any more, but they keep their count.
             var count by remember { mutableIntStateOf(0) }
             if (selecting) count = picked.size
-            AnimatedVisibility(buttons, enter = scaleIn(spatial()) + fadeIn(effects()), exit = scaleOut(spatial()) + fadeOut(fastEffects())) {
-                Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            val enter = scaleIn(spatial()) + fadeIn(effects())
+            val exit = scaleOut(spatial()) + fadeOut(fastEffects())
+            Box(contentAlignment = Alignment.BottomEnd) {
+                val paste = stringResource(R.string.paste_link)
+                AnimatedVisibility(!selecting && open == null, enter = enter, exit = exit) {
+                    ExtendedFloatingActionButton(text = { Text(paste) }, icon = { Icon(painterResource(R.drawable.ic_paste), paste) }, onClick = onPaste)
+                }
+                AnimatedVisibility(buttons, enter = enter, exit = exit) { Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     val colors = MaterialTheme.colorScheme
                     SmallFloatingActionButton({ if (selecting) remove() }, containerColor = colors.surfaceContainerHigh, contentColor = colors.onSurfaceVariant) {
                         Icon(painterResource(R.drawable.ic_delete), stringResource(R.string.remove))
@@ -178,7 +185,7 @@ fun RecentScreen(
                         icon = { Icon(painterResource(R.drawable.ic_send), send) }, // the button hides its text from screen readers
                         onClick = { if (selecting) { onSend(picked); selected = emptyList() } },
                     )
-                }
+                } }
             }
         },
         snackbarHost = { SnackbarHost(snackbar) },
@@ -186,7 +193,7 @@ fun RecentScreen(
         // Kept while a group's page is open, so that going back leads to the same place.
         val groupsState = rememberLazyListState()
         val filesState = rememberLazyListState()
-        // The buttons must not cover the last row.
+        // The buttons must not cover the last row. Only a group's page is sometimes without any.
         val space by animateDpAsState(if (selecting) BUTTONS else 0.dp, spatial(), label = "space")
         rememberTransition(pages, label = "page").AnimatedContent(transitionSpec = {
             val forward = if (targetState != null) 1 else -1
@@ -265,7 +272,7 @@ fun RecentScreen(
                                     onLongClick = { drag.start(key, selected) }, onSend = { onSend(files) },
                                 )
                             }
-                            item { Spacer(Modifier.height(space)) }
+                            item { Spacer(Modifier.height(if (group != null) space else BUTTONS)) }
                         }
                     }
                 }
@@ -278,7 +285,7 @@ fun RecentScreen(
 private fun rows(files: List<Download>?, groups: List<List<Download>>): Map<String, List<Download>> =
     files?.associate { it.key to listOf(it) } ?: groups.associateBy { "${it[0].job}" }
 
-/** The space that the buttons for a selection take at the bottom. */
+/** The space that the buttons take at the bottom. */
 private val BUTTONS = 88.dp
 /** How long the whole transition of a back gesture is, in milliseconds. */
 private const val SWIPE = 300

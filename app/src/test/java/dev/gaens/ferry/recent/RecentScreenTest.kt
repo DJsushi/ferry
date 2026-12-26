@@ -75,7 +75,7 @@ class RecentScreenTest {
                     downloads = downloads!! - files.toSet()
                     scope.launch { undone = undo(); if (undone == true) downloads = before }
                 },
-                onHelp = { events += "help" },
+                onHelp = { events += "help" }, onPaste = { events += "paste" },
             )
         }
     }
@@ -488,6 +488,43 @@ class RecentScreenTest {
         assertEquals(listOf("help"), events)
         text("Post by natgeo").performClick()
         button("How Ferry works").assertDoesNotExist()
+    }
+
+    @Test fun `a link can be pasted from both lists, also when they are empty`() {
+        show()
+        for (list in listOf(downloads, emptyList())) for (mode in listOf("Groups", "Files")) {
+            downloads = list
+            text(mode).performClick()
+            events.clear()
+            button("Paste link").performClick()
+            assertEquals(listOf("paste"), events)
+        }
+    }
+
+    @Test fun `the buttons for a selection take the place of paste link`() {
+        show()
+        longPress("A video")
+        button("Paste link").assertDoesNotExist()
+        button("Send 1").assertExists()
+        button("Stop selecting").performClick()
+        button("Send 1").assertDoesNotExist()
+        button("Paste link").assertExists()
+    }
+
+    @Test fun `a group's page has no paste link`() {
+        downloads = listOf(video) + post
+        show()
+        text("Post by natgeo").performClick()
+        button("Paste link").assertDoesNotExist()
+        Espresso.pressBack()
+        button("Paste link").assertExists()
+    }
+
+    @Test fun `the last row ends above paste link`() {
+        downloads = (1..40).map { video.copy(item = "v$it", title = "Video $it,", job = 100 + it) }
+        show()
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(40)
+        assertTrue(text("Video 40,").getUnclippedBoundsInRoot().bottom <= button("Paste link").getUnclippedBoundsInRoot().top)
     }
 
     @Test fun `ferry opens on the recent downloads, with the settings beside them`() {
