@@ -67,10 +67,10 @@ import dev.gaens.ferry.share.SheetContent
 import dev.gaens.ferry.share.SheetState
 import dev.gaens.ferry.ui.theme.FerryTheme
 
-/** What Ferry is for and how to use it. Without [quiet] there is no row about Do Not Disturb. */
+/** What Ferry is for and how to use it. Without [quiet] there is no row about Do Not Disturb; without [onTile] the user has to add the tile by hand. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HelpScreen(quiet: Quiet?, onQuiet: () -> Unit, onBack: () -> Unit) = Scaffold(topBar = {
+fun HelpScreen(quiet: Quiet?, onQuiet: () -> Unit, onBack: () -> Unit, onTile: (() -> Unit)? = null) = Scaffold(topBar = {
     CenterAlignedTopAppBar(
         title = { Text(stringResource(R.string.help_title)) },
         navigationIcon = { IconButton(onBack) { Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back)) } },
@@ -88,6 +88,12 @@ fun HelpScreen(quiet: Quiet?, onQuiet: () -> Unit, onBack: () -> Unit) = Scaffol
                 stringResource(R.string.good_to_know),
                 Modifier.padding(start = 16.dp, end = 16.dp, top = 40.dp, bottom = 8.dp).semantics { heading() },
                 style = MaterialTheme.typography.titleLarge,
+            )
+            if (onTile == null) Fact(R.string.tile_title, R.string.tile_by_hand) else ListItem(
+                headlineContent = { Text(stringResource(R.string.tile_title)) },
+                supportingContent = { Text(stringResource(R.string.tile_tap)) },
+                trailingContent = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
+                modifier = Modifier.clickable(onClickLabel = stringResource(R.string.tile_add), onClick = onTile),
             )
             if (quiet != null) ListItem(
                 headlineContent = { Text(stringResource(R.string.quiet_title)) },
@@ -198,6 +204,6 @@ private const val SITE = "instagram.com"
 /** Plain tiles in the colours of the theme stand in for photos. */
 private val PICTURES = listOf("example 1", "example 2", "example 3")
 
-@Preview(widthDp = 360, heightDp = 1700) @Composable private fun HelpPreview() = FerryTheme { HelpScreen(Quiet(0, false, null), {}, {}) }
+@Preview(widthDp = 360, heightDp = 1700) @Composable private fun HelpPreview() = FerryTheme { HelpScreen(Quiet(0, false, null), {}, {}, {}) }
 
 @Preview(widthDp = 360, heightDp = 1700, uiMode = UI_MODE_NIGHT_YES) @Composable private fun HelpDarkPreview() = HelpPreview()

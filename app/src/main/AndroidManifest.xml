@@ -46,6 +46,17 @@
             android:taskAffinity=""
             android:theme="@style/Theme.Ferry.Share" />
 
+        <service
+            android:name=".paste.PasteTile"
+            android:exported="true"
+            android:icon="@drawable/ic_paste"
+            android:label="@string/tile_name"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <activity-alias
             android:name=".ShareSave"
             android:exported="true"

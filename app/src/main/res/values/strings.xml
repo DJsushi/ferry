@@ -5,6 +5,12 @@
     <string name="no_link_found">No link found</string>
     <string name="paste_link">Paste link</string>
     <string name="link">Link</string>
+    <string name="tile_name">Paste to Ferry</string>
+    <string name="tile_title">Paste from quick settings</string>
+    <string name="tile_tap">The tile “Paste to Ferry” takes a copied link without opening Ferry. Tap to add it. If nothing happens, edit quick settings and add it there.</string>
+    <string name="tile_by_hand">The tile “Paste to Ferry” takes a copied link without opening Ferry. To add it, open quick settings, tap the pencil and drag it to the others.</string>
+    <string name="tile_add">add the tile</string>
+    <string name="tile_there">The tile is already in quick settings</string>
     <string name="link_not_supported">This link isn\'t supported</string>
     <string name="collections_not_supported">Albums and playlists aren\'t supported yet</string>
     <string name="spotify_unreadable">Couldn\'t read the Spotify track</string>
@@ -121,7 +127,7 @@
     <string name="help_title">How Ferry works</string>
     <string name="help_intro">Ferry gets the video, photo or song behind a link, so you can keep it or send the file itself.</string>
     <string name="step_share">Share the link to Ferry</string>
-    <string name="step_share_how">In any app, tap Share and pick “Ferry Save” to keep the file on your phone, or “Ferry Send” to pass it on to a chat.</string>
+    <string name="step_share_how">In any app, tap Share and pick “Ferry Save” to keep the file on your phone, or “Ferry Send” to pass it on to a chat. If the app can only copy the link, tap “Paste link” in Ferry.</string>
     <string name="step_choose">Choose what you want</string>
     <string name="step_choose_how">Pick the quality, or some of the photos and videos of a post.</string>
     <string name="step_get">Get the file</string>

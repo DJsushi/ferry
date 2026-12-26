@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -29,8 +30,9 @@ class HelpScreenTest {
 
     private var quiet by mutableStateOf<Quiet?>(Quiet(INTERRUPTION_FILTER_ALL, false, null))
     private val events = mutableListOf<String>()
+    private var onTile: (() -> Unit)? = null
 
-    private fun show() = compose.setContent { FerryTheme { HelpScreen(quiet, { events += "settings" }, { events += "back" }) } }
+    private fun show() = compose.setContent { FerryTheme { HelpScreen(quiet, { events += "settings" }, { events += "back" }, onTile) } }
     private fun text(text: String) = compose.onNodeWithText(text, substring = true)
 
     @Test fun `it tells the two entries apart and what does not work`() {
@@ -48,6 +50,23 @@ class HelpScreenTest {
         compose.onAllNodes(hasClickAction()).assertCountEquals(2)
         compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState)).assertCountEquals(0)
         text("lena").assertDoesNotExist()
+    }
+
+    @Test fun `it says how to paste a link that cannot be shared`() {
+        show()
+        text("tap “Paste link” in Ferry").assertExists()
+    }
+
+    @Test fun `a tap on the row adds the tile`() {
+        onTile = { events += "tile" }
+        show()
+        text("Paste from quick settings").performScrollTo().performClick()
+        assertEquals(listOf("tile"), events)
+    }
+
+    @Test fun `on older android the tile is added by hand`() {
+        show()
+        text("tap the pencil and drag it").assertExists().assertHasNoClickAction()
     }
 
     @Test fun `the row follows do not disturb and opens the settings`() {

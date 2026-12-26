@@ -1,18 +1,25 @@
 package dev.gaens.ferry.help
 
+import android.app.StatusBarManager
 import android.content.ActivityNotFoundException
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
+import androidx.annotation.RequiresApi
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import dev.gaens.ferry.R
 import dev.gaens.ferry.fetch.Notifications
 import dev.gaens.ferry.fetch.Quiet
+import dev.gaens.ferry.paste.PasteTile
 import dev.gaens.ferry.ui.Motion
 import dev.gaens.ferry.ui.setContent
 
@@ -25,7 +32,12 @@ class HelpActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent(motion) { HelpScreen(quiet, onQuiet = ::openSettings, onBack = ::finish) }
+        setContent(motion) {
+            HelpScreen(
+                quiet, onQuiet = ::openSettings, onBack = ::finish,
+                onTile = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) ::addTile else null,
+            )
+        }
     }
 
     override fun onResume() {
@@ -52,6 +64,13 @@ class HelpActivity : ComponentActivity() {
         } catch (e: ActivityNotFoundException) { // some makers leave these pages out
             startActivity(Intent(Settings.ACTION_SETTINGS))
         }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    private fun addTile() = getSystemService(StatusBarManager::class.java).requestAddTileService(
+        ComponentName(this, PasteTile::class.java), getString(R.string.tile_name), Icon.createWithResource(this, R.drawable.ic_paste), mainExecutor,
+    ) {
+        if (it == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED) Toast.makeText(this, R.string.tile_there, Toast.LENGTH_SHORT).show()
     }
 
     @Suppress("DEPRECATION") // its successor needs Android 14
