@@ -7,11 +7,13 @@ import android.database.MatrixCursor
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
+import androidx.core.content.FileProvider
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.work.ListenableWorker.Result
 import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.testing.WorkManagerTestInitHelper
+import dev.gaens.ferry.delivery.SentFiles
 import dev.gaens.ferry.media.Options
 import dev.gaens.ferry.recent.Download
 import dev.gaens.ferry.recent.RecentDownloads
@@ -20,14 +22,20 @@ import dev.gaens.ferry.resolve.MediaItem
 import dev.gaens.ferry.resolve.ReadLinks
 import dev.gaens.ferry.share.ShareAction
 import java.io.File
+import java.io.IOException
 import java.net.ServerSocket
 import java.util.UUID
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
 import kotlin.concurrent.thread
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -99,13 +107,35 @@ class FetchWorkerTest {
 
     private suspend fun listed(): List<Download> = recent.all.first().filter { it.item.startsWith(post) }
 
+    /** `FileProvider` remembers the folder of the first test that used it. */
+    private fun forgetFolders() = FileProvider::class.java.getDeclaredField("sCache").apply { isAccessible = true }.let { (it.get(null) as MutableMap<*, *>).clear() }
+
+    /** Runs a job and cancels it while its picture [name] is on the way. */
+    private fun cancelDuring(name: String, worker: FetchWorker) = runBlocking {
+        val asked = CompletableDeferred<Unit>()
+        val cancelled = CountDownLatch(1)
+        server.before = { if (it == name) { asked.complete(Unit); cancelled.await() } }
+        val job = launch(Dispatchers.Default) { worker.doWork() }
+        asked.await()
+        job.cancel()
+        cancelled.countDown()
+        job.join()
+        server.before = {}
+    }
+
+    private fun cached(id: UUID) = File(app.cacheDir, "fetch/$id")
+
     @Before fun setUp() {
+        forgetFolders()
         WorkManagerTestInitHelper.initializeTestWorkManager(app)
         media.names.clear()
         ReadLinks.of(app).put(link, items)
     }
 
-    @After fun tearDown() = server.close()
+    @After fun tearDown() {
+        server.close()
+        forgetFolders()
+    }
 
     @Test fun `all items of a save are in the gallery and in the list, in the post's order`() = runBlocking {
         assertEquals(Result.success(), worker(ShareAction.SAVE).doWork())
@@ -113,5 +143,68 @@ class FetchWorkerTest {
         assertEquals(listOf("Photo 1", "Photo 2", "Photo 3"), listed().map { it.title })
         assertEquals(listOf(0, 1, 2), listed().map { it.place })
         assertEquals(1, listed().map { it.job }.toSet().size)
+    }
+
+    @Test fun `while the third item is fetched, the first two are already saved and out of the cache`() = runBlocking {
+        val id = UUID.randomUUID()
+        var saved = emptyList<String>()
+        var inList = emptyList<String>()
+        var folders = emptyList<String>()
+        server.before = {
+            if (it == "3") {
+                saved = media.names.values.toList()
+                inList = runBlocking { listed().map { item -> item.title } }
+                folders = cached(id).list()!!.toList()
+            }
+        }
+        worker(ShareAction.SAVE, id).doWork()
+        assertEquals(listOf("Photo 1.jpg", "Photo 2.jpg"), saved)
+        assertEquals(listOf("Photo 1", "Photo 2"), inList)
+        assertEquals(listOf("2"), folders) // counted from 0
+    }
+
+    @Test fun `a send hands nothing on before the last item is there`() = runBlocking {
+        var early: List<Download>? = null
+        server.before = { if (it == "3") early = runBlocking { listed() } }
+        assertEquals(Result.success().javaClass, worker(ShareAction.SEND).doWork().javaClass)
+        assertEquals(emptyList<Download>(), early)
+        assertEquals(listOf("Photo 1", "Photo 2", "Photo 3"), listed().map { it.title })
+        assertEquals(emptyList<String>(), media.names.values.toList())
+    }
+
+    @Test fun `a cancelled save keeps the finished items and nothing of the others`() = runBlocking {
+        val id = UUID.randomUUID()
+        cancelDuring("2", worker(ShareAction.SAVE, id))
+        assertEquals(listOf("Photo 1.jpg"), media.names.values.toList())
+        assertEquals(listOf("Photo 1"), listed().map { it.title })
+        assertFalse(cached(id).exists())
+    }
+
+    @Test fun `a cancelled send leaves nothing`() = runBlocking {
+        val id = UUID.randomUUID()
+        cancelDuring("2", worker(ShareAction.SEND, id))
+        assertEquals(emptyList<Download>(), listed())
+        assertEquals(emptyList<String>(), SentFiles.dir(app).list().orEmpty().toList())
+        assertFalse(cached(id).exists())
+    }
+
+    @Test fun `a job that runs again fetches only what is missing`() = goesOn(UUID.randomUUID()) { it }
+
+    @Test fun `the same share after a cancel fetches only what is missing`() = goesOn(UUID.randomUUID()) { UUID.randomUUID() }
+
+    private fun goesOn(first: UUID, second: (UUID) -> UUID) = runBlocking {
+        cancelDuring("2", worker(ShareAction.SAVE, first))
+        server.asked.clear()
+        assertEquals(Result.success(), worker(ShareAction.SAVE, second(first)).doWork())
+        assertEquals(listOf("2", "3"), server.asked.toList())
+        assertEquals(listOf("Photo 1.jpg", "Photo 2.jpg", "Photo 3.jpg"), media.names.values.toList())
+        assertEquals(listOf("Photo 1", "Photo 2", "Photo 3"), listed().map { it.title })
+        assertEquals(1, listed().map { it.job }.toSet().size)
+    }
+
+    @Test fun `an item that fails does not stop the others`() = runBlocking {
+        server.before = { if (it == "2") throw IOException("gone") }
+        assertEquals(Result.success(), worker(ShareAction.SAVE).doWork())
+        assertEquals(listOf("Photo 1.jpg", "Photo 3.jpg"), media.names.values.toList())
     }
 }

@@ -34,6 +34,7 @@ import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,7 +43,10 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Fetches the items of one share, one after another, in a folder of its own, which is gone when the job ends, however it ends. */
+/**
+ * Fetches the items of one share, one after another, in a folder of its own, which is gone when the job ends, however it ends.
+ * A save puts each item where it belongs at once, a send hands over all of them at the end.
+ */
 class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     private val notifications = Notifications(context, id)
     private val recent = RecentDownloads.of(context)
@@ -57,6 +61,9 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
     override suspend fun doWork(): Result {
         val request = FetchRequest.from(inputData)
         val link = SharedLink.parse(request.link)!!
+        val saves = request.action == ShareAction.SAVE
+        val start = System.currentTimeMillis()
+        val delivered = mutableListOf<Delivered>()
         var title = request.target?.title ?: link.site
         var thumbnail = request.target?.thumbnail
         return try {
@@ -66,12 +73,21 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
             title = if (picks.size == 1) picks[0].target.title else picks[0].post ?: applicationContext.getString(R.string.items, picks.size)
             thumbnail = picks[0].target.thumbnail
             val failures = mutableListOf<Exception>()
-            val fetched = reporting(title, thumbnail, picks) { progress ->
-                picks.mapIndexedNotNull { i, pick -> attempt(failures) { fetch(pick, i, request.action, link) { progress(i, it) } } }
+            val fetched = mutableListOf<Fetched>()
+            reporting(title, thumbnail, picks) { progress ->
+                picks.forEachIndexed { i, pick ->
+                    attempt(failures) {
+                        val item = fetch(pick, i, request.action, link) { progress(i, it) }
+                        // Not to be stopped halfway: Ferry would not know the file and save it again.
+                        if (saves) withContext(NonCancellable) { delivered += save(item, link.site, picks[0].post, i, start - i) }
+                        else fetched += item
+                    }
+                    if (saves) File(dir, "$i").deleteRecursively()
+                }
             }
             // Before the files are handed over: after that a cancel could no longer take them back.
-            val picture = if (request.action == ShareAction.SAVE || id !in Fetches.onScreen) notifications.picture(thumbnail) else null
-            val delivered = deliver(fetched, request.action, link.site, picks[0].post, failures)
+            val picture = if (saves || id !in Fetches.onScreen) notifications.picture(thumbnail) else null
+            if (saves) recent.clean() else delivered += send(fetched, link.site, picks[0].post, failures)
             if (delivered.isEmpty()) throw failures.first()
             done(request.action, title, picture, delivered, failures)
         } catch (e: CancellationException) {
@@ -184,11 +200,18 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         dir.mkdirs()
     }
 
-    /** Puts all files where they belong; a cancel takes back those already there. */
-    private suspend fun deliver(fetched: List<Fetched>, action: ShareAction, site: String, post: String?, failures: MutableList<Exception>): List<Delivered> {
+    /** Puts one file of a save where it belongs and lists it. [used] falls from item to item, so that the list keeps the post's order. */
+    private suspend fun save(item: Fetched, site: String, post: String?, place: Int, used: Long): Delivered {
+        val saved = deliver(item, ShareAction.SAVE, site)
+        saved.download?.let { recent.record(it.copy(used = used, post = post, place = place)) }
+        return saved
+    }
+
+    /** Puts all files of a send where they belong; a cancel takes back those already there. */
+    private suspend fun send(fetched: List<Fetched>, site: String, post: String?, failures: MutableList<Exception>): List<Delivered> {
         val delivered = mutableListOf<Delivered>()
         try {
-            fetched.forEach { item -> attempt(failures) { deliver(item, action, site) }?.let { delivered += it } }
+            fetched.forEach { item -> attempt(failures) { deliver(item, ShareAction.SEND, site) }?.let { delivered += it } }
         } catch (e: CancellationException) {
             delivered.forEach { it.undo() }
             throw e
@@ -214,12 +237,11 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         val mimeType = mimeType(file, type)
         val uri: Uri?
         val location: String?
-        val undo: () -> Unit
+        var undo = {}
         when (action) {
             ShareAction.SAVE -> {
                 uri = MediaLibrary.save(applicationContext, file, type, name)
                 location = uri?.toString()
-                undo = { uri?.let { MediaLibrary.delete(applicationContext, it) } }
             }
             ShareAction.SEND -> {
                 val sent = SentFiles.add(SentFiles.dir(applicationContext), file, name = name)

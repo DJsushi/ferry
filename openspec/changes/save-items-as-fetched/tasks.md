@@ -8,9 +8,9 @@
 
 - [x] 2.1 Let `RecentDownloads` record one item of a running job without cleaning up; verify unit tests written first: items recorded one at a time are one group in the post's order, and single files have the first item on top
 - [x] 2.2 Try a test of `FetchWorker` with photos from a local web server, a kept reading of the link and a fake media store; verify that it passes for today's save of three photos, or note in "Follow-ups" why it cannot work
-- [ ] 2.3 Save and record each item right after its fetch, and delete its folder in the cache; keep sends as they are; verify tests from 2.2 per scenario of "Several items saved one by one", and that all existing tests still pass
-- [ ] 2.4 Keep finished items after a cancel and remove the code that took saved files back; verify tests for a cancel during the second of three photos for a save (one file stays, nothing in the cache) and for a send (no file stays)
-- [ ] 2.5 Run a stopped job again; verify a test that a second run with the same id fetches only the missing photos and saves none twice
+- [x] 2.3 Save and record each item right after its fetch, and delete its folder in the cache; keep sends as they are; verify tests from 2.2 per scenario of "Several items saved one by one", and that all existing tests still pass
+- [x] 2.4 Keep finished items after a cancel and remove the code that took saved files back; verify tests for a cancel during the second of three photos for a save (one file stays, nothing in the cache) and for a send (no file stays)
+- [x] 2.5 Run a stopped job again; verify a test that a second run with the same id fetches only the missing photos and saves none twice
 
 ## 3. Tell the user
 

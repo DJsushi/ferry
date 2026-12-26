@@ -51,11 +51,6 @@ object MediaLibrary {
             ?.use { it.moveToFirst() && (column == null || it.getInt(0) == 0) } ?: false
     }.getOrDefault(false)
 
-    /** Only for a file that Ferry has just saved. */
-    fun delete(context: Context, uri: Uri) {
-        runCatching { context.contentResolver.delete(uri, null, null) }
-    }
-
     @RequiresApi(Build.VERSION_CODES.Q)
     private suspend fun insert(context: Context, file: File, type: MediaType, folder: String, name: String): Uri {
         val volume = MediaStore.VOLUME_EXTERNAL_PRIMARY
