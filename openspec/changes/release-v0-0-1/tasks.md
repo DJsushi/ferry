@@ -32,7 +32,7 @@
 ## 6. Integration
 
 - [ ] 6.1 Add Ferry in Obtainium with default settings through the button and through the address; verify it installs the right APK and then offers no update (emulator if it runs ARM apps, else the user's phone)
-- [ ] 6.2 Verify on GitHub's page that pictures, button and links of the README work on a computer and a phone
+- [x] 6.2 Verify on GitHub's page that pictures, button and links of the README work on a computer and a phone
 
 ## 7. Follow-ups
 
