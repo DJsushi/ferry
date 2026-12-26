@@ -46,7 +46,8 @@ The tile is a `TileService` with the `BIND_QUICK_SETTINGS_TILE` permission. It e
 - From Android 14 on it must open the activity with a `PendingIntent`: the older call throws for apps that target 34
   or higher. Below 14 only the older call exists.
 - `NEW_TASK` and `MULTIPLE_TASK` keep the dialog out of Ferry's own task and out of that of a share that is still running.
-- On a locked phone it goes through `unlockAndRun`.
+- On a locked phone the `PendingIntent` has Android ask for the unlock by itself. `unlockAndRun` is only used below
+  Android 14: on Android 17 the phone unlocked, but nothing opened after it (checked 2026-12-26 on API 28 and API 37).
 - It is not a switch, so it always looks inactive.
 
 ### Button and buttons for selected files share the corner

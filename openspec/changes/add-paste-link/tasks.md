@@ -26,4 +26,4 @@ Start after `improve-selecting` is finished; both change `RecentScreen.kt`.
 ## 5. Follow-ups
 
 - [ ] 5.1 Check on the phone: copy a link in an app that cannot share, then use the button and the tile
-- [ ] 5.2 Agree with the user on correcting design.md: it says that on a locked phone the tile goes through `unlockAndRun`. On Android 17 nothing opened after that, so from Android 14 on the `PendingIntent` alone has the phone unlocked (checked on API 37); older versions still use `unlockAndRun` (checked on API 28)
+- [x] 5.2 Agree with the user on correcting design.md: it says that on a locked phone the tile goes through `unlockAndRun`. On Android 17 nothing opened after that, so from Android 14 on the `PendingIntent` alone has the phone unlocked (checked on API 37); older versions still use `unlockAndRun` (checked on API 28)
