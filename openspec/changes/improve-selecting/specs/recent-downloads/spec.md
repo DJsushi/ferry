@@ -3,8 +3,8 @@
 ## MODIFIED Requirements
 
 ### Requirement: Select several files
-In both lists and on a group's page, a long press SHALL select a row and start selecting, and taps SHALL
-then add or remove rows. A selected group SHALL stand for all of its files. While files are selected,
+In both lists and on a group's page, a long press SHALL select a row and start selecting. Taps and long presses
+SHALL then add or remove rows. A selected group SHALL stand for all of its files. While files are selected,
 Ferry SHALL show how many, a send button with that count at the bottom right, and a remove button to its left.
 
 #### Scenario: Two files from different sites
@@ -33,14 +33,14 @@ Ferry SHALL show how many, a send button with that count at the bottom right, an
 
 #### Scenario: Long press on a selected row
 - **WHEN** the user long presses a row that is already selected
-- **THEN** it stays selected
+- **THEN** it is taken out of the selection
 
 ## ADDED Requirements
 
 ### Requirement: Select by dragging
 When the finger stays down after the long press and moves, Ferry SHALL select every row from the one
-first pressed to the one at the finger. Rows the finger moves back from SHALL return to how they were
-before the drag. Lifting the finger SHALL keep the selection.
+first pressed to the one at the finger, or deselect them if the row first pressed was selected. Rows the
+finger moves back from SHALL return to how they were before the drag. Lifting the finger SHALL keep the selection.
 
 #### Scenario: Drag down
 - **WHEN** the user long presses the third row, moves to the fifth and lifts the finger
@@ -57,6 +57,10 @@ before the drag. Lifting the finger SHALL keep the selection.
 #### Scenario: Selected before
 - **WHEN** row five is selected, and the user drags from the third row to the sixth and back to the third
 - **THEN** rows three and five are selected
+
+#### Scenario: Drag from a selected row
+- **WHEN** rows one to five are selected, and the user drags from the second row to the fifth and back to the third
+- **THEN** rows one, four and five are selected
 
 #### Scenario: Download finishes during the drag
 - **WHEN** a new row appears at the top of the list while the user drags

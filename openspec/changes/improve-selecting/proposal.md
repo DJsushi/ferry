@@ -11,8 +11,8 @@ removing a whole post means opening it and selecting each of its files.
   them too. Moving back takes them out again, and the list scrolls when the finger nears its edges.
 - Groups can be selected in the grouped list, alone or with others, then sent together or removed.
 - While a group is selected, the top bar shows how many rows are selected and how many files they hold.
-- A long press on a row that is already selected keeps it selected, so that a drag can start there.
-  Until now it took the row out; a tap still does.
+- A long press on a row that is already selected takes it out, as before, and a drag from there takes out
+  the rows on the way.
 
 ## Capabilities
 
@@ -21,7 +21,7 @@ removing a whole post means opening it and selecting each of its files.
 None.
 
 ### Modified Capabilities
-- `recent-downloads`: selecting by dragging, selecting groups, and what the count shows.
+- `recent-downloads`: selecting and deselecting by dragging, selecting groups, and what the count shows.
 
 ## Impact
 

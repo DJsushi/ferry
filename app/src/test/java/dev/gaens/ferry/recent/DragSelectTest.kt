@@ -21,6 +21,12 @@ class DragSelectTest {
         assertEquals(listOf("3", "5"), drag("3", before = listOf("5")))
     }
 
+    @Test fun `from a selected row the drag deselects`() {
+        assertEquals(listOf("1", "6"), drag("5", before = listOf("1", "3", "4", "6")))
+        assertEquals(listOf("1", "4", "6"), drag("3", before = listOf("1", "3", "4", "6")))
+        assertEquals(listOf("4", "6"), drag("1", before = listOf("1", "3", "4", "6")))
+    }
+
     @Test fun `a new row on top does not move the start`() = assertEquals(listOf("3", "4"), drag("4", rows = listOf("0") + rows))
 
     @Test fun `without the first row nothing changes any more`() = assertNull(drag("5", rows = rows - "3"))

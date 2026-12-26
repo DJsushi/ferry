@@ -350,7 +350,7 @@ fun Entry(
 ) = Row(
     modifier.fillMaxWidth().heightIn(min = 56.dp)
         // One modifier for both, so that the ripple of the long press runs on while the row changes.
-        .combinedClickable(role = Role.Checkbox.takeIf { checked != null }, onLongClickLabel = stringResource(R.string.select), onLongClick = onLongClick, onClick = onClick)
+        .combinedClickable(role = Role.Checkbox.takeIf { checked != null }, onLongClickLabel = stringResource(if (checked == true) R.string.deselect else R.string.select), onLongClick = onLongClick, onClick = onClick)
         .semantics { if (checked != null) toggleableState = ToggleableState(checked) }
         .padding(start = 16.dp, end = 4.dp),
     verticalAlignment = Alignment.CenterVertically,

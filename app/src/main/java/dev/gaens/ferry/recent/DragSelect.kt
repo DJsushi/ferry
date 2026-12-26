@@ -21,7 +21,7 @@ private val EDGE = 56.dp
 /** The highest speed at an edge, per second: about 14 rows. */
 private val SPEED = 800.dp
 
-/** Selects the rows of a [list] over which the finger moves after a long press. */
+/** Selects the rows of a [list] over which the finger moves after a long press, or deselects them if the first one was selected. */
 class DragSelect(private val list: LazyListState) {
     /** The keys of all rows, from top to bottom. */
     var rows = emptyList<String>()
@@ -38,7 +38,7 @@ class DragSelect(private val list: LazyListState) {
     fun start(key: String, selected: List<String>) {
         from = key
         before = selected
-        onSelect(selected - key + key)
+        dragged(rows, selected, key, key)?.let(onSelect)
     }
 
     suspend fun PointerInputScope.follow() = awaitEachGesture {
@@ -89,12 +89,14 @@ class DragSelect(private val list: LazyListState) {
 }
 
 /**
- * What is selected while a finger that long pressed the row [from] is at the row [to]: all rows between them, besides
- * what was selected [before]. Null when one of the two is not among the [rows] any more.
+ * What is selected while a finger that long pressed the row [from] is at the row [to]: what was selected [before] and all
+ * rows between the two, or without those if [from] was selected. Null when one of the two is not among the [rows] any more.
  */
 fun dragged(rows: List<String>, before: List<String>, from: String, to: String): List<String>? {
     val ends = listOf(rows.indexOf(from), rows.indexOf(to))
-    return if (-1 in ends) null else (before + rows.subList(ends.min(), ends.max() + 1)).distinct()
+    if (-1 in ends) return null
+    val passed = rows.subList(ends.min(), ends.max() + 1).toSet()
+    return if (from in before) before - passed else (before + passed).distinct()
 }
 
 /**

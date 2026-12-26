@@ -28,9 +28,11 @@ press first; a vibration for each row passed.
 - With a group selected the top bar shows two numbers, "2 selected · 10 files": what was ticked, and what is sent or
   removed. The button has little room and shows only the files.
 
-### A long press always selects
-Until now a long press on a selected row took it out. A drag from there would then begin by removing its own
-start. The selection during a drag is simply what was selected before plus the range. A tap still takes a row out.
+### The first row decides the direction
+Asked for by the user on 2026-12-26: a drag from a selected row deselects. What is selected during a drag is what was selected
+before, plus the range, or minus it if the row first pressed was selected. A long press alone is a drag of one row, so
+it takes a selected row out. *Alternative:* a long press always selects; that was built first, but then many rows can only be
+taken out one by one.
 
 ### Rows are selected, not files
 The selection holds the keys of rows: a file's key, or a group's job in the grouped list. The files follow from the rows.

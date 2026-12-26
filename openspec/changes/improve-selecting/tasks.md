@@ -18,3 +18,8 @@
 ## 4. Follow-ups
 
 - [x] 4.1 Check on the phone how dragging and the scrolling speed feel (confirmed by the user on 2026-12-26 with a minified test build)
+
+## 5. Deselecting by dragging
+
+- [x] 5.1 Deselect the range when the row first pressed is selected; verify unit and Compose UI tests written first, for a long press alone, a drag and a drag back
+- [ ] 5.2 Check on the phone how deselecting by dragging feels

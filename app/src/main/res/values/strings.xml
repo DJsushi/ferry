@@ -67,6 +67,7 @@
     <string name="files">Files</string>
     <string name="back">Back</string>
     <string name="select">Select</string>
+    <string name="deselect">Deselect</string>
     <string name="stop_selecting">Stop selecting</string>
     <string name="selected_count">%d selected</string>
     <string name="selected_files_count">%1$d selected · %2$d files</string>

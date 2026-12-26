@@ -347,11 +347,21 @@ class RecentScreenTest {
         compose.onRoot().performTouchInput { up() }
     }
 
-    @Test fun `a long press on a selected row keeps it selected`() {
+    @Test fun `a long press on a selected row takes it out`() {
         fiveFiles()
         longPress("Video 2,")
+        longPress("Video 4,")
         longPress("Video 2,")
-        assertChecked(2)
+        assertChecked(4)
+        longPress("Video 4,")
+        text("selected").assertDoesNotExist()
+    }
+
+    @Test fun `dragging from a selected row deselects, and back selects again`() {
+        fiveFiles()
+        drag("Video 1,", "Video 5,")
+        drag("Video 2,", "Video 5,", "Video 3,")
+        assertChecked(1, 4, 5)
     }
 
     @Test fun `a drag without a long press selects nothing`() {
