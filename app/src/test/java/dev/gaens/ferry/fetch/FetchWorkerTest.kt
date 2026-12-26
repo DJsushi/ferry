@@ -1,12 +1,15 @@
 package dev.gaens.ferry.fetch
 
+import android.Manifest
 import android.app.Application
+import android.app.NotificationManager
 import android.content.ContentProvider
 import android.content.ContentValues
 import android.database.MatrixCursor
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
+import androidx.core.app.NotificationCompat
 import androidx.core.content.FileProvider
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -40,6 +43,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
+import org.robolectric.Shadows.shadowOf
 
 /** Whole jobs with photos, which need no engine: the link was read before, and the pictures come from a small server. */
 @RunWith(AndroidJUnit4::class)
@@ -123,10 +127,14 @@ class FetchWorkerTest {
         server.before = {}
     }
 
+    /** The first lines of the notifications that tell how a job ended. */
+    private fun told() = shadowOf(app.getSystemService(NotificationManager::class.java)).allNotifications.map { it.extras.getCharSequence(NotificationCompat.EXTRA_TEXT).toString() }
+
     private fun cached(id: UUID) = File(app.cacheDir, "fetch/$id")
 
     @Before fun setUp() {
         forgetFolders()
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         WorkManagerTestInitHelper.initializeTestWorkManager(app)
         media.names.clear()
         ReadLinks.of(app).put(link, items)
@@ -206,5 +214,22 @@ class FetchWorkerTest {
         server.before = { if (it == "2") throw IOException("gone") }
         assertEquals(Result.success(), worker(ShareAction.SAVE).doWork())
         assertEquals(listOf("Photo 1.jpg", "Photo 3.jpg"), media.names.values.toList())
+    }
+
+    @Test fun `a cancelled save tells what is there, until the job runs again`() = runBlocking {
+        val id = UUID.randomUUID()
+        cancelDuring("2", worker(ShareAction.SAVE, id))
+        assertEquals(listOf("Stopped · 1 of 3 saved"), told())
+        var during = emptyList<String>()
+        server.before = { if (it == "3") during = told() }
+        worker(ShareAction.SAVE, id).doWork()
+        assertFalse(during.toString(), during.any { "Stopped" in it })
+        assertEquals(listOf("Saved · 3 photos · 9 B"), told())
+    }
+
+    @Test fun `no notification after a cancel with nothing saved, or of a send`() {
+        cancelDuring("1", worker(ShareAction.SAVE))
+        cancelDuring("2", worker(ShareAction.SEND))
+        assertEquals(emptyList<String>(), told())
     }
 }

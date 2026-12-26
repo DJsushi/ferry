@@ -72,7 +72,12 @@ class Notifications(private val context: Context, private val job: UUID) {
         listOfNotNull(failures(uris.size, failed, reasons), "${context.getString(R.string.saved)} · ${contents(uris)}"),
         if (failed == 0) android.R.drawable.stat_sys_download_done else android.R.drawable.stat_notify_error,
         picture,
-    ).setContentIntent(PendingIntent.getActivity(context, id, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)).build()
+    ).setContentIntent(openList()).build()
+
+    /** For a save that was stopped with the files at [uris] saved, of [count] items; tapping it opens Ferry's list. */
+    fun stopped(title: String, uris: List<Uri>, count: Int): Notification =
+        result(title, listOf(context.getString(R.string.stopped, uris.size, count), "${context.getString(R.string.saved)} · ${contents(uris)}"), android.R.drawable.stat_sys_download_done, null)
+            .setContentIntent(openList()).build()
 
     /** For a send whose sheet the user left; tapping it opens the share menu. */
     fun readyToSend(title: String, uris: List<Uri>, mimeType: String, failed: Int = 0, reasons: List<Int> = emptyList(), picture: Bitmap? = null): Notification =
@@ -89,6 +94,8 @@ class Notifications(private val context: Context, private val job: UUID) {
 
     fun failed(title: String, reason: String, picture: Bitmap? = null): Notification =
         result(title, listOf(reason), android.R.drawable.stat_notify_error, picture).build()
+
+    private fun openList() = PendingIntent.getActivity(context, id, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
 
     /** "2 videos, 1 photo · 13 MB"; without the size when that of one file is unknown. */
     private fun contents(uris: List<Uri>): String {

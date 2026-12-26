@@ -15,6 +15,7 @@ import androidx.core.content.IntentCompat
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.work.testing.WorkManagerTestInitHelper
+import dev.gaens.ferry.MainActivity
 import dev.gaens.ferry.R
 import dev.gaens.ferry.delivery.SentFiles
 import dev.gaens.ferry.delivery.commonMimeType
@@ -101,6 +102,13 @@ class NotificationsTest {
         val uris = listOf(sent("a.mp4", 6), sent("b.mp4", 6))
         val lines = notifications.savedSeveral("Post by natgeo", uris, failed = 1, reasons = listOf(R.string.content_unavailable)).lines
         assertEquals(listOf("1 of 3 couldn't be downloaded. This content was removed or isn't available", "Saved · 2 videos · 12 MB"), lines)
+    }
+
+    @Test fun `a stopped save says how much of it is there, and opens the list`() {
+        val stopped = notifications.stopped("Post by natgeo", listOf(sent("a.mp4", 6), sent("b.mp4", 6), sent("c.jpg", 1)), 10)
+        assertEquals("Post by natgeo", stopped.extras.getString(NotificationCompat.EXTRA_TITLE))
+        assertEquals(listOf("Stopped · 3 of 10 saved", "Saved · 2 videos, 1 photo · 13 MB"), stopped.lines)
+        assertEquals(MainActivity::class.java.name, shadowOf(stopped.contentIntent).savedIntent.component!!.className)
     }
 
     @Test fun `a saved file shows its settings, size and folder`() {

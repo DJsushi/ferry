@@ -14,7 +14,7 @@
 
 ## 3. Tell the user
 
-- [ ] 3.1 Show the notice after a stopped save and remove it when the job runs again; verify unit tests written first for its text, for a tap, and for no notice when nothing was saved
+- [x] 3.1 Show the notice after a stopped save and remove it when the job runs again; verify unit tests written first for its text, for a tap, and for no notice when nothing was saved
 
 ## 4. Integration
 

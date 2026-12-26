@@ -51,6 +51,7 @@
     <string name="goes_on_list">Still downloading. You\'ll find it in Ferry when it\'s ready.</string>
     <string name="update_failed">Update failed. The current version stays in use.</string>
     <string name="saved">Saved</string>
+    <string name="stopped">Stopped · %1$d of %2$d saved</string>
     <string name="storage_needed">Ferry needs storage access to save files</string>
     <string name="no_defaults">No site defaults yet. Tick “Remember for this site” when you share a link, and the next share from that site skips the choices.</string>
     <string name="default_save">Save</string>

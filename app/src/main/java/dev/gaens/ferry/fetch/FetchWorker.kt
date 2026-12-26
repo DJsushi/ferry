@@ -66,10 +66,13 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         val delivered = mutableListOf<Delivered>()
         var title = request.target?.title ?: link.site
         var thumbnail = request.target?.thumbnail
+        var count = 0
         return try {
+            Notifications.cancelResult(applicationContext, notifications.id) // of a run that Android stopped
             foreground(title)
             dir.deleteRecursively() // left over when the process died and WorkManager runs the job again
             val picks = picks(request, link)
+            count = picks.size
             title = if (picks.size == 1) picks[0].target.title else picks[0].post ?: applicationContext.getString(R.string.items, picks.size)
             thumbnail = picks[0].target.thumbnail
             val failures = mutableListOf<Exception>()
@@ -91,6 +94,8 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
             if (delivered.isEmpty()) throw failures.first()
             done(request.action, title, picture, delivered, failures)
         } catch (e: CancellationException) {
+            val saved = if (saves) delivered.mapNotNull { it.uri } else emptyList()
+            if (saved.isNotEmpty()) notifications.showResult(notifications.stopped(title, saved, count))
             throw e
         } catch (e: Exception) {
             Log.w(TAG, "fetch failed", e)
