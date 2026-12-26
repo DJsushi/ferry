@@ -36,5 +36,5 @@
 
 ## 7. Follow-ups
 
-- [ ] 7.1 With the second release, check that Obtainium offers it and that the update keeps settings and list
+- [x] 7.1 With the second release, check that Obtainium offers it and that the update keeps settings and list (confirmed by the user on 2026-12-26 with 0.0.2)
 - [x] 7.2 With the second release pull request, check that it raises the version in `app/build.gradle.kts`; the first one had nothing to change there
