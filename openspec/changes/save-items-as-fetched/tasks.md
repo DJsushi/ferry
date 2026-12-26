@@ -18,10 +18,13 @@
 
 ## 4. Integration
 
-- [ ] 4.1 On the API 37 emulator, save ten or more playlist videos in the debug build; verify that files show up in `Movies/Ferry` and in the list while the job runs, that a cancel keeps the finished ones with the right notice, and that sharing the link again fetches only the rest
-- [ ] 4.2 On the API 37 emulator, kill Ferry's process during such a save; verify that the job goes on by itself or with the next start of Ferry, and that each video is there once
-- [ ] 4.3 On the API 28 emulator, cancel a save of several items; verify that the finished files stay in the gallery and that no partial file remains
-- [ ] 4.4 On the API 37 emulator, cancel a send of several items halfway and let another one finish; verify that the first leaves nothing and the second opens the share menu once with all files
-- [ ] 4.5 Repeat the cancel from 4.1 in the minified release build; verify the same result
+- [x] 4.1 On the API 37 emulator, save ten or more playlist videos in the debug build; verify that files show up in `Movies/Ferry` and in the list while the job runs, that a cancel keeps the finished ones with the right notice, and that sharing the link again fetches only the rest
+- [x] 4.2 On the API 37 emulator, kill Ferry's process during such a save; verify that the job goes on by itself or with the next start of Ferry, and that each video is there once
+- [x] 4.3 On the API 28 emulator, cancel a save of several items; verify that the finished files stay in the gallery and that no partial file remains
+- [x] 4.4 On the API 37 emulator, cancel a send of several items halfway and let another one finish; verify that the first leaves nothing and the second opens the share menu once with all files
+- [x] 4.5 Repeat the cancel from 4.1 in the minified release build; verify the same result
 
-## Follow-ups
+## 5. Follow-ups
+
+- [ ] 5.1 On the phone, save several long videos, leave Ferry, and cancel halfway; the emulator checks used videos of 1 to 15 seconds
+- [ ] 5.2 After sharing the link again, the older "Stopped · 2 of 5 saved" stays next to the new "Saved" notification, because each share has its own; remove it if that bothers
