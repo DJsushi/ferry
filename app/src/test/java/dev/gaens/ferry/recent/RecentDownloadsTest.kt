@@ -62,6 +62,22 @@ class RecentDownloadsTest {
         assertEquals(listOf(song, video), reopened { it.all.first() })
     }
 
+    @Test fun `items recorded one at a time are one group in the post's order`() = reopened {
+        val items = listOf("a", "b", "c").mapIndexed { i, item -> download(item, action = SAVE).copy(used = now - i, job = 1, place = i) }
+        items.forEachIndexed { i, item ->
+            it.record(item)
+            assertEquals(listOf(items.take(i + 1)), it.all.first().groups())
+        }
+        assertEquals(listOf("a", "b", "c"), it.items())
+    }
+
+    @Test fun `recording an item cleans nothing up`() = reopened {
+        it.add(download("old", daysAgo = 7), now)
+        it.record(download("new", action = SAVE).copy(used = now + 8 * day))
+        assertEquals(setOf("old"), files())
+        assertEquals(listOf("new", "old"), it.items())
+    }
+
     @Test fun `only the same item with the same choice matches`() = reopened {
         it.add(download("a"), now)
         assertEquals("a", it.reuse("a", p720, SEND, null, now)?.item)

@@ -90,6 +90,11 @@ class RecentDownloads(
         clean(now)
     }
 
+    /** One item of a job that goes on; unlike [add] without a clean-up, which looks for every listed file. */
+    suspend fun record(download: Download) {
+        store.edit { it.put(download) }
+    }
+
     /** What the job with this notification id handed over last, in the order it was picked. */
     suspend fun handedOver(job: Int): List<Download> = all.first().filter { it.job == job }
 

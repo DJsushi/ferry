@@ -47,8 +47,8 @@ list is then right from the first item on, and no record has to be written again
 up, so the items are recorded without it, and the clean-up runs once at the end. After a cancel, the next start of
 Ferry does it, as always.
 
-### Proposed, not yet confirmed: a notification after a cancel
-Today a cancel is silent. Now it leaves files behind, so the user should learn which: "Stopped · 4 of 10 saved" and
+### A notification after a cancel
+Confirmed by the user on 2026-12-26. Today a cancel is silent. Now it leaves files behind, so the user should learn which: "Stopped · 4 of 10 saved" and
 "Saved · 4 videos · 13 MB". It opens Ferry's list, as the one for a finished save of several items does.
 
 It is shown whenever the job is stopped with something saved, not only after "Cancel", because telling the two apart
