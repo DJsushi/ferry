@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.0](https://github.com/DJsushi/ferry/compare/v0.0.2...v0.1.0) (2026-12-26)
+
+
+### Features
+
+* save each item of a post or playlist as soon as it is downloaded, and keep the finished ones after a cancel ([c787f00](https://github.com/DJsushi/ferry/commit/c787f00b23a55237bf2776465b2823e171e5aafd))
+* say how many items were saved when a save is cancelled ([b7ed93a](https://github.com/DJsushi/ferry/commit/b7ed93a1e9d138c85872d9863bdc696df4adf880))
+
+
+### Bug Fixes
+
+* name X posts that mix photos and videos by their text, not "3 items" ([66457fd](https://github.com/DJsushi/ferry/commit/66457fd327648353b19aa615faace767303812a2))
+
 ## [0.0.2](https://github.com/DJsushi/ferry/compare/v0.0.1...v0.0.2) (2026-12-26)
 
 
