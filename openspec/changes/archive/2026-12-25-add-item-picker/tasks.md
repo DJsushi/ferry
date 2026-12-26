@@ -30,12 +30,17 @@
 
 ## Follow-ups
 
-Not verified yet:
-
-- An X post that mixes photos and videos; the order is only tested on a made-up response.
-- Which apps besides Telegram take several files at once, and photos and videos together.
-- Fetching a photo again when its address has expired after some days.
-- Fetching many items, such as 50 or more playlist videos, in one job.
+- [x] An X post that mixes photos and videos keeps its order (checked on 2026-12-26 on the emulator with
+  two real posts, one starting with a photo and one with a video; all five files were saved)
+- [ ] Which apps besides Telegram take several files at once, and photos and videos together
+- [x] A photo whose address has expired is fetched again (checked on 2026-12-26 on the emulator: with the
+  expiry date in the kept address set back, Instagram answered 403, and the saved photo was still the
+  original)
+- [x] Many items in one job (checked on 2026-12-26 on the emulator: 52 playlist videos of 1 to 3 seconds took
+  10 min 43 s; 46 were saved, and the notification named the 6 that are private or gone)
+- [ ] Videos of an X post that also has photos carry no post name, and their title differs from the
+  photos' one. So the notification says "3 items" when the first pick is a video, and "Show all" and
+  the screen reader repeat the caption instead of saying "1 of 3"
 
 Ideas for later, each a change of its own:
 
