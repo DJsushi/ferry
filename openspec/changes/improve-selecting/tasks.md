@@ -22,4 +22,4 @@
 ## 5. Deselecting by dragging
 
 - [x] 5.1 Deselect the range when the row first pressed is selected; verify unit and Compose UI tests written first, for a long press alone, a drag and a drag back
-- [ ] 5.2 Check on the phone how deselecting by dragging feels
+- [x] 5.2 Check on the phone how deselecting by dragging feels (confirmed by the user on 2026-12-26 with a minified test build)
