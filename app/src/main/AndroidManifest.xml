@@ -37,6 +37,15 @@
             android:taskAffinity=""
             android:theme="@style/Theme.Ferry.Share" />
 
+        <!-- Gone once the user leaves it, so that no old dialog waits in a hidden task. -->
+        <activity
+            android:name=".paste.PasteActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Ferry.Share" />
+
         <activity-alias
             android:name=".ShareSave"
             android:exported="true"

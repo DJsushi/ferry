@@ -3,6 +3,8 @@
     <string name="share_save">Ferry Save</string>
     <string name="share_send">Ferry Send</string>
     <string name="no_link_found">No link found</string>
+    <string name="paste_link">Paste link</string>
+    <string name="link">Link</string>
     <string name="link_not_supported">This link isn\'t supported</string>
     <string name="collections_not_supported">Albums and playlists aren\'t supported yet</string>
     <string name="spotify_unreadable">Couldn\'t read the Spotify track</string>
