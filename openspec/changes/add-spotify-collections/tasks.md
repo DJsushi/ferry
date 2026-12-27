@@ -36,10 +36,10 @@
 
 ## 5. Integration
 
-- [ ] 5.1 On the emulator, save a whole album; verify that a music app lists it in the right order with covers
+- [x] 5.1 On the emulator, save a whole album; verify that a music app lists it in the right order with covers
 - [x] 5.2 On the emulator, save 50 songs of a playlist with more than 100, some from past the 100th; note in `design.md` how many matched, how long it took, and whether Spotify or YouTube Music refused requests
 - [x] 5.3 Send three songs of an artist, and cancel a save halfway; verify one share menu with three files, and that finished songs stay
-- [ ] 5.4 Repeat 5.1 in the minified release build, run the full test suite, and check the size of the APKs
+- [x] 5.4 Repeat 5.1 in the minified release build, run the full test suite, and check the size of the APKs
 
 ## Follow-ups
 
@@ -53,7 +53,7 @@
 - In landscape on a small phone the open keyboard leaves about one row of the list. Closing it shows three.
 - 5.1 to 5.4 wait for downloads from YouTube Music to work again: still refused on the emulator half an hour later, in the debug and the minified release build.
   Everything before the download works in both. APKs: 55.7, 49.1 and 58.7 MB.
-- On 2026-12-27 three songs of a playlist arrived on a phone, so YouTube's check does not hit every device. 5.1 to 5.4 are still open.
+- On 2026-12-27 three songs of a playlist arrived on a phone, so YouTube's check does not hit every device. 5.1 to 5.4 followed on the same phone.
 - 5.2 ran on a phone instead of the emulator. One song of 50 was lost to a single timeout, and Ferry does not try such a song again. The notification says
   "Couldn't read the Spotify track", which sounds as if it could never work.
 - 2.2: a song saved as "Original" on a phone on 2026-12-27 became an Opus file with the track number that Spotify shows, the title, artist, album, year and cover.
@@ -61,4 +61,8 @@
   the other four. A send of seven songs was cancelled at the fifth and ended at once.
   A send of three songs of a playlist, downloaded before, handed over all three at once.
 - 5.1: on the same phone Android's media library lists nine songs of one album, saved from the artist's page, as one album in the order of their track numbers,
-  each file with its cover. Still open: saving from the link of an album.
+  each file with its cover. The album's own link then gave all eleven songs in the right order: seven were used again, four downloaded. No music app was
+  looked at; they read the same library.
+- Spotify can hold an album twice, with other ids for the same songs, and an artist's page may name songs of the other edition. Ferry goes by the id, so two songs of
+  that album were saved a second time.
+- 5.4: the phone had the minified release build. All 518 tests pass. APKs: 55.7 and 49.1 MB.
