@@ -73,13 +73,16 @@ a browser that Instagram can see:
 - Instagram's login page opens in the WebView, with the fields `username` and `password`, behind a cookie question.
 - A post's page forwards to `instagram://media/...` to open the app. The WebView has to refuse addresses that are not `https`,
   or it ends on an error page.
+- With those refused, the page of a public post **holds all its data in itself**, without any further request: a script element of
+  type `application/json` with `xig_polaris_media`, the same data yt-dlp looks for in the page. Checked with a photo post and one
+  that has videos (`video_versions`). So reading a post from the page works in principle, here without a login.
 
 ## What follows for Ferry (proposal)
 
 1. **Read with the page, not with yt-dlp.** Open `https://www.instagram.com/p/<code>/` in the WebView that is signed in, as
    `RedditWebView` does for Reddit, and read the data the page brings along. This is the alternative that `design.md` already names.
-2. **Download from the CDN without the login.** The addresses are signed, so the file needs no cookies. This also settles the open
-   question about one request per video.
+2. **Download from the CDN without the login.** The addresses are signed, and Ferry loads public photos that way today. To be checked
+   for private posts. This also settles the open question about one request per video.
 3. **Leave the WebView as it is:** its own user agent, cookies only in its own store, nothing exported.
 4. **One page per share, only after a tap.** No background reading, no second reading, no retry with the account, one at a time.
 5. **Stop at the first sign of trouble.** On a challenge, a "suspected automated behavior" page or a logout: show Instagram's page
@@ -99,5 +102,7 @@ Planned and agreed on 2026-12-26: Instagram (posts and reels), then X, then Redd
 
 ## Still unknown
 
-- Whether the page of a post holds the data when signed in, and under which name. Needs a login: task 1.3.
+- Whether the page of a post holds the data when signed in as well, and under which name. Needs a login: task 1.3.
+- Whether `video_versions` has the same quality and sound as what yt-dlp offers today.
+- What the WebView of the user's phone sends; only the emulator's was looked at.
 - Whether Instagram accepts the sign-in itself in the WebView, or asks for a confirmation. Task 1.3 as well.
