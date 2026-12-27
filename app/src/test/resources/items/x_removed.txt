@@ -1,0 +1,7 @@
+[twitter] Extracting URL: https://x.com/NASA/status/1
+[twitter] 1: Downloading guest token
+[twitter] Dumping request to https://api.x.com/1.1/guest/activate.json
+eyJndWVzdF90b2tlbiI6IjEifQ==
+[twitter] 1: Downloading GraphQL JSON
+[twitter] Dumping request to https://x.com/i/api/graphql/2ICDjqPd81tulZcYrtpTuQ/TweetResultByRestId
+eyJkYXRhIjp7InR3ZWV0UmVzdWx0Ijp7fX19

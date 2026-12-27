@@ -456,4 +456,14 @@ class FetchWorkerTest {
         assertEquals(listOf(privatePost), calls.toList())
         assertEquals(0, pages)
     }
+
+    @Test fun `trouble on X is told with X's name, and a tap shares the post again`() = runBlocking {
+        val link = "https://x.com/NASA/status/1"
+        FetchWorker.resolve = { _, _ -> throw LoginNeeded() }
+        FetchWorker.withAccount = { _, _ -> throw LoginNeeded(R.string.site_wants_you) }
+        TestListenableWorkerBuilder<FetchWorker>(app).setInputData(FetchRequest(ShareAction.SAVE, best, link, page = true).toData()).setRunAttemptCount(0).build().doWork()
+        val told = shadowOf(app.getSystemService(NotificationManager::class.java)).allNotifications.single()
+        assertEquals("X wants your attention", told.extras.getCharSequence(NotificationCompat.EXTRA_TEXT).toString())
+        assertEquals(link, shadowOf(told.contentIntent).savedIntent.getStringExtra(Intent.EXTRA_TEXT))
+    }
 }

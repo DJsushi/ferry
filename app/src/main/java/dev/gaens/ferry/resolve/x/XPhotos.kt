@@ -40,10 +40,15 @@ object XPhotos {
     internal fun title(author: String, text: String, site: String) =
         listOf(author, text.replace(LINK, "").replace(SPACE, " ").trim()).filter { it.isNotEmpty() }.joinToString(" - ").ifEmpty { site }
 
-    private fun post(out: String): JsonNode? = out.lineSequence()
+    /** Whether X keeps the post from visitors without a login because of its content. yt-dlp takes it for a post without a video. */
+    fun hidden(out: String) = results(out).any { it["__typename"]?.asText() == "TweetTombstone" }
+
+    private fun results(out: String): Sequence<JsonNode> = out.lineSequence()
         .filter { it.isNotEmpty() && it[0] != '[' && it[0] != '{' }
         .mapNotNull { runCatching { JSON.readTree(Base64.decode(it.trim())) }.getOrNull() }
         .map { it.at("/data/tweetResult/result") }
+
+    private fun post(out: String): JsonNode? = results(out)
         .map { if (it.has("tweet")) it["tweet"] else it } // posts with a visibility notice are wrapped once more
         .firstOrNull { it.at("/legacy/extended_entities/media").size() > 0 }
 

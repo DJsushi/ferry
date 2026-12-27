@@ -119,6 +119,13 @@ class ListingTest {
         assertEquals(listOf(1, 1, 2, 3, 4), items.map { it.index })
     }
 
+    // yt-dlp only says "No video could be found in this tweet", as for a post without any.
+    @Test fun `x hides a sensitive post from visitors`() {
+        assertTrue(XPhotos.hidden(out("x_sensitive")))
+        for (name in listOf("x_removed", "x_photo", "x_videos", "x_mixed", "x_photos_and_link")) assertFalse(name, XPhotos.hidden(out(name)))
+        assertFalse(XPhotos.hidden(""))
+    }
+
     @Test fun `an x post's videos are named like its photos`() {
         val items = x("x_mixed")
         assertEquals(listOf(false, true, true), items.map { it.info.photo })

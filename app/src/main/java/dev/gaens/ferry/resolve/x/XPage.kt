@@ -64,6 +64,11 @@ object XPage {
     private val POST_PATH = Regex("""^/(?:[^/]+|i/web)/status/(\d+)/?$""")
     private val SIZE = Regex("""/(\d+)x(\d+)/""")
 
+    private val FILES = Regex("""^https://([a-z0-9-]+\.)+twimg\.com/""")
+
+    /** Whether [url] is on one of X's file servers. */
+    fun serves(url: String) = FILES.containsMatchIn(url)
+
     /** What to run on the page of [url], which must be one that [covers] accepts. The page loads the post by itself, some time after its source. */
     fun scripts(url: String) = LOOK.replace("POST", id(url)).let { PageScripts(it, it, settledMs = 14_000) }
 

@@ -18,6 +18,7 @@ import dev.gaens.ferry.resolve.spotify.Match
 import dev.gaens.ferry.resolve.spotify.SpotifyTrack
 import dev.gaens.ferry.resolve.spotify.YtMusicSong
 import dev.gaens.ferry.resolve.spotify.YtMusic
+import dev.gaens.ferry.resolve.x.XPage
 import dev.gaens.ferry.resolve.x.XPhotos
 import dev.gaens.ferry.share.SharedLink
 import java.io.File
@@ -64,7 +65,7 @@ class LoginNeeded(messageRes: Int = R.string.needs_sign_in, cause: Throwable? = 
 
 /** What reading or fetching [url] failed with, as [LoginNeeded] where Ferry can use an account. */
 fun ShareFailure.at(url: String): ShareFailure =
-    if (messageRes == R.string.login_required && InstagramPage.covers(url)) LoginNeeded(cause = this) else this
+    if (messageRes == R.string.login_required && Site.of(url) != null) LoginNeeded(cause = this) else this
 
 /** Turns a shared link into its items: one, or all of a post or playlist. */
 object Resolver {
@@ -128,19 +129,21 @@ object Resolver {
      */
     suspend fun withAccount(
         context: Context, link: SharedLink,
-        open: suspend (url: String, signedIn: () -> Boolean) -> Seen = { url, signedIn -> SignedInPage.open(context, url, InstagramPage.SCRIPTS, signedIn) },
+        open: suspend (url: String, signedIn: () -> Boolean) -> Seen = { url, signedIn -> SignedInPage.open(context, url, if (Site.of(url) == Site.X) XPage.scripts(url) else InstagramPage.SCRIPTS, signedIn) },
     ): List<MediaItem> = withContext(Dispatchers.IO) {
-        if (!InstagramPage.covers(link.url)) throw ShareFailure(R.string.login_required)
+        val site = Site.of(link.url) ?: throw ShareFailure(R.string.login_required)
         val accounts = Accounts.of(context)
-        val site = Site.INSTAGRAM
         turn.withLock {
             if (!accounts.signedIn(site)) throw LoginNeeded()
             if (accounts.paused(site)) throw LoginNeeded(R.string.site_wants_you)
-            val seen = open(InstagramPage.address(link.url)) { accounts.signedIn(site) }
-            val answer = InstagramPage.read(link.url, seen, SignedInPage.agent(context))
+            val address = when (site) { Site.INSTAGRAM -> InstagramPage.address(link.url); Site.X -> XPage.address(link.url)!! }
+            val seen = open(address) { accounts.signedIn(site) }
+            val agent = SignedInPage.agent(context)
+            val answer = when (site) { Site.INSTAGRAM -> InstagramPage.read(link.url, seen, agent); Site.X -> XPage.read(link.url, seen, agent) }
             Log.i("FerryShare", "read with the account: ${answer.javaClass.simpleName}")
             when (answer) {
                 is Answer.Post -> {
+                    if (answer.lines.isEmpty()) throw ShareFailure(R.string.link_not_supported) // a post of text only
                     Readings.of(context).put(link.url, answer.lines)
                     Listing.parse(answer.lines, link.url, link.site).map { it.copy(account = true) }
                 }
@@ -191,7 +194,10 @@ object Resolver {
                 else -> it
             }
         }
-        if (items.isEmpty()) throw ShareFailure(EngineError.from(answer.err).messageRes).at(url)
+        if (items.isEmpty()) {
+            val hidden = onX && XPhotos.hidden(answer.out)
+            throw ShareFailure(if (hidden) R.string.login_required else EngineError.from(answer.err).messageRes).at(url)
+        }
         // A playlist of one: read it like any other video.
         return items.singleOrNull()?.takeIf { it.listed && it.url != url }?.let { list(context, it.url, site) } ?: items
     }

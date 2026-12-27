@@ -32,12 +32,13 @@ class WithAccountTest {
     private val post = "https://www.instagram.com/p/DhTIvitkavQ/"
 
     @Before fun setUp() {
-        accounts.signOut(Site.INSTAGRAM)
+        Site.entries.forEach(accounts::signOut)
         CookieManager.getInstance().setCookie("https://www.instagram.com/", "sessionid=1")
+        CookieManager.getInstance().setCookie("https://x.com/", "auth_token=1")
     }
 
     private fun page(name: String, path: String? = null, signedIn: Boolean = true): Seen {
-        val page = ObjectMapper().readTree(javaClass.getResource("/instagram/$name.json")!!)
+        val page = ObjectMapper().readTree(javaClass.getResource(if ('/' in name) "/$name.json" else "/instagram/$name.json")!!)
         return Seen(path ?: page["path"].asText(), page["scripts"].map { it.asText() }, signedIn)
     }
 
@@ -125,5 +126,57 @@ class WithAccountTest {
         assertEquals(1, most)
         assertEquals(2, opened.size)
         assertEquals(1, results.count { it.isSuccess })
+    }
+
+    // On X
+
+    private val xPost = "https://x.com/GopherFootball/status/1950259395432239395"
+
+    @Test fun `X offers the account for a protected post, but not when it refuses for a moment`() {
+        fun failure(name: String) = javaClass.getResource("/errors/$name.txt")!!.readText().let { ShareFailure(EngineError.from(it).messageRes, Exception(it)) }
+        assertTrue(failure("x-protected").at(xPost) is LoginNeeded)
+        assertFalse(failure("x-refused").at(xPost) is LoginNeeded)
+        assertFalse(failure("x-no-video").at(xPost) is LoginNeeded)
+        assertFalse(failure("x-protected").at("https://x.com/i/spaces/1") is LoginNeeded)
+    }
+
+    @Test fun `X's page gives all items, and is opened at the post's plain address`() {
+        val items = read("https://twitter.com/GopherFootball/status/1950259395432239395?s=20&t=a", page("x/mixed")).getOrThrow()
+        assertEquals(listOf(xPost), opened)
+        assertEquals(3, items.size)
+        assertTrue(items.all { it.account })
+    }
+
+    @Test fun `trouble on X pauses X alone, and the next post opens no page`() {
+        accounts.setAsks(Site.X, false)
+        assertFails(R.string.site_wants_you, true, read(xPost, Seen("/account/access", emptyList(), true)))
+        assertTrue(accounts.paused(Site.X))
+        assertTrue(accounts.asks(Site.X))
+        assertFalse(accounts.paused(Site.INSTAGRAM))
+        assertFails(R.string.site_wants_you, true, read(xPost, page("x/mixed")))
+        assertEquals(1, opened.size)
+        assertEquals(3, read().getOrThrow().size)
+    }
+
+    @Test fun `X's own address without the post pauses too`() {
+        assertFails(R.string.site_wants_you, true, read(xPost, Seen("/GopherFootball/status/1950259395432239395", emptyList(), true)))
+        assertTrue(accounts.paused(Site.X))
+    }
+
+    @Test fun `a post that the X account cannot see does not pause it`() {
+        assertFails(R.string.account_cannot_see, false, read("https://x.com/someone/status/1", page("x/protected")))
+        assertFalse(accounts.paused(Site.X))
+        assertTrue(accounts.signedIn(Site.X))
+    }
+
+    @Test fun `X's login is gone, Instagram's stays`() {
+        assertFails(R.string.signed_out_of, true, read(xPost, page("x/mixed", signedIn = false)))
+        assertFalse(accounts.signedIn(Site.X))
+        assertTrue(accounts.signedIn(Site.INSTAGRAM))
+    }
+
+    @Test fun `an X post without photos and videos says so`() {
+        assertFails(R.string.link_not_supported, false, read("https://x.com/a/status/1", Seen("/a/status/1", listOf("""{"name":"A","text":"b","media":[]}"""), true)))
+        assertFalse(accounts.paused(Site.X))
     }
 }

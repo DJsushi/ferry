@@ -22,6 +22,11 @@ class EngineErrorTest {
     @Test fun `instagram asking for cookies is private or login`() =
         assertEquals(EngineError.LoginRequired, EngineError.from(captured("instagram-login")))
 
+    @Test fun `an x post of a protected account is private or login, a refusal for a moment is not`() {
+        assertEquals(EngineError.LoginRequired, EngineError.from(captured("x-protected")))
+        for (name in listOf("x-refused", "x-no-video")) assertNotEquals(EngineError.LoginRequired, EngineError.from(captured(name)))
+    }
+
     @Test fun `private youtube video is private or login`() =
         assertEquals(EngineError.LoginRequired, EngineError.from(captured("youtube-private")))
 

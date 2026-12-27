@@ -93,6 +93,7 @@ import dev.gaens.ferry.media.SizeEstimate
 import dev.gaens.ferry.resolve.MediaItem
 import dev.gaens.ferry.resolve.SignedInPage
 import dev.gaens.ferry.resolve.instagram.InstagramPage
+import dev.gaens.ferry.resolve.x.XPage
 import dev.gaens.ferry.ui.Appear
 import dev.gaens.ferry.ui.Fade
 import dev.gaens.ferry.ui.Sheet
@@ -470,7 +471,7 @@ private val thumbnails = object : LruCache<String, Bitmap>(16_000_000) {
 private fun fetchThumbnail(context: Context, url: String): Bitmap? {
     val conn = (URL(url).openConnection() as HttpURLConnection).apply { connectTimeout = 10_000; readTimeout = 10_000 }
     // The address may come from a page that the account opened, and should not seem to move to another browser.
-    if (InstagramPage.serves(url)) conn.setRequestProperty("User-Agent", SignedInPage.agent(context))
+    if (InstagramPage.serves(url) || XPage.serves(url)) conn.setRequestProperty("User-Agent", SignedInPage.agent(context))
     val bytes = try { conn.inputStream.use { it.readBytes() } } finally { conn.disconnect() }
     val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)

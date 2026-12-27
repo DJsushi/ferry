@@ -75,7 +75,7 @@ class ShareAccountTest {
     private fun signIn() = CookieManager.getInstance().setCookie("https://www.instagram.com/", "sessionid=1")
 
     @Before fun setUp() {
-        accounts.signOut(Site.INSTAGRAM)
+        Site.entries.forEach(accounts::signOut)
         signIn()
     }
 
@@ -297,5 +297,51 @@ class ShareAccountTest {
         assertNotEquals(jobs[0], jobs[1])
         assertEquals(jobs[1], model.id)
         assertEquals(1, pages)
+    }
+
+    // On X, beside Instagram
+
+    private val xLink = SharedLink.parse("https://x.com/NASA/status/1")!!
+    private fun signInToX() = CookieManager.getInstance().setCookie("https://x.com/", "auth_token=1")
+    private fun ShareViewModel.awaitAskForX(ask: Ask) = await("$ask, not ${state.value} or ${end.value}") { state.value == SheetState.Login(ask, Site.X) }
+
+    @Test fun `a post on X asks for the login of X, although Ferry is signed in to Instagram`() {
+        val model = model().apply { start(xLink, ShareAction.SAVE) }
+        model.awaitAskForX(Ask.SIGN_IN)
+        signInToX()
+        model.returned()
+        model.awaitAskForX(Ask.TRY)
+        assertEquals(0, pages)
+        model.useAccount(dontAsk = false)
+        model.awaitReady()
+        assertEquals(1, pages)
+    }
+
+    @Test fun `the box ticked for X does not turn Instagram's warning off`() {
+        signInToX()
+        val model = model().apply { start(xLink, ShareAction.SAVE) }
+        model.awaitAskForX(Ask.TRY)
+        model.useAccount(dontAsk = true)
+        model.awaitReady()
+        assertFalse(accounts.asks(Site.X))
+        model().apply { start(link, ShareAction.SAVE) }.awaitAsk(Ask.TRY)
+        model().apply { start(SharedLink.parse("https://x.com/NASA/status/2")!!, ShareAction.SAVE) }.awaitReady()
+        assertEquals(2, pages)
+    }
+
+    @Test fun `with X paused, Instagram still asks whether to try`() {
+        signInToX()
+        accounts.pause(Site.X)
+        model().apply { start(xLink, ShareAction.SAVE) }.awaitAskForX(Ask.PAUSED)
+        model().apply { start(link, ShareAction.SAVE) }.awaitAsk(Ask.TRY)
+        assertEquals(0, pages)
+    }
+
+    @Test fun `X links that are no post, and a refusal for a moment, do not offer the account`() {
+        signInToX()
+        for ((url, message) in listOf("https://x.com/i/spaces/1" to R.string.login_required, xLink.url to R.string.fetch_failed)) {
+            model { throw ShareFailure(message) }.apply { start(SharedLink.parse(url)!!, ShareAction.SAVE) }.awaitEnd(ShareEnd.Message(message))
+        }
+        assertEquals(0, pages)
     }
 }

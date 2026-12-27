@@ -29,6 +29,11 @@ class XPageTest {
     /** What the script finds where the page holds [data]. */
     private fun found(vararg data: String) = Seen("/NASA/status/1", data.toList(), signedIn = true)
 
+    @Test fun `only X's file servers get the browser's user agent`() {
+        for (url in listOf("https://pbs.twimg.com/media/A.jpg?name=small", "https://video.twimg.com/a.mp4")) assertTrue(url, XPage.serves(url))
+        for (url in listOf("https://x.com/a", "https://eviltwimg.com/a", "https://twimg.com.example.org/", "https://example.org/?a=.twimg.com/")) assertFalse(url, XPage.serves(url))
+    }
+
     @Test fun `a video and two photos, in the post's order`() {
         val items = items(mixed, seen("mixed"))
         assertEquals(listOf("twitter 1950259269766385664", "twitter 1950259269766348800", "twitter 1950259269728641024"), items.map { it.id })
