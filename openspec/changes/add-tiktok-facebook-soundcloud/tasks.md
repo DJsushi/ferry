@@ -25,6 +25,12 @@
 
 ## 5. Integration
 
-- [ ] 5.1 On the API 37 emulator, save a TikTok video, a Facebook reel and two tracks of a SoundCloud set, and send one of each; verify that the files play and have the right names
-- [ ] 5.2 Share short links as the three apps make them (real ones from public yt-dlp issues, as the user agreed), a TikTok photo post, a Facebook video that needs a login, and a TikTok profile with a save default; verify the messages and the picker from the specs
-- [ ] 5.3 Repeat the saves from 5.1 in the minified release build; verify the same result
+- [x] 5.1 On the API 37 emulator, save a TikTok video, a Facebook reel and two tracks of a SoundCloud set, and send one of each; verify that the files play and have the right names
+- [x] 5.2 Share short links as the three apps make them (real ones from public yt-dlp issues, as the user agreed), a TikTok photo post, a Facebook video that needs a login, and a TikTok profile with a save default; verify the messages and the picker from the specs
+- [x] 5.3 Repeat the saves from 5.1 in the minified release build; verify the same result
+
+## Follow-ups
+
+- A short link counts as a site of its own, as `youtu.be` always did: a choice remembered for `vm.tiktok.com` or
+  `on.soundcloud.com` does not apply to `tiktok.com` or `soundcloud.com`, and the other way round. Seen on 2026-12-27.
+- 5.1 to 5.3 were checked on the x86_64 emulator with API 37 only, not on a phone.
