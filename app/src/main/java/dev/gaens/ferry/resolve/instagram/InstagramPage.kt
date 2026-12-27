@@ -26,10 +26,14 @@ object InstagramPage {
     private val POST = Regex("""^https?://(?:www\.|m\.)?(?:instagram\.com|instagr\.am)/(?:(?!share/)[^/?#]+/)?(p|tv|reels?)/([A-Za-z0-9_-]+)(?=[/?#]|$)""", RegexOption.IGNORE_CASE)
     private val POST_PATH = Regex("""^/(?:[^/]+/)?(?:p|tv|reels?)/([A-Za-z0-9_-]+)/?$""")
     private val PROFILE_PATH = Regex("""^/([A-Za-z0-9._]+)/?$""")
+    private val FILES = Regex("""^https://[^/?#]+\.(?:cdninstagram\.com|fbcdn\.net)/""")
     private const val ID_LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
 
     /** True for a post or reel, the only links that Ferry reads with the account. */
     fun covers(url: String) = POST.containsMatchIn(url)
+
+    /** True for an address on Instagram's file servers. */
+    fun serves(url: String) = FILES.containsMatchIn(url)
 
     /** The post's page; [url] is one that [covers] accepts. */
     fun address(url: String): String {

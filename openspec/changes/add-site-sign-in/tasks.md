@@ -28,8 +28,8 @@ open as few posts as possible.
 
 ## 4. Jobs
 
-- [ ] 4.1 Carry the one page in `FetchRequest`, download from the kept reading with the WebView's user agent, and never let yt-dlp read such a post again; verify `FetchWorkerTest` cases first: page used by the sheet, page left and addresses expired (one page for all items), a job that runs again, and the warning off
-- [ ] 4.2 End a job that may not ask with the notification, and open the question from it; verify tests for save and send, and that an intent from outside can only cause the question
+- [x] 4.1 Carry the one page in `FetchRequest`, download from the kept reading with the WebView's user agent, and never let yt-dlp read such a post again; verify `FetchWorkerTest` cases first: page used by the sheet, page left and addresses expired (one page for all items), a job that runs again, and the warning off
+- [x] 4.2 End a job that may not ask with the notification, and open the question from it; verify tests for save and send, and that an intent from outside can only cause the question
 
 ## 5. Integration
 

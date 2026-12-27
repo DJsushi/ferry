@@ -25,12 +25,16 @@ import dev.gaens.ferry.media.Options
 import dev.gaens.ferry.media.SizeEstimate
 import dev.gaens.ferry.recent.Download
 import dev.gaens.ferry.recent.RecentDownloads
+import dev.gaens.ferry.resolve.LoginNeeded
 import dev.gaens.ferry.resolve.MediaItem
 import dev.gaens.ferry.resolve.ReadLinks
 import dev.gaens.ferry.resolve.Readings
 import dev.gaens.ferry.resolve.Resolver
 import dev.gaens.ferry.resolve.ShareFailure
+import dev.gaens.ferry.resolve.instagram.InstagramPage
+import dev.gaens.ferry.resolve.instagram.InstagramWebView
 import dev.gaens.ferry.share.ShareAction
+import dev.gaens.ferry.share.ShareActivity
 import dev.gaens.ferry.share.SharedLink
 import java.io.File
 import java.io.IOException
@@ -53,6 +57,12 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
     private val notifications = Notifications(context, id)
     private val recent = RecentDownloads.of(context)
     private val dir = File(context.cacheDir, "fetch/$id")
+    /** Whether the user agreed to use the account for this share. */
+    private var agreed = false
+    /** Whether this job may still open its one page. When Android runs a job again, the run before may have used it. */
+    private var page = false
+    /** What that page told, for all items. */
+    private var pageRead: kotlin.Result<List<MediaItem>>? = null
 
     private class Pick(val target: FetchTarget, val choice: Choice, val size: Long?, val listed: Boolean = false, val post: String? = null)
     /** Not handed over yet: a file from an earlier download, or one just fetched. */
@@ -62,6 +72,8 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
 
     override suspend fun doWork(): Result {
         val request = FetchRequest.from(inputData)
+        agreed = request.page
+        page = request.page && runAttemptCount == 0
         val link = SharedLink.parse(request.link)!!
         val saves = request.action == ShareAction.SAVE
         val start = System.currentTimeMillis()
@@ -102,8 +114,11 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         } catch (e: Exception) {
             Log.w(TAG, "fetch failed", e)
             val reason = reason(e)
-            if (id !in Fetches.onScreen) notifications.showResult(notifications.failed(title, applicationContext.getString(reason), notifications.picture(thumbnail)))
-            Result.failure(workDataOf(ERROR to reason))
+            if (id !in Fetches.onScreen) notifications.showResult(notifications.failed(
+                title, applicationContext.getString(reason), notifications.picture(thumbnail),
+                tap = if (e is LoginNeeded) ShareActivity.ask(applicationContext, link.url, request.action) else null,
+            ))
+            Result.failure(workDataOf(ERROR to reason, LOGIN_NEEDED to (e is LoginNeeded)))
         } finally {
             dir.deleteRecursively()
             notifications.cancelProgress()
@@ -115,16 +130,41 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         val links = ReadLinks.of(applicationContext)
         val address = Resolver.canonical(link)
         val known = links.get(address.url)
-        suspend fun read() = Resolver.resolve(applicationContext, address).also { links.put(address.url, it) }
+        suspend fun read() = if (known.orEmpty().any { it.account }) readWithAccount(address) else read(address).also { links.put(address.url, it) }
         fun pick(item: MediaItem) = Options.fit(request.choice, item.info).let { Pick(FetchTarget.of(item), it, SizeEstimate.of(item.info, it), item.listed, item.post) }
         fun List<MediaItem>.picked() = filter { it.id.hashCode() in request.picks }.map(::pick)
 
         if (request.picks.isNotEmpty()) {
             return known?.picked()?.ifEmpty { null } ?: read().picked().ifEmpty { throw ShareFailure(R.string.content_unavailable) }
         }
-        val item = known?.singleOrNull()?.takeIf { Options.fit(request.choice, it.info) in recent.choices(it.id) }
+        // One read with the account needs a yes even so, but not always a page.
+        val item = known?.singleOrNull()?.takeIf { (it.account && agreed) || Options.fit(request.choice, it.info) in recent.choices(it.id) }
             ?: read().singleOrNull() ?: throw ShareFailure(R.string.several_items)
         return listOf(pick(item))
+    }
+
+    /** Reads the link, with the account only if that is needed. */
+    private suspend fun read(address: SharedLink): List<MediaItem> = try {
+        resolve(applicationContext, address)
+    } catch (e: LoginNeeded) {
+        Log.i(TAG, "needs the account", e)
+        readWithAccount(address)
+    }
+
+    /** Opens the post's page with the account, once for all items of the job. */
+    private suspend fun readWithAccount(address: SharedLink): List<MediaItem> {
+        pageRead?.let { return it.getOrThrow() }
+        if (!page) throw if (agreed) ShareFailure(R.string.share_again) else LoginNeeded()
+        page = false
+        val read = try {
+            kotlin.Result.success(withAccount(applicationContext, address).also { ReadLinks.of(applicationContext).put(address.url, it) })
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            kotlin.Result.failure(e)
+        }
+        pageRead = read
+        return read.getOrThrow()
     }
 
     private suspend fun foreground(title: String) {
@@ -167,7 +207,7 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         Log.i(TAG, "$action ${pick.target.id}: fetch")
         val dir = File(dir, "$number")
         val file = if (pick.choice.type == MediaType.PHOTO) photo(pick.target, link, dir) else {
-            fromKept(pick, dir, progress) ?: fastYouTube(pick.target.url) { fetch(pick, dir, it, null, progress) }
+            fromKept(pick, dir, progress) ?: readAgain(pick, link, dir, progress)
         }
         val artist = if (pick.choice.type != MediaType.AUDIO) null else pick.target.artist ?: File(dir, "artist").takeIf { it.exists() }?.readText()
         return Fetched(pick.target, pick.choice, null, file, artist)
@@ -179,12 +219,25 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         return Fetched(pick.target, pick.choice, known, File(SentFiles.dir(applicationContext), known.location))
     }
 
+    private suspend fun readAgain(pick: Pick, link: SharedLink, dir: File, progress: (Int?) -> Unit): File {
+        if (!pick.target.account) try {
+            return fastYouTube(pick.target.url) { fetch(pick, dir, it, null, progress) }
+        } catch (e: ShareFailure) {
+            if (e.messageRes != R.string.login_required || !InstagramPage.covers(link.url)) throw e
+        }
+        agreed = agreed || pick.target.account
+        readWithAccount(Resolver.canonical(link))
+        return fromKept(pick, dir, progress) ?: throw ShareFailure(R.string.fetch_failed)
+    }
+
     /** Downloads what the sheet's reading found; null when there is none or its addresses no longer work, and the link has to be read again. */
     private suspend fun fromKept(pick: Pick, dir: File, progress: (Int?) -> Unit): File? {
         val kept = withContext(Dispatchers.IO) { Readings.of(applicationContext).get(pick.target.url, pick.target.index) } ?: return null
         return try {
             fetch(pick, dir, emptyList(), kept, progress)
         } catch (e: ShareFailure) {
+            // Other failures are no reason to open a page with the account.
+            if (pick.target.account && "HTTP Error 4" !in e.cause?.message.orEmpty()) throw e
             Log.w(TAG, "${pick.target.id}: the earlier reading failed, reading again", e)
             progress(null)
             null
@@ -205,14 +258,23 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
     private suspend fun photo(target: FetchTarget, link: SharedLink, dir: File): File = withContext(Dispatchers.IO) {
         empty(dir)
         try {
-            Photos.fetch(target.url, dir)
+            Photos.fetch(target.url, dir, agent(target.account))
         } catch (e: IOException) {
             // The address of a link read days ago may have expired.
-            val fresh = Resolver.resolve(applicationContext, Resolver.canonical(link)).find { it.id == target.id } ?: throw e
+            val address = Resolver.canonical(link)
+            val items = if (!target.account) read(address) else {
+                if (e !is Photos.Refused) throw e // no reason to open a page with the account
+                agreed = true
+                readWithAccount(address)
+            }
+            val fresh = items.find { it.id == target.id } ?: throw e
             empty(dir)
-            Photos.fetch(fresh.url, dir)
+            Photos.fetch(fresh.url, dir, agent(fresh.account))
         }
     }
+
+    /** The files of a post read with the account are asked for as by the browser that read it. */
+    private fun agent(account: Boolean) = if (account) InstagramWebView.agent(applicationContext) else null
 
     private fun empty(dir: File) {
         dir.deleteRecursively() // left over from a failed run
@@ -298,6 +360,10 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         internal var ytDlp: suspend (Context, args: List<String>, onLine: (String) -> Unit) -> Unit = { context, args, onLine ->
             Engine.run(context) { it.execute(YoutubeDLRequest(emptyList<String>()).addCommands(args)) { _, _, line -> onLine(line) } }
         }
+
+        /** Reading a link, without and with the account: seams for the same tests. */
+        internal var resolve: suspend (Context, SharedLink) -> List<MediaItem> = { context, link -> Resolver.resolve(context, link) }
+        internal var withAccount: suspend (Context, SharedLink) -> List<MediaItem> = { context, link -> Resolver.withAccount(context, link) }
 
         /** Progress data: 0-100, or -1 while there is nothing to count. */
         const val PERCENT = "percent"

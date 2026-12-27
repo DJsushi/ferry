@@ -33,7 +33,7 @@ class Notifications(private val context: Context, private val job: UUID) {
     private val manager = channels(context)
 
     /** The picture for a notification; null when it does not come soon, because no notification should wait long for it. */
-    suspend fun picture(url: String?): Bitmap? = url?.let { withTimeoutOrNull(3_000) { loadThumbnail(it) } }
+    suspend fun picture(url: String?): Bitmap? = url?.let { withTimeoutOrNull(3_000) { loadThumbnail(context, it) } }
 
     /** What does not change while item [number] of [count] is fetched, of [size] bytes in all: text that changes with the bar cannot be read. */
     fun progressText(number: Int, count: Int, size: Long?): String? = listOfNotNull(
@@ -92,8 +92,11 @@ class Notifications(private val context: Context, private val job: UUID) {
             ))
             .build()
 
-    fun failed(title: String, reason: String, picture: Bitmap? = null): Notification =
-        result(title, listOf(reason), android.R.drawable.stat_notify_error, picture).build()
+    /** Tapping it opens [tap], if there is something to do about it. */
+    fun failed(title: String, reason: String, picture: Bitmap? = null, tap: Intent? = null): Notification =
+        result(title, listOf(reason), android.R.drawable.stat_notify_error, picture)
+            .setContentIntent(tap?.let { PendingIntent.getActivity(context, id, it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE) })
+            .build()
 
     private fun openList() = PendingIntent.getActivity(context, id, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
 

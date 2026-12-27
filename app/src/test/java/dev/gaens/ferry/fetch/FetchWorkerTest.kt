@@ -5,6 +5,7 @@ import android.app.Application
 import android.app.NotificationManager
 import android.content.ContentProvider
 import android.content.ContentValues
+import android.content.Intent
 import android.database.MatrixCursor
 import android.net.Uri
 import android.os.ParcelFileDescriptor
@@ -17,10 +18,12 @@ import androidx.work.CoroutineWorker
 import androidx.work.ListenableWorker.Result
 import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.testing.WorkManagerTestInitHelper
+import androidx.work.workDataOf
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
 import dev.gaens.ferry.R
 import dev.gaens.ferry.delivery.SentFiles
+import dev.gaens.ferry.engine.EngineError
 import dev.gaens.ferry.media.Choice
 import dev.gaens.ferry.media.Format
 import dev.gaens.ferry.media.MediaInfo
@@ -30,10 +33,12 @@ import dev.gaens.ferry.media.Quality
 import dev.gaens.ferry.recent.Download
 import dev.gaens.ferry.recent.RecentDownloads
 import dev.gaens.ferry.resolve.Listing
+import dev.gaens.ferry.resolve.LoginNeeded
 import dev.gaens.ferry.resolve.MediaItem
 import dev.gaens.ferry.resolve.ReadLinks
 import dev.gaens.ferry.resolve.Readings
 import dev.gaens.ferry.resolve.ShareFailure
+import dev.gaens.ferry.resolve.instagram.InstagramWebView
 import dev.gaens.ferry.share.ShareAction
 import java.io.File
 import java.io.IOException
@@ -52,6 +57,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -91,6 +97,9 @@ class FetchWorkerTest {
         val address = "http://127.0.0.1:${socket.localPort}"
         /** Runs before a picture is sent. */
         @Volatile var before: (name: String) -> Unit = {}
+        /** Pictures whose address has expired. */
+        val expired = CopyOnWriteArrayList<String>()
+        val agents = CopyOnWriteArrayList<String>()
 
         init {
             thread(isDaemon = true) {
@@ -101,10 +110,11 @@ class FetchWorkerTest {
                             client.use {
                                 val lines = it.getInputStream().bufferedReader()
                                 val name = lines.readLine().split(' ')[1].removePrefix("/")
-                                while (lines.readLine().isNotEmpty()) Unit
+                                generateSequence { lines.readLine() }.takeWhile { line -> line.isNotEmpty() }
+                                    .forEach { line -> if (line.startsWith("User-Agent: ")) agents += line.substringAfter(": ") }
                                 asked += name
                                 before(name)
-                                it.getOutputStream().write("HTTP/1.1 200 OK\r\nContent-Type: image/jpeg\r\nContent-Length: 3\r\nConnection: close\r\n\r\nabc".toByteArray())
+                                it.getOutputStream().write("HTTP/1.1 ${if (name in expired) "403 Forbidden" else "200 OK"}\r\nContent-Type: image/jpeg\r\nContent-Length: 3\r\nConnection: close\r\n\r\nabc".toByteArray())
                             }
                         }
                     }
@@ -154,9 +164,13 @@ class FetchWorkerTest {
     }
 
     private val engine = FetchWorker.ytDlp
+    private val resolver = FetchWorker.resolve
+    private val account = FetchWorker.withAccount
 
     @After fun tearDown() {
         FetchWorker.ytDlp = engine
+        FetchWorker.resolve = resolver
+        FetchWorker.withAccount = account
         server.close()
         forgetFolders()
     }
@@ -296,5 +310,150 @@ class FetchWorkerTest {
         job.cancelAndJoin()
         assertEquals(1, calls)
         assertEquals(emptyList<Download>(), listed())
+    }
+
+    // Posts read with the account
+
+    private val privatePost = "https://www.instagram.com/p/${post.take(8)}/"
+    /** Two videos and a photo, as the page tells them. The photo's address depends on when the page was opened. */
+    private fun privateItems(photo: String) = listOf(1, 2).map {
+        MediaItem(privatePost, MediaInfo("Clip $it", null, "instagram.com", true, setOf(720), null, null), id = "$post $it", index = it, account = true)
+    } + Listing.photo("$post 3", "${server.address}/$photo", null, "Clip 3", "instagram.com", "Post").copy(index = 3, account = true)
+    private val best = Choice(MediaType.VIDEO, Quality.Best, Format.MP4)
+
+    private fun keepPrivate(address: String) = Readings.of(app).put(
+        privatePost, listOf(1, 2).joinToString("\n") { """{"_type": "video", "playlist_index": $it, "formats": [{"url": "https://$address/$it"}]}""" },
+    )
+
+    /** How often the post was read without and with the account, and what yt-dlp got: a video's address, or the post's to read it again. */
+    private var reads = 0
+    private var pages = 0
+    private val calls = CopyOnWriteArrayList<String>()
+    /** What yt-dlp says about the address of a video, or nothing. */
+    private var refuses: (String) -> String? = { if ("old" in it) "ERROR: unable to download video data: HTTP Error 403: Forbidden" else null }
+    private var page: () -> List<MediaItem> = { keepPrivate("new"); privateItems("new") }
+
+    private fun privateJob(request: FetchRequest, attempt: Int = 0): CoroutineWorker {
+        FetchWorker.resolve = { _, _ -> reads++; throw LoginNeeded() }
+        FetchWorker.withAccount = { _, link -> assertEquals(privatePost, link.url); pages++; page() }
+        FetchWorker.ytDlp = { _, args, _ ->
+            val info = File(args[args.indexOf("--load-info-json") + 1])
+            val json = ObjectMapper().readTree(info)
+            val address = json.at("/formats/0/url").asText().ifEmpty { json["url"].asText() }
+            calls += address
+            refuses(address)?.let { throw ShareFailure(EngineError.from(it).messageRes, Exception(it)) }
+            File(info.parentFile, "media.mp4").writeText("abc")
+        }
+        return TestListenableWorkerBuilder<FetchWorker>(app).setInputData(request.toData()).setRunAttemptCount(attempt).build()
+    }
+
+    private fun all(page: Boolean, action: ShareAction = ShareAction.SAVE) =
+        FetchRequest(action, best, privatePost, picks = privateItems("").map { it.id.hashCode() }, page = page)
+    private fun one(page: Boolean) = FetchRequest(ShareAction.SAVE, best, privatePost, FetchTarget.of(privateItems("")[0]), page = page)
+    private fun sheetless(page: Boolean, action: ShareAction = ShareAction.SAVE) = FetchRequest(action, best, privatePost, page = page)
+
+    private fun failure(reason: Int, loginNeeded: Boolean) = Result.failure(workDataOf(FetchWorker.ERROR to reason, FetchWorker.LOGIN_NEEDED to loginNeeded))
+
+    @Test fun `after the sheet used the page, all items come from what it read`() = runBlocking {
+        ReadLinks.of(app).put(privatePost, privateItems("new"))
+        keepPrivate("new")
+        assertEquals(Result.success(), privateJob(all(page = false)).doWork())
+        assertEquals(listOf("Clip 1", "Clip 2", "Clip 3"), listed().map { it.title })
+        assertEquals(listOf("https://new/1", "https://new/2"), calls.toList())
+        assertEquals(listOf(InstagramWebView.agent(app)), server.agents.toList())
+        assertEquals(0 to 0, reads to pages)
+    }
+
+    @Test fun `expired addresses cost one page for all items`() = runBlocking {
+        ReadLinks.of(app).put(privatePost, privateItems("old"))
+        keepPrivate("old")
+        server.expired += "old"
+        assertEquals(Result.success(), privateJob(all(page = true)).doWork())
+        assertEquals(listOf("Clip 1", "Clip 2", "Clip 3"), listed().map { it.title })
+        assertEquals(listOf("https://old/1", "https://new/1", "https://new/2"), calls.toList())
+        assertEquals(0 to 1, reads to pages)
+    }
+
+    @Test fun `read days ago, the job opens the page once`() = runBlocking {
+        assertEquals(Result.success(), privateJob(one(page = true)).doWork())
+        assertEquals(listOf("https://new/1"), calls.toList())
+        assertEquals(0 to 1, reads to pages)
+    }
+
+    @Test fun `without a page left, or in a job that runs again, the link has to be shared again`() = runBlocking {
+        assertEquals(failure(R.string.share_again, false), privateJob(one(page = false)).doWork())
+        assertEquals(failure(R.string.share_again, false), privateJob(one(page = true), attempt = 1).doWork())
+        assertEquals(emptyList<String>(), calls.toList())
+        assertEquals(0 to 0, reads to pages)
+    }
+
+    @Test fun `a failure that new addresses cannot mend opens no page`() = runBlocking {
+        keepPrivate("new")
+        refuses = { "ERROR: unable to download video data: Network is unreachable" }
+        assertEquals(failure(R.string.no_network, false), privateJob(one(page = true)).doWork())
+        refuses = { "ERROR: unable to write data: No space left on device" }
+        assertEquals(failure(R.string.fetch_failed, false), privateJob(one(page = true)).doWork())
+        assertEquals(0 to 0, reads to pages)
+    }
+
+    @Test fun `files that Ferry still has need no page`() = runBlocking {
+        keepPrivate("new")
+        privateJob(one(page = false)).doWork()
+        Readings.of(app).put(privatePost, """{"_type": "video", "playlist_index": 1, "formats": [{"url": "https://old/1"}]}""")
+        assertEquals(Result.success(), privateJob(one(page = true)).doWork())
+        assertEquals(listOf("https://new/1"), calls.toList())
+        assertEquals(0, pages)
+    }
+
+    @Test fun `with the warning on, a job without a sheet uses no account, and its notification asks`() = runBlocking {
+        for ((action, entry) in listOf(ShareAction.SAVE to "ShareSave", ShareAction.SEND to "ShareSend")) {
+            assertEquals(failure(R.string.needs_sign_in, true), privateJob(sheetless(page = false, action)).doWork())
+            val told = shadowOf(app.getSystemService(NotificationManager::class.java)).allNotifications.single()
+            assertEquals("Ferry can't read this post without signing in", told.extras.getCharSequence(NotificationCompat.EXTRA_TEXT).toString())
+            val tap = shadowOf(told.contentIntent).savedIntent
+            assertEquals("dev.gaens.ferry.$entry", tap.component!!.className)
+            assertEquals(privatePost, tap.getStringExtra(Intent.EXTRA_TEXT))
+            assertTrue(tap.getBooleanExtra("ask", false))
+            app.getSystemService(NotificationManager::class.java).cancelAll()
+        }
+        assertEquals(2 to 0, reads to pages)
+        assertEquals(emptyList<String>(), calls.toList())
+    }
+
+    @Test fun `a post known to need the account is not tried without it`() = runBlocking {
+        ReadLinks.of(app).put(privatePost, privateItems("").take(1))
+        assertEquals(failure(R.string.needs_sign_in, true), privateJob(sheetless(page = false)).doWork())
+        assertEquals(0 to 0, reads to pages)
+    }
+
+    @Test fun `with the warning off, a job without a sheet tries without the account and then opens one page`() = runBlocking {
+        page = { keepPrivate("new"); privateItems("new").take(1) }
+        assertEquals(Result.success(), privateJob(sheetless(page = true)).doWork())
+        assertEquals(listOf("Clip 1"), listed().map { it.title })
+        assertEquals(1 to 1, reads to pages)
+    }
+
+    @Test fun `a job that runs again goes on with what its page told`() = runBlocking {
+        ReadLinks.of(app).put(privatePost, privateItems("").take(1))
+        keepPrivate("new")
+        assertEquals(Result.success(), privateJob(sheetless(page = true), attempt = 1).doWork())
+        assertEquals(0 to 0, reads to pages)
+    }
+
+    @Test fun `trouble ends the job after one page and says so`() = runBlocking {
+        ReadLinks.of(app).put(privatePost, privateItems("old"))
+        server.expired += "old"
+        page = { throw LoginNeeded(R.string.site_wants_you) }
+        assertEquals(failure(R.string.site_wants_you, true), privateJob(all(page = true)).doWork())
+        assertEquals(1, pages)
+        assertEquals(emptyList<String>(), calls.toList())
+    }
+
+    @Test fun `a public post that needs a login by now asks too`() = runBlocking {
+        refuses = { "ERROR: [Instagram] login required" }
+        val request = one(page = false).let { it.copy(target = it.target!!.copy(account = false)) }
+        assertEquals(failure(R.string.needs_sign_in, true), privateJob(request).doWork())
+        assertEquals(listOf(privatePost), calls.toList())
+        assertEquals(0, pages)
     }
 }

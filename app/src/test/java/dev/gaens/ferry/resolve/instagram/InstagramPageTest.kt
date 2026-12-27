@@ -11,8 +11,8 @@ import dev.gaens.ferry.resolve.Listing
 import dev.gaens.ferry.resolve.MediaItem
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
@@ -41,6 +41,12 @@ class InstagramPageTest {
             "https://www.instagram.com/stories/natgeo/123/", "https://www.instagram.com/natgeo/", "https://www.instagram.com/share/p/abc/",
             "https://www.youtube.com/watch?v=x", "https://evil.example/?u=https://www.instagram.com/p/DhTIvitkavQ/", "https://notinstagram.com/p/DhTIvitkavQ/",
         )) assertFalse(url, InstagramPage.covers(url))
+    }
+
+    @Test fun `only Instagram's file servers get the browser's user agent`() {
+        assertTrue(InstagramPage.serves("https://instagram.fbts12-1.fna.fbcdn.net/v/t51/1.jpg?x=1"))
+        assertTrue(InstagramPage.serves("https://scontent.cdninstagram.com/v/1.jpg"))
+        for (url in listOf("https://i.ytimg.com/vi/x/fbcdn.net/1.jpg", "https://evil-fbcdn.net/1.jpg", "https://x.com/?a=.fbcdn.net/")) assertFalse(url, InstagramPage.serves(url))
     }
 
     @Test fun `the page opened is the post's own, without tracking`() {

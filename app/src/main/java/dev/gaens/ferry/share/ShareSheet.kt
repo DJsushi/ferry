@@ -1,5 +1,6 @@
 package dev.gaens.ferry.share
 
+import android.content.Context
 import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import android.content.res.Resources
 import android.graphics.Bitmap
@@ -90,6 +91,8 @@ import dev.gaens.ferry.media.Options
 import dev.gaens.ferry.media.Quality
 import dev.gaens.ferry.media.SizeEstimate
 import dev.gaens.ferry.resolve.MediaItem
+import dev.gaens.ferry.resolve.instagram.InstagramPage
+import dev.gaens.ferry.resolve.instagram.InstagramWebView
 import dev.gaens.ferry.ui.Appear
 import dev.gaens.ferry.ui.Fade
 import dev.gaens.ferry.ui.Sheet
@@ -445,13 +448,16 @@ val LocalExamplePictures = staticCompositionLocalOf { emptyMap<String, Bitmap>()
 
 /** Null until loaded, and on any failure: the preview then keeps its plain placeholder. */
 @Composable
-fun rememberThumbnail(url: String): Bitmap? = LocalExamplePictures.current[url] ?: produceState(thumbnails[url], url) {
-    if (value == null) value = loadThumbnail(url)
-}.value
+fun rememberThumbnail(url: String): Bitmap? {
+    val context = LocalContext.current.applicationContext
+    return LocalExamplePictures.current[url] ?: produceState(thumbnails[url], url) {
+        if (value == null) value = loadThumbnail(context, url)
+    }.value
+}
 
 /** Null on any failure. A caller that stops waiting leaves the load running, for whoever asks next. */
-suspend fun loadThumbnail(url: String): Bitmap? =
-    thumbnails[url] ?: loading.async { runCatching { fetchThumbnail(url) }.getOrNull()?.also { thumbnails.put(url, it) } }.await()
+suspend fun loadThumbnail(context: Context, url: String): Bitmap? =
+    thumbnails[url] ?: loading.async { runCatching { fetchThumbnail(context.applicationContext, url) }.getOrNull()?.also { thumbnails.put(url, it) } }.await()
 
 private val loading = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -461,8 +467,10 @@ private val thumbnails = object : LruCache<String, Bitmap>(16_000_000) {
 }
 
 /** Scaled down while decoding: a full-size photo takes 12 MB of memory, and a list shows many. */
-private fun fetchThumbnail(url: String): Bitmap? {
+private fun fetchThumbnail(context: Context, url: String): Bitmap? {
     val conn = (URL(url).openConnection() as HttpURLConnection).apply { connectTimeout = 10_000; readTimeout = 10_000 }
+    // The address may come from a page that the account opened, and should not seem to move to another browser.
+    if (InstagramPage.serves(url)) conn.setRequestProperty("User-Agent", InstagramWebView.agent(context))
     val bytes = try { conn.inputStream.use { it.readBytes() } } finally { conn.disconnect() }
     val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
