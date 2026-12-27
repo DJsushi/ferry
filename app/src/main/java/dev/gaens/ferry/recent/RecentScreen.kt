@@ -1,29 +1,18 @@
 package dev.gaens.ferry.recent
 
-import androidx.activity.BackEventCompat
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.ContentTransform
-import androidx.compose.animation.EnterExitState
-import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.SeekableTransitionState
-import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.rememberTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -74,7 +63,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -102,6 +90,9 @@ import dev.gaens.ferry.share.Picture
 import dev.gaens.ferry.share.ShareAction
 import dev.gaens.ferry.share.choiceSummary
 import dev.gaens.ferry.share.rememberThumbnail
+import dev.gaens.ferry.ui.backSwipe
+import dev.gaens.ferry.ui.pageMotion
+import dev.gaens.ferry.ui.swipeCorner
 import dev.gaens.ferry.ui.Fade
 import dev.gaens.ferry.ui.effects
 import dev.gaens.ferry.ui.fadeThrough
@@ -109,9 +100,7 @@ import dev.gaens.ferry.ui.fastEffects
 import dev.gaens.ferry.ui.moving
 import dev.gaens.ferry.ui.spatial
 import dev.gaens.ferry.ui.theme.FerryTheme
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -141,7 +130,7 @@ fun RecentScreen(
     val back = { if (selecting) selected = emptyList() else openJob = null }
     BackHandler(selecting, back)
     val pages = remember { SeekableTransitionState(open?.get(0)?.job) }
-    val swipe = backSwipe(pages, open?.get(0)?.job, enabled = open != null && !selecting) { openJob = null }
+    val swipe = backSwipe(pages, open?.get(0)?.job, null, enabled = open != null && !selecting) { openJob = null }
 
     val buttons = remember { MutableTransitionState(false) }
     buttons.targetState = selecting
@@ -196,23 +185,13 @@ fun RecentScreen(
         // The buttons must not cover the last row. Only a group's page is sometimes without any.
         val space by animateDpAsState(if (selecting) BUTTONS else 0.dp, spatial(), label = "space")
         rememberTransition(pages, label = "page").AnimatedContent(transitionSpec = {
-            val forward = if (targetState != null) 1 else -1
-            if (swipe.on) ContentTransform(
-                fadeIn(whole(), initialAlpha = 0.5f),
-                // Letting go plays the second half, in which the page fades.
-                scaleOut(whole(), 0.8f) + slideOutHorizontally(whole()) { swipe.direction * it / 10 } + fadeOut(tween(SWIPE / 2, SWIPE / 2)),
-                targetContentZIndex = -1f, sizeTransform = null,
-            ) else ContentTransform(
-                slideInHorizontally(spatial()) { forward * it / 10 } + fadeIn(effects()),
-                slideOutHorizontally(spatial()) { -forward * it / 10 } + fadeOut(fastEffects()),
-                targetContentZIndex = forward.toFloat(), sizeTransform = null,
-            )
+            pageMotion(swipe, forward = targetState != null)
         }) { job ->
             // On its way out a page keeps its own rows, also when they were just removed.
             var group by remember { mutableStateOf<List<Download>?>(null) }
             if (job != null) groups.find { it[0].job == job }?.let { group = it }
             val selecting = selecting && job == openJob
-            val corner by transition.animateDp({ whole() }, label = "corner") { if (it == EnterExitState.PostExit && swipe.on) 56.dp else 0.dp }
+            val corner by swipeCorner(swipe)
             Surface(Modifier.fillMaxSize(), RoundedCornerShape(corner), MaterialTheme.colorScheme.background, shadowElevation = corner / 5) {
                 Column {
                     CenterAlignedTopAppBar(
@@ -287,51 +266,6 @@ private fun rows(files: List<Download>?, groups: List<List<Download>>): Map<Stri
 
 /** The space that the buttons take at the bottom. */
 private val BUTTONS = 88.dp
-/** How long the whole transition of a back gesture is, in milliseconds. */
-private const val SWIPE = 300
-/** Material's curve for back gestures: most of the preview shows early. */
-private val gestureEasing = CubicBezierEasing(0.1f, 0.1f, 0f, 1f)
-private fun <T> whole() = tween<T>(SWIPE, easing = LinearEasing)
-
-/** Whether the way back is, or was last, led by a gesture, and which way the page moves with it. */
-private class Swipe {
-    var on by mutableStateOf(false)
-    var direction = 1
-    var progress by mutableStateOf<Float?>(null)
-}
-
-/** Moves [pages] to [job], or along with the back gesture as far as its first half. */
-@Composable
-private fun backSwipe(pages: SeekableTransitionState<Int?>, job: Int?, enabled: Boolean, onBack: () -> Unit): Swipe {
-    val swipe = remember { Swipe() }
-    PredictiveBackHandler(enabled) { events ->
-        try {
-            // Nothing to preview with animations off, nor for the back button, which sends no events.
-            val animated = currentCoroutineContext()[MotionDurationScale]?.scaleFactor != 0f
-            events.collect {
-                if (animated) {
-                    swipe.on = true
-                    swipe.direction = if (it.swipeEdge == BackEventCompat.EDGE_LEFT) 1 else -1
-                    swipe.progress = gestureEasing.transform(it.progress)
-                }
-            }
-            onBack()
-        } finally {
-            swipe.progress = null
-        }
-    }
-    val progress = swipe.progress
-    LaunchedEffect(progress, job) {
-        if (progress != null) return@LaunchedEffect pages.seekTo(progress / 2, null)
-        if (pages.currentState != job) pages.animateTo(job)
-        else if (pages.targetState != job) { // the gesture was taken back
-            animate(pages.fraction, 0f, animationSpec = spatial()) { value, _ -> launch { pages.seekTo(value.coerceIn(0f, 1f)) } }
-            pages.snapTo(job)
-        }
-        swipe.on = false
-    }
-    return swipe
-}
 
 @Composable
 private fun groupTitle(group: List<Download>) = group[0].post ?: group.singleOrNull()?.title ?: stringResource(R.string.items, group.size)
