@@ -91,15 +91,17 @@ Compiling took about 4 seconds after a fresh installation, and longer while link
 
 ### Measured on a Pixel 8 Pro on 2026-12-27
 Medians of three tries, debug builds, Ferry closed before each try, over Wi-Fi. Reading starts when Ferry gets the link, so
-Android's time to start the app is not in it. YouTube is missing, see "Follow-ups" in `tasks.md`.
+Android's time to start the app is not in it.
 
 | | before | after |
 |---|---|---|
 | Read a TikTok photo post | 15.0 s | 2.7 s |
 | Read a TikTok video | 9.7 s | 3.5 s |
+| Read a YouTube video | 11.2 s | 6.6 s |
 | Download that TikTok video | 9.4 s | 3.3 s |
+| Download that YouTube video | 11.1 s | 4.6 s |
 
-Compiling took 11.7 seconds.
+Compiling took 11.7 and 11.9 seconds.
 
 ## Risks / Trade-offs
 

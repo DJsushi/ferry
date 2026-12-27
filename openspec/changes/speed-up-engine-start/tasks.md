@@ -27,12 +27,12 @@
 - [x] 5.2 On the emulator, kill Ferry during the compiling; verify that the next link works and that Ferry finishes the work after its next start
 - [x] 5.3 Compare a TikTok photo post, a TikTok video and a YouTube link before and after, three times each; verify that the numbers are in `design.md` and that the photo post takes less than half of today's time
 - [x] 5.4 Repeat 3.2 in the minified release build; verify the same result
-- [ ] 5.5 Repeat 5.3 on the user's Pixel 8 Pro, which they agreed to on 2026-12-27; ask before installing if the build would replace the released Ferry and its data, and verify that the numbers are in `design.md`
+- [x] 5.5 Repeat 5.3 on the user's Pixel 8 Pro, which they agreed to on 2026-12-27; ask before installing if the build would replace the released Ferry and its data, and verify that the numbers are in `design.md`
 
 ## Follow-ups
 
-- 5.5 lacks the YouTube link. On 2026-12-27 YouTube answered "Sign in to confirm you're not a bot" on the emulator, to the
-  code from before this change as well, probably after too many test requests from one connection. TikTok is measured.
+- On 2026-12-27 YouTube answered "Sign in to confirm you're not a bot" on the emulator, to the code from before this change
+  as well, probably after too many test requests. Minutes later the same link worked on the phone.
 - Not checked: Android 9 (`Ferry_API_28`), and preparing after an update started by hand in the settings. That one starts the
   same background job as Ferry's start does.
 - YouTube answered 403 twice in 15 downloads from a kept reading, both times for the same track, whose address worked again
