@@ -58,6 +58,17 @@ Two things keep an end of a month at most, whatever the period: readings of link
 Measured first, with 5,000 records on the emulator: reading the list at the start, and adding one record as each song of a playlist does. If the first takes longer than 300 ms or the second
 longer than 50 ms, the records move into a database with Android's own SQLite, and the old store is read once. The user is asked before that, as it is a larger change.
 
+Measured on 2026-12-28 on the emulator (x86_64) before anything was built, with 5,000 records of about 760 bytes, half sent and half saved, already with links, artist and first time; the file
+has 3.8 MB. The minified release build counts, as that is what users have; Android does not compile a debuggable build ahead of time.
+
+| Build | First read after the start | Adding one record |
+|---|---|---|
+| Release, as installed | 89 to 96 ms | 39 to 51 ms, about 42 ms in the middle; the first one in a new process 65 to 71 ms |
+| Release, fully compiled by Android | 43 to 46 ms | 39 to 46 ms; the first one 45 to 50 ms |
+| Debug | 416 to 477 ms | 120 to 230 ms; the first one about 325 ms |
+
+So the DataStore stays, but adding is close to the limit, and most of its time is writing the whole file. A slow phone may be over it. It happens once per finished item, in the background.
+
 ## Risks / Trade-offs
 
 - [Entries no longer disappear by themselves, and someone may count on that] → the change is named first in the release notes, and "Remove" forgets everything about an entry.

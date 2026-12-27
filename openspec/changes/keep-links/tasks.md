@@ -2,7 +2,7 @@
 
 ## 1. Before anything is built
 
-- [ ] 1.1 Measure the list with 5,000 records on the emulator: reading it at the start, and adding one record; note the numbers in `design.md`, and ask the user before moving to a database if they are over the limits there
+- [x] 1.1 Measure the list with 5,000 records on the emulator: reading it at the start, and adding one record; note the numbers in `design.md`, and ask the user before moving to a database if they are over the limits there
 - [ ] 1.2 Tell the user which existing tests have to change, and wait for a yes. Known so far: in `RecentDownloadsTest` "a file that is gone is not reused and its entry goes" and "after the period a sent file goes with its notification, a saved one stays"
 - [ ] 1.3 Check that `load-whole-playlists` and `retry-failed-downloads` still fit what was built here, and verify that `openspec validate --changes --strict` passes.
 
