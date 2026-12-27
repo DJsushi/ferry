@@ -88,6 +88,11 @@ a browser that Instagram can see:
 - With those refused, the page of a public post **holds all its data in itself**, without any further request: a script element of
   type `application/json` with `xig_polaris_media`, the same data yt-dlp looks for in the page. Checked with a photo post and one
   that has videos (`video_versions`). So reading a post from the page works in principle, here without a login.
+- The same worked in a hidden WebView with the size of the screen, as planned: the page saw a window of 411 by 914 and called itself
+  visible. The data was there after 1.8 seconds with one page load, and the first photo and the first video of the two public
+  posts downloaded completely without cookies.
+- `video_versions` had three entries without width or height; `video_dash_manifest` was there as well. So the heights
+  have to come from the manifest or the item (task 1.3).
 
 ## What follows for Ferry
 
