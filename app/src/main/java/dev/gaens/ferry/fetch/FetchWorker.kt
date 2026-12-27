@@ -31,7 +31,7 @@ import dev.gaens.ferry.resolve.ReadLinks
 import dev.gaens.ferry.resolve.Readings
 import dev.gaens.ferry.resolve.Resolver
 import dev.gaens.ferry.resolve.ShareFailure
-import dev.gaens.ferry.resolve.instagram.InstagramPage
+import dev.gaens.ferry.resolve.at
 import dev.gaens.ferry.resolve.instagram.InstagramWebView
 import dev.gaens.ferry.share.ShareAction
 import dev.gaens.ferry.share.ShareActivity
@@ -223,7 +223,7 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         if (!pick.target.account) try {
             return fastYouTube(pick.target.url) { fetch(pick, dir, it, null, progress) }
         } catch (e: ShareFailure) {
-            if (e.messageRes != R.string.login_required || !InstagramPage.covers(link.url)) throw e
+            if (e.at(link.url) !is LoginNeeded) throw e
         }
         agreed = agreed || pick.target.account
         readWithAccount(Resolver.canonical(link))

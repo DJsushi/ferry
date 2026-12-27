@@ -61,7 +61,11 @@ fun interface LinkResolver {
 open class ShareFailure(val messageRes: Int, cause: Throwable? = null) : Exception(cause)
 
 /** The link can only be read with an account, which Ferry has not, may not use, or has to ask for. */
-class LoginNeeded(messageRes: Int = R.string.needs_sign_in) : ShareFailure(messageRes)
+class LoginNeeded(messageRes: Int = R.string.needs_sign_in, cause: Throwable? = null) : ShareFailure(messageRes, cause)
+
+/** What reading or fetching [url] failed with, as [LoginNeeded] where Ferry can use an account. */
+fun ShareFailure.at(url: String): ShareFailure =
+    if (messageRes == R.string.login_required && InstagramPage.covers(url)) LoginNeeded(cause = this) else this
 
 /** Turns a shared link into its items: one, or all of a post or playlist. */
 object Resolver {
@@ -166,7 +170,7 @@ object Resolver {
         val onX = site in XPhotos.SITES
         val onSoundCloud = SoundCloudSet.covers(site)
         val cache = File(context.cacheDir, "yt-dlp")
-        val answer = fastYouTube(url) { options ->
+        val answer = try { fastYouTube(url) { options ->
             Engine.run(context) {
                 val request = YoutubeDLRequest(url).addOption("--playlist-end", Listing.MAX_ITEMS).addCommands(options + Engine.READERS)
                 Listing.OPTIONS.forEach(request::addOption)
@@ -177,6 +181,8 @@ object Resolver {
                 if (onSoundCloud) request.addOption("--cache-dir", cache.path)
                 it.execute(request)
             }
+        } } catch (e: ShareFailure) {
+            throw e.at(url)
         }
         Readings.of(context).put(url, answer.out)
         val items = Listing.parse(answer.out, url, site).let {
@@ -186,10 +192,7 @@ object Resolver {
                 else -> it
             }
         }
-        if (items.isEmpty()) {
-            val error = EngineError.from(answer.err)
-            throw if (error == EngineError.LoginRequired && InstagramPage.covers(url)) LoginNeeded() else ShareFailure(error.messageRes)
-        }
+        if (items.isEmpty()) throw ShareFailure(EngineError.from(answer.err).messageRes).at(url)
         // A playlist of one: read it like any other video.
         return items.singleOrNull()?.takeIf { it.listed && it.url != url }?.let { list(context, it.url, site) } ?: items
     }

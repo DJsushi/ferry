@@ -8,6 +8,7 @@ import com.fasterxml.jackson.databind.ObjectMapper
 import dev.gaens.ferry.R
 import dev.gaens.ferry.account.Accounts
 import dev.gaens.ferry.account.Site
+import dev.gaens.ferry.engine.EngineError
 import dev.gaens.ferry.resolve.instagram.InstagramPage.Seen
 import dev.gaens.ferry.share.SharedLink
 import java.util.concurrent.CopyOnWriteArrayList
@@ -49,6 +50,16 @@ class WithAccountTest {
         val failure = result.exceptionOrNull() as ShareFailure
         assertEquals(app.getString(message), app.getString(failure.messageRes))
         assertEquals(loginNeeded, failure is LoginNeeded)
+    }
+
+    @Test fun `what yt-dlp says about a private post offers the account, but only where Ferry can use one`() {
+        fun failure(url: String, said: String) = ShareFailure(EngineError.from(said).messageRes, Exception(said)).at(url)
+        val said = "ERROR: [Instagram] DZzZzZzZzZz: Instagram sent an empty media response. Check if this post is accessible in your browser " +
+            "without being logged-in. If it is not, then use --cookies-from-browser or --cookies for the authentication."
+        assertTrue(failure(post, said) is LoginNeeded)
+        assertFalse(failure("https://www.instagram.com/stories/natgeo/1/", said) is LoginNeeded)
+        assertFalse(failure("https://www.youtube.com/watch?v=x", "ERROR: [youtube] x: Private video. Sign in") is LoginNeeded)
+        assertFalse(failure(post, "ERROR: Unable to download webpage: Network is unreachable") is LoginNeeded)
     }
 
     @Test fun `one page gives all items, marked, and what a download needs`() {
