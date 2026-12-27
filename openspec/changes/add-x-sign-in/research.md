@@ -53,6 +53,10 @@ protected accounts there are **public posts with sensitive content**, which X sh
 - The data attached to a single part of the page is not enough: each part holds only what it shows, some without the videos.
 - **A sensitive post is a `TweetTombstone` with a `BlurredMediaTombstone`**, so it can be told apart for certain. A post that does not exist has
   no `Tweet` at all, and the page says "deleted". The address stays that of the post in both cases.
+- **A post of a protected account is a `TweetUnavailable` with `unavailable_reason` `Protected`** when opened without a login; the page says that the
+  "account owner limits who can view their posts". Tried with a public test post, whose account has since become
+  protected. How the older page for signed-in people records it is not known yet.
+- After a series of requests, X's `syndication.twitter.com` answered with 429, so the limit on this connection is not only for yt-dlp.
 - The page also requested the `m3u8` lists itself, because the video starts to play. A WebView can see those addresses in
   `shouldInterceptRequest`. This would be a second way to the videos, but only of those on the screen.
 - The plain MP4 files have the same sizes as the best streams of the `m3u8` list (compared with yt-dlp for four public videos), so
