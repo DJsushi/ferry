@@ -94,6 +94,17 @@ a browser that Instagram can see:
 - `video_versions` had three entries without width or height; `video_dash_manifest` was there as well. So the heights
   have to come from the manifest or the item (task 1.3).
 
+## Tried with a login (task 1.2, not finished)
+
+On 2026-12-27 on the user's phone (Pixel 8 Pro, WebView is Vanadium 159, not Google's), with a throwaway page:
+- Instagram accepted the sign-in in the WebView; `sessionid` was there afterwards.
+- One post with one photo, opened in a hidden WebView: one page load, no warning, data there after 1.2 seconds.
+- **Signed in, the data has another name:** `xdt_api__v1__media__shortcode__web_info.items` instead of
+  `xig_polaris_media.if_not_gated_logged_out`. The fields inside (`pk`, `code`, `image_versions2`, `video_versions`,
+  `video_dash_manifest`, `carousel_media`, `user`) are the same ones, and pictures now come with width and height.
+- The photo downloaded completely without cookies.
+- Still missing: a video, a post with several items, and a post that the account cannot see.
+
 ## What follows for Ferry
 
 1. **Read with the page, not with yt-dlp.** Open `https://www.instagram.com/p/<code>/` in the WebView that is signed in, as
