@@ -186,18 +186,19 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         val count = picks.size
         // Only when all are known: the total of some would mislead.
         val size = picks.map { it.size }.takeIf { null !in it }?.sumOf { it!! }
-        val progress = MutableStateFlow<Pair<Int, Int?>>(0 to null)
+        val overall = OverallProgress(count)
+        val progress = MutableStateFlow(0 to overall.percent(0, null))
         val picture = MutableStateFlow<Bitmap?>(null)
         val reporter = launch {
             launch { picture.value = notifications.picture(thumbnail) }
             combine(progress, picture, ::Pair).conflate().collect { (at, picture) ->
-                val percent = overallPercent(at.first, at.second, count)
+                val (item, percent) = at
                 setProgress(workDataOf(PERCENT to (percent ?: -1)))
-                notifications.show(notifications.progress(title, percent, notifications.progressText(at.first + 1, count, size), picture))
+                notifications.show(notifications.progress(title, percent, notifications.progressText(item + 1, count, size), picture))
                 delay(500) // Android drops notification updates that come faster
             }
         }
-        work { item, percent -> progress.value = item to percent }.also { reporter.cancel() }
+        work { item, percent -> progress.value = item to overall.percent(item, percent) }.also { reporter.cancel() }
     }
 
     /** Finds the file of an earlier download, or fetches it. */

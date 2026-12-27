@@ -28,3 +28,9 @@ class ProgressReader {
 
 /** The share of all [count] items that is done when item number [item] (from 0) is at [percent]; null while there is nothing to count. */
 fun overallPercent(item: Int, percent: Int?, count: Int): Int? = if (count == 1) percent else (item * 100 + (percent ?: 0)) / count
+
+/** That share, which never goes back: while an item is looked up or converted, or tried again, it stays where it was. */
+class OverallProgress(private val count: Int) {
+    private var highest = 0
+    fun percent(item: Int, percent: Int?): Int? = overallPercent(item, percent, count)?.let { maxOf(it, highest) }?.also { highest = it }
+}

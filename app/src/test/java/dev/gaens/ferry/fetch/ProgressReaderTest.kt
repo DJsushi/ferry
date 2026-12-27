@@ -38,4 +38,15 @@ class ProgressReaderTest {
         assertEquals(listOf(0, 16, 33, 50, 83), listOf(0 to null, 0 to 50, 1 to null, 1 to 50, 2 to 50).map { (item, percent) -> overallPercent(item, percent, 3) })
         assertEquals(listOf(null, 40), listOf(null, 40).map { overallPercent(0, it, 1) })
     }
+
+    @Test fun `the bar stands still while a song is converted and the next one looked up`() {
+        val overall = OverallProgress(3)
+        val told = listOf(0 to null, 0 to 50, 0 to 100, 0 to null, 1 to null, 1 to 60, 1 to null, 1 to 30, 1 to 90, 2 to null, 2 to 100, 2 to null)
+        assertEquals(listOf(0, 16, 33, 33, 33, 53, 53, 53, 63, 66, 100, 100), told.map { (item, percent) -> overall.percent(item, percent) })
+    }
+
+    @Test fun `a single item still has no percentage while it is converted`() {
+        val overall = OverallProgress(1)
+        assertEquals(listOf(null, 40, 100, null), listOf(null, 40, 100, null).map { overall.percent(0, it) })
+    }
 }
