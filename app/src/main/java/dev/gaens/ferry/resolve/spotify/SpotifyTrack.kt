@@ -1,7 +1,7 @@
 package dev.gaens.ferry.resolve.spotify
 
+import dev.gaens.ferry.resolve.BadAnswer
 import dev.gaens.ferry.resolve.unescapeHtml
-import java.io.IOException
 import java.io.Serializable
 import java.net.HttpURLConnection
 import java.net.URL
@@ -57,9 +57,9 @@ data class SpotifyTrack(
             try {
                 conn.connectTimeout = 15_000
                 conn.readTimeout = 15_000
-                if (conn.responseCode != 200) throw IOException("Spotify answered ${conn.responseCode}")
+                if (conn.responseCode != 200) throw BadAnswer("Spotify answered ${conn.responseCode}")
                 return parse(conn.inputStream.bufferedReader().readText())
-                    ?: throw IOException("Spotify track page lacks title or duration")
+                    ?: throw BadAnswer("Spotify track page lacks title or duration")
             } finally {
                 conn.disconnect()
             }

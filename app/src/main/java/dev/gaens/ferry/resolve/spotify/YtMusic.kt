@@ -2,7 +2,7 @@ package dev.gaens.ferry.resolve.spotify
 
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
-import java.io.IOException
+import dev.gaens.ferry.resolve.BadAnswer
 import java.io.Serializable
 import java.net.HttpURLConnection
 import java.net.URL
@@ -39,7 +39,7 @@ object YtMusic {
             conn.setRequestProperty("Content-Type", "application/json")
             conn.setRequestProperty("Origin", "https://music.youtube.com")
             conn.outputStream.use { it.write(body.toByteArray()) }
-            if (conn.responseCode != 200) throw IOException("YouTube Music search answered ${conn.responseCode}")
+            if (conn.responseCode != 200) throw BadAnswer("YouTube Music search answered ${conn.responseCode}")
             return parse(conn.inputStream.bufferedReader().readText())
         } finally {
             conn.disconnect()

@@ -11,7 +11,7 @@
 - [x] 2.1 Turn the songs into listed items and match each at its download; verify tests of `FetchWorker` written first: nine of ten saved when one has no match with the reason told, and a song fetched before is not fetched again
 - [ ] 2.2 Read the track number from the song's page and write it as a tag; verify unit tests written first for the page and the engine's input, and read the tags of a downloaded MP3 and an original file
 - [x] 2.3 Name the first three missing items in the notification; verify unit tests written first: one, three and five missing, items without a name, and very long titles
-- [ ] 2.4 Ask Spotify's page and YouTube Music's search once more when no answer comes, with a message of its own; verify unit tests written first: the second try works, both fail, no network at all, and no second try for an answer that cannot be used
+- [x] 2.4 Ask Spotify's page and YouTube Music's search once more when no answer comes, with a message of its own; verify unit tests written first: the second try works, both fail, no network at all, and no second try for an answer that cannot be used
 
 ## 3. The sheet and the list
 

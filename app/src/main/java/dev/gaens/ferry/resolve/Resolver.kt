@@ -25,7 +25,6 @@ import dev.gaens.ferry.share.SharedLink
 import java.io.File
 import java.io.IOException
 import java.io.Serializable
-import java.net.UnknownHostException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -107,15 +106,11 @@ object Resolver {
 
     private suspend fun spotify(context: Context, site: String, id: String): MediaItem {
         val track = try {
-            SpotifyTrack.fetch(id)
+            askTwice { SpotifyTrack.fetch(id) }
         } catch (e: IOException) {
             throw ShareFailure(R.string.spotify_unreadable, e)
         }
-        val songs = try {
-            YtMusic.search(Match.query(track))
-        } catch (e: UnknownHostException) {
-            throw ShareFailure(R.string.no_network, e)
-        }
+        val songs = askTwice { YtMusic.search(Match.query(track)) }
         val song = Match.best(track, songs)
             ?: throw ShareFailure(R.string.no_matching_song)
         val item = item(context, "https://music.youtube.com/watch?v=${song.videoId}", site)
