@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.1.2](https://github.com/DJsushi/ferry/compare/v0.1.1...v0.1.2) (2026-12-27)
+
+
+### Features
+
+* download the songs of Spotify lists and name those that are missing ([187ebfe](https://github.com/DJsushi/ferry/commit/187ebfe79c2b09652c58b73b771dae3ca5fffffb))
+* list all items on a screen of its own, with search and "Pick all" ([8ae514e](https://github.com/DJsushi/ferry/commit/8ae514e1f8384409d731bfe5a05b9bd8bbd64a9f))
+* list the supported apps with their icons on the help screen ([4d98d48](https://github.com/DJsushi/ferry/commit/4d98d48075bb2df9e189a4303a01777fa44acc38))
+* pick many items at once by dragging over the list after a long press ([54d6648](https://github.com/DJsushi/ferry/commit/54d66486efc3b401a4bb834e993ea91523860205))
+* read the songs of Spotify albums, playlists and artists ([4637742](https://github.com/DJsushi/ferry/commit/4637742b9f34c32318822191334f7137a60ba202))
+* say on the help screen which Spotify links work ([88249e1](https://github.com/DJsushi/ferry/commit/88249e1a97433f2a60074d79a0172dee78aea4fc))
+* show the title above the items, with "Pick all" and "Show all" right below it ([743063d](https://github.com/DJsushi/ferry/commit/743063dfb463f1d323f2f9dbf37357f332200315))
+
+
+### Bug Fixes
+
+* ask Spotify and YouTube Music once more when no answer comes, and say so when that fails too ([6c5a64a](https://github.com/DJsushi/ferry/commit/6c5a64a90d6db2a63f84e65689dcefb905261817))
+* keep the progress bar of several items from jumping back ([0b43ff2](https://github.com/DJsushi/ferry/commit/0b43ff2f0a40cb8497115715381e36ab7dc5a2be))
+
 ## [0.1.1](https://github.com/DJsushi/ferry/compare/v0.1.0...v0.1.1) (2026-12-27)
 
 
