@@ -1,0 +1,25 @@
+# Tasks
+
+## 1. Before anything is built
+
+- [ ] 1.1 Archive `keep-links`, which this change builds on; verify that `openspec validate show-dates --strict` passes afterwards
+- [ ] 1.2 Tell the user which existing tests have to change, and wait for a yes. Known so far: the two checks in `RecentScreenTest` for "3 items · instagram.com · Sent"
+
+## 2. Dates
+
+- [ ] 2.1 Tell the header and the texts of a row from its time; verify unit tests written first: each kind of header, midnight, the turn of the year, another time zone, 12 and 24 hours, a second language, a time in the future
+
+## 3. The list
+
+- [ ] 3.1 Divide both lists by headers that stay at the top, with their changes animated like those of rows; verify UI tests written first: each scenario about headers, and that going back from a share's page leads to the same place
+- [ ] 3.2 Show the time on each row; verify UI tests written first, also that rows stay equally high and that nine rows and three headers fit
+- [ ] 3.3 Take the number out of the second line and let screen readers read it from the picture; verify UI tests written first, also for a group without a title
+- [ ] 3.4 Pass over headers when dragging, also while the list scrolls by itself; verify UI tests written first
+- [ ] 3.5 Show the date on a share's page; verify UI tests written first: sent once, sent again on another day, an entry of an older version without the first time
+
+## 4. Integration
+
+- [ ] 4.1 Look at a full and a nearly empty list on the emulator at 360 x 640 dp, with the largest text, in light and dark; show the user the screenshots
+- [ ] 4.2 Run the full test suite and look at the list in the minified release build
+
+## Follow-ups

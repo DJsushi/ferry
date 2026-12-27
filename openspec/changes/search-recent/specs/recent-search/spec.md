@@ -1,0 +1,102 @@
+# Spec Delta
+
+## Purpose
+
+Lets the user find a download in a long list by what it is called, who made it, where it is from and what kind of file it is.
+
+## ADDED Requirements
+
+### Requirement: Search in Recent
+Both lists of recent downloads SHALL have a search icon in their top bar, unless the list is empty. It SHALL open a text field, ready to type in, with chips below. While neither text nor
+chip is set, the whole list SHALL show. Going back SHALL end the search and show the list where it was.
+
+#### Scenario: Open and leave
+- **WHEN** the user scrolls to November, taps the search icon, types "harbour" and goes back
+- **THEN** the field and the chips are gone, and the list is at November again
+
+#### Scenario: Empty list
+- **WHEN** nothing was downloaded yet
+- **THEN** there is no search icon
+
+#### Scenario: Look at a result
+- **WHEN** the user opens a file or a share's page from the results and comes back
+- **THEN** the text, the chips and the results are as before
+
+### Requirement: What the text finds
+Every word of the text SHALL be found in an entry's title, artist, title of its post or playlist, or site, in any order and in different ones of these. Case, accents and punctuation SHALL NOT matter. When
+nothing matches exactly, entries with small typos SHALL be found. Matching letters SHALL be marked in the title.
+
+#### Scenario: Artist and title
+- **WHEN** the user types "beyonce halo"
+- **THEN** the song "Halo" by Beyoncé is found
+
+#### Scenario: Post and site
+- **WHEN** the user types "natgeo instagram"
+- **THEN** the files of posts by natgeo are found
+
+#### Scenario: Typo
+- **WHEN** the user types "harbor" and there is only "Harbour Lights"
+- **THEN** it is found
+
+#### Scenario: Deleted file
+- **WHEN** the title of a grey entry matches
+- **THEN** it is found too, and "Download again" works
+
+### Requirement: Chips
+The search SHALL offer chips for the type (Video, Audio, Photo), for what was done (Sent, Saved), for entries whose file was deleted, and for each site in the list. Several chips of one kind SHALL show entries that
+fit any of them; chips of different kinds and the text SHALL all have to fit. A kind of chip that cannot tell the entries apart SHALL NOT be offered.
+
+#### Scenario: Two types and a site
+- **WHEN** the user chooses "Audio", "Photo" and "Reddit"
+- **THEN** the audio files and photos from Reddit show, and no videos
+
+#### Scenario: Chips without text
+- **WHEN** the user chooses only "Deleted"
+- **THEN** all grey entries show
+
+#### Scenario: Only videos
+- **WHEN** the list holds nothing but videos
+- **THEN** there are no chips for the type
+
+#### Scenario: Text and chip
+- **WHEN** the user types "harbour" and chooses "Spotify"
+- **THEN** only songs from Spotify with that word show
+
+### Requirement: Results
+Results SHALL be rows like in the list, in the same order, with dates, and SHALL offer the same: open, send, select, remove and download again. With groups on, a share whose files all match SHALL be one row;
+of any other share, only the matching files SHALL show, one row each.
+
+#### Scenario: Title of a post
+- **WHEN** groups are on and the user types the title of a post with nine photos
+- **THEN** one row shows the post
+
+#### Scenario: One song of a playlist
+- **WHEN** groups are on and only one of 50 songs of a playlist matches
+- **THEN** one row shows this song, and a tap plays it
+
+#### Scenario: Download finishes meanwhile
+- **WHEN** a download that matches finishes during the search
+- **THEN** it appears among the results
+
+### Requirement: Selecting in the results
+A selection SHALL work in the results as in the list. While rows are selected, the text and the chips SHALL NOT be changeable, so that no selected row can be out of the results. Ending the selection
+SHALL lead back to the results.
+
+#### Scenario: Remove all deleted ones
+- **WHEN** the user chooses "Deleted", drags over all rows and presses remove
+- **THEN** these are removed, no others are, and "Undo" brings them back
+
+#### Scenario: Back while selecting
+- **WHEN** rows are selected in the results and the user goes back
+- **THEN** the selection ends and the search stays
+
+### Requirement: Nothing found
+When nothing fits, the search SHALL say so. If chips are chosen, it SHALL offer to clear them. A screen reader SHALL hear the number of finds once typing pauses.
+
+#### Scenario: Chip in the way
+- **WHEN** "Photo" is chosen, the user types the title of a video and presses "Clear filters"
+- **THEN** the chips are off and the video shows
+
+#### Scenario: Screen reader
+- **WHEN** the user types with a screen reader and pauses
+- **THEN** it says how many were found
