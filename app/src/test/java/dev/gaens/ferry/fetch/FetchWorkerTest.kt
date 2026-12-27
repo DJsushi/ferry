@@ -403,6 +403,20 @@ class FetchWorkerTest {
         assertEquals(first, listed().single().first)
     }
 
+    @Test fun `the artist that yt-dlp tells is kept, and none where it tells none`() = runBlocking {
+        for ((n, told) in listOf("Band" to "Band\n", null to "\n").withIndex().map { it.index to it.value }) {
+            val (artist, line) = told
+            FetchWorker.ytDlp = { _, args, _ ->
+                val dir = File(args[args.indexOf("--load-info-json") + 1]).parentFile
+                File(dir, "artist").writeText(line)
+                File(dir, "media.mp3").writeText("abc")
+            }
+            val request = FetchRequest(ShareAction.SAVE, mp3, "https://soundcloud.com/a/b$n", FetchTarget("https://soundcloud.com/a/b$n", "Song", id = "$post $n"))
+            TestListenableWorkerBuilder<FetchWorker>(app).setInputData(request.toData()).build().doWork()
+            assertEquals(artist, listed().single { it.item == "$post $n" }.artist)
+        }
+    }
+
     @Test fun `a video from Reddit keeps the share link and not the address of its file`() = runBlocking {
         saveVideo {}
         val shared = "https://www.reddit.com/r/videos/s/abc"

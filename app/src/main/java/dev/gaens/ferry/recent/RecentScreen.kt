@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -62,7 +63,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -313,13 +313,14 @@ fun Entry(
     AnimatedVisibility(checked != null, enter = expandHorizontally(spatial()) + fadeIn(effects()), exit = shrinkHorizontally(spatial()) + fadeOut(fastEffects())) {
         Checkbox(checked == true, onCheckedChange = null, Modifier.padding(end = 16.dp))
     }
-    Box(Modifier.alpha(if (gone) 0.38f else 1f)) { if (thumbnails.size == 1) Thumbnail(thumbnails[0]) else Stack(thumbnails) }
+    if (thumbnails.size == 1) Thumbnail(thumbnails[0], gone) else Stack(thumbnails, gone)
     Column(Modifier.weight(1f).padding(start = 12.dp)) {
         Text(title, color = if (gone) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(details, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
     val button = if (gone) onAgain else onSend
-    if (button != null) AnimatedVisibility(checked == null, enter = expandHorizontally(spatial()) + fadeIn(effects()), exit = shrinkHorizontally(spatial()) + fadeOut(fastEffects())) {
+    if (button == null) Spacer(Modifier.width(12.dp))
+    else AnimatedVisibility(checked == null, enter = expandHorizontally(spatial()) + fadeIn(effects()), exit = shrinkHorizontally(spatial()) + fadeOut(fastEffects())) {
         IconButton(button) {
             if (gone) Icon(painterResource(R.drawable.ic_download), stringResource(R.string.download_again))
             else Icon(painterResource(R.drawable.ic_send), stringResource(R.string.action_send))
@@ -328,20 +329,23 @@ fun Entry(
 }
 
 @Composable
-private fun Thumbnail(url: String?, modifier: Modifier = Modifier.size(40.dp)) =
+private fun Thumbnail(url: String?, gone: Boolean, modifier: Modifier = Modifier.size(40.dp)) =
     Box(modifier.clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceVariant)) {
         Picture(url?.let { rememberThumbnail(it) }, Modifier.matchParentSize())
+        // Not by its own alpha: in a group the picture behind would shine through.
+        if (gone) Box(Modifier.matchParentSize().background(MaterialTheme.colorScheme.background.copy(alpha = 0.62f)))
     }
 
 /** The first picture over the second, with how many there are. As big as a single one, so that all rows line up. */
 @Composable
-private fun Stack(thumbnails: List<String?>) = Box(Modifier.size(40.dp)) {
+private fun Stack(thumbnails: List<String?>, gone: Boolean) = Box(Modifier.size(40.dp)) {
     val colors = MaterialTheme.colorScheme
-    Thumbnail(thumbnails[1], Modifier.size(32.dp).align(Alignment.TopEnd))
+    Thumbnail(thumbnails[1], gone, Modifier.size(32.dp).align(Alignment.TopEnd))
     // The edge keeps two similar pictures apart.
-    Thumbnail(thumbnails[0], Modifier.align(Alignment.BottomStart).size(34.dp).background(colors.background, MaterialTheme.shapes.small).padding(top = 2.dp, end = 2.dp))
+    Thumbnail(thumbnails[0], gone, Modifier.align(Alignment.BottomStart).size(34.dp).background(colors.background, MaterialTheme.shapes.small).padding(top = 2.dp, end = 2.dp))
     // The second line says it already.
-    Badge(Modifier.align(Alignment.BottomEnd).offset(4.dp, 2.dp).testTag("count").clearAndSetSemantics {}, colors.primary, colors.onPrimary) { Text("${thumbnails.size}") }
+    Badge(Modifier.align(Alignment.BottomEnd).offset(4.dp, 2.dp).testTag("count").clearAndSetSemantics {},
+        if (gone) colors.surfaceVariant else colors.primary, if (gone) colors.onSurfaceVariant else colors.onPrimary) { Text("${thumbnails.size}") }
 }
 
 private val previewDownloads = listOf(

@@ -227,7 +227,7 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         val file = if (pick.choice.type == MediaType.PHOTO) photo(pick.target, link, dir) else {
             fromKept(pick, dir, progress) ?: readAgain(pick, link, dir, progress)
         }
-        val artist = if (pick.choice.type != MediaType.AUDIO) null else pick.target.artist ?: File(dir, "artist").takeIf { it.exists() }?.readText()
+        val artist = if (pick.choice.type != MediaType.AUDIO) null else pick.target.artist ?: File(dir, "artist").takeIf { it.exists() }?.readText()?.trim()?.ifEmpty { null }
         return Fetched(pick.target, pick.choice, null, file, pick.page, artist)
     }
 

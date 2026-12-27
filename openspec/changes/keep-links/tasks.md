@@ -19,7 +19,7 @@
 ## 4. The list
 
 - [x] 4.1 Show grey rows, single and in groups, with their text and button; verify UI tests written first, one for each scenario about the list, that rows stay equally high, and that a screen reader hears "File deleted"
-- [ ] 4.2 Let "Download again" and a tap share the link again; verify unit tests of the link chosen written first, and on the emulator for a video, a song of a playlist, a post and a removed video
+- [x] 4.2 Let "Download again" and a tap share the link again; verify unit tests of the link chosen written first, and on the emulator for a video, a song of a playlist, a post and a removed video
 - [x] 4.3 Count and send only files in a selection; verify UI tests written first
 
 ## 5. Settings
@@ -29,8 +29,8 @@
 
 ## 6. Integration
 
-- [ ] 6.1 Install over the released version with files in its list; verify that all are still listed and can be sent
-- [ ] 6.2 On the emulator, delete a saved file in the gallery and set the phone's date eight days ahead; verify that both rows are grey and can be downloaded again
+- [x] 6.1 Install over the released version with files in its list; verify that all are still listed and can be sent
+- [x] 6.2 On the emulator, delete a saved file in the gallery and set the phone's date eight days ahead; verify that both rows are grey and can be downloaded again
 - [ ] 6.3 Look at the list and the settings on the emulator at 360 x 640 dp, with the largest text, in light and dark
 - [ ] 6.4 Run the full test suite, repeat 6.2 in the minified release build, and check the size of the APKs
 
