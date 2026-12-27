@@ -303,6 +303,8 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         const val PERCENT = "percent"
         /** Output data of a failed job: the string resource with the reason. */
         const val ERROR = "error"
+        /** Whether the reason is that it needs an account. */
+        const val LOGIN_NEEDED = "loginNeeded"
         /** Output data of a finished send. */
         const val TITLE = "title"
         const val MIME_TYPE = "mimeType"

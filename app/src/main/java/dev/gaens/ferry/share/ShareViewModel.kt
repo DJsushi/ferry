@@ -5,17 +5,22 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.gaens.ferry.R
+import dev.gaens.ferry.account.Accounts
+import dev.gaens.ferry.account.Site
 import dev.gaens.ferry.defaults.SiteDefault
 import dev.gaens.ferry.defaults.SiteDefaults
 import dev.gaens.ferry.fetch.FetchRequest
 import dev.gaens.ferry.fetch.FetchState
+import dev.gaens.ferry.fetch.Fetches
 import dev.gaens.ferry.media.Choice
 import dev.gaens.ferry.media.MediaInfo
 import dev.gaens.ferry.media.Options
 import dev.gaens.ferry.resolve.LinkResolver
+import dev.gaens.ferry.resolve.LoginNeeded
 import dev.gaens.ferry.resolve.MediaItem
 import dev.gaens.ferry.resolve.ReadLinks
 import dev.gaens.ferry.resolve.ShareFailure
+import dev.gaens.ferry.resolve.instagram.InstagramPage
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -29,6 +34,9 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+/** The only site that Ferry can use an account of. */
+private val site = Site.INSTAGRAM
 
 /** How a share ends in the activity: the sheet closes and this happens. */
 sealed interface ShareEnd {
@@ -47,16 +55,20 @@ class ShareViewModel(
     private val defaults: SiteDefaults,
     private val send: (UUID, FetchRequest) -> Flow<FetchState> = { _, _ -> emptyFlow() },
     /** Fills in the sizes that the item's site left out. */
-    private val askSizes: suspend (MediaInfo) -> MediaInfo = { it },
+    private val askSizes: suspend (MediaItem) -> MediaInfo = { it.info },
     /** The choices whose file is already there, for a `MediaItem.id`. */
     private val downloaded: suspend (String) -> Set<Choice> = { emptySet() },
     private val links: ReadLinks? = null,
     /** The link as [links] knows it. */
     private val canonical: suspend (SharedLink) -> SharedLink = { it },
+    private val accounts: Accounts? = null,
+    /** Reads the link with the account, for which it opens one page. */
+    private val withAccount: LinkResolver = LinkResolver { throw LoginNeeded() },
     private val resolver: LinkResolver,
 ) : ViewModel() {
     /** The share's id, and its job's. */
-    val id: UUID = UUID.randomUUID()
+    var id: UUID = UUID.randomUUID()
+        private set
     /** Closed until it is known that no site default skips the sheet. */
     val state = MutableStateFlow<SheetState>(SheetState.Closed)
     val end = MutableStateFlow<ShareEnd?>(null)
@@ -67,25 +79,31 @@ class ShareViewModel(
     private var reading: Job? = null
     /** A default whose link is still being read here, so that no job knows of it yet. */
     private var unread: Choice? = null
+    /** Whether this share may still open its one page with the account. */
+    private var page = false
     private val fetching get() = state.value as? SheetState.Fetching
     /** Names the share in a notification: the post or item once known, its site before that. */
     val title: String get() = fetching?.let { (if (it.count > 1) it.item?.post else null) ?: it.item?.info?.title } ?: link.site
     val thumbnail: String? get() = fetching?.item?.info?.thumbnail
 
-    fun start(link: SharedLink, action: ShareAction) {
+    /** With [ask] the link is known to need an account, and the question comes first. */
+    fun start(link: SharedLink, action: ShareAction, ask: Boolean = false) {
         if (::link.isInitialized) return
         this.link = link
         this.action = action
         reading = viewModelScope.launch {
+            if (ask && accounts != null) return@launch needAccount(accounts)
+            page = accounts != null && InstagramPage.covers(link.url) && withContext(Dispatchers.IO) { !accounts.asks(site) }
             val default = defaults.get(link.site, action)
             if (default != null && action == ShareAction.SAVE && link.holdsOne) {
-                end.value = ShareEnd.Save(FetchRequest(action, default, link.url)) // the job reads the link
+                end.value = ShareEnd.Save(FetchRequest(action, default, link.url, page = page)) // the job reads the link
                 return@launch
             }
             unread = default
             state.value = if (default != null && action == ShareAction.SEND) SheetState.Fetching(null, null) else SheetState.Loading
             val address = canonical(link)
-            val known = links?.let { withContext(Dispatchers.IO) { it.get(address.url) } }
+            val known = known(address)
+            if (accounts != null && known != null && known.any { it.account }) return@launch needAccount(accounts)
             val shown = known != null && (default == null || asks(known))
             if (known != null && shown) show(ready(known, default))
             if (known != null && !shown) {
@@ -103,22 +121,85 @@ class ShareViewModel(
                 Log.w("FerryShare", "resolve failed", e)
                 if (shown) return@launch // the sheet goes on with what it has
                 unread = null
-                end.value = ShareEnd.Message((e as? ShareFailure)?.messageRes ?: R.string.link_unreadable)
-                return@launch
+                return@launch if (e is LoginNeeded && accounts != null) needAccount(accounts) else fail(e)
             }
             keep(address, items)
-            if (!shown && default != null && !asks(items)) {
-                unread = null
-                return@launch fetch(items, items, default)
-            }
-            if (!shown) show(ready(items, default))
-            val sized = coroutineScope { items.map { async { it.copy(info = askSizes(it.info)) } }.awaitAll() }
-            keep(address, sized)
-            val ready = ready(sized, default)
-            // The user may have pressed the button meanwhile.
-            state.update { if (it is SheetState.Ready) ready else it }
+            goOn(address, items, default, shown)
         }
     }
+
+    private fun fail(e: Exception) {
+        end.value = ShareEnd.Message((e as? ShareFailure)?.messageRes ?: R.string.link_unreadable)
+    }
+
+    /** Offers what the link holds, unless a [default] makes that needless. */
+    private suspend fun goOn(address: SharedLink, items: List<MediaItem>, default: Choice?, shown: Boolean) {
+        if (!shown && default != null && !asks(items)) {
+            unread = null
+            return fetch(items, items, default)
+        }
+        if (!shown) show(ready(items, default))
+        val sized = coroutineScope { items.map { async { it.copy(info = askSizes(it)) } }.awaitAll() }
+        keep(address, sized)
+        val ready = ready(sized, default)
+        // The user may have pressed the button meanwhile.
+        state.update { if (it is SheetState.Ready) ready else it }
+    }
+
+    /**
+     * The link can only be read with the account. Without a question only when the warning is off, which [page] says; a
+     * [refused] account is always asked about.
+     */
+    private suspend fun needAccount(accounts: Accounts, refused: LoginNeeded? = null) {
+        unread = null
+        val ask = withContext(Dispatchers.IO) {
+            when {
+                !accounts.signedIn(site) -> if (refused?.messageRes == R.string.signed_out_of) Ask.SIGNED_OUT else Ask.SIGN_IN
+                accounts.paused(site) -> Ask.PAUSED
+                page && refused == null -> null
+                else -> Ask.TRY
+            }
+        }
+        if (ask == null) readWithAccount(accounts) else state.value = SheetState.Login(ask)
+    }
+
+    /** The user is back from the sign-in page, or from anywhere else. */
+    fun returned() {
+        val before = (state.value as? SheetState.Login)?.ask ?: return
+        if (before == Ask.TRY || accounts == null) return
+        page = false // a new login, or a look at the site: the warning comes in any case
+        reading = viewModelScope.launch { needAccount(accounts, if (before == Ask.SIGNED_OUT) LoginNeeded(R.string.signed_out_of) else null) }
+    }
+
+    /** The user's yes to [Ask.TRY], for this share. With [dontAsk] it counts for the next ones too. */
+    fun useAccount(dontAsk: Boolean) {
+        if (state.value != SheetState.Login(Ask.TRY) || accounts == null) return
+        state.value = SheetState.Loading
+        page = true
+        reading = viewModelScope.launch {
+            if (dontAsk) withContext(Dispatchers.IO) { accounts.setAsks(site, false) }
+            readWithAccount(accounts)
+        }
+    }
+
+    private suspend fun readWithAccount(accounts: Accounts) {
+        val default = defaults.get(link.site, action)
+        state.value = SheetState.Loading // also with a default: nothing would go on if the user closed the sheet now
+        val address = canonical(link)
+        // What was read before needs no page here; the job may need it, if the addresses have expired.
+        val items = known(address)?.takeIf { it.all { item -> item.account } } ?: try {
+            page = false
+            withAccount.resolve(address).also { keep(address, it) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("FerryShare", "account failed", e)
+            return if (e is LoginNeeded) needAccount(accounts, e) else fail(e)
+        }
+        goOn(address, items, default, shown = false)
+    }
+
+    private suspend fun known(address: SharedLink) = links?.let { withContext(Dispatchers.IO) { it.get(address.url) } }
 
     /** A default skips the choices only where there is nothing to pick and nothing to know first. */
     private fun asks(items: List<MediaItem>) = items.size > 1 || items.any { it.info.preview }
@@ -160,7 +241,7 @@ class ShareViewModel(
     private fun takeUnread(): FetchRequest? = unread?.let {
         unread = null
         reading?.cancel()
-        FetchRequest(action, it, link.url)
+        FetchRequest(action, it, link.url, page = page)
     }
 
     /** The sheet's action button. */
@@ -176,7 +257,7 @@ class ShareViewModel(
     }
 
     private suspend fun fetch(items: List<MediaItem>, picked: List<MediaItem>, choice: Choice) {
-        val request = FetchRequest.of(action, choice, link.url, items, picked)
+        val request = FetchRequest.of(action, choice, link.url, items, picked, page)
         if (action == ShareAction.SEND) follow(picked.first(), picked.size, request) else end.value = ShareEnd.Save(request)
     }
 
@@ -185,7 +266,13 @@ class ShareViewModel(
             when (it) {
                 is FetchState.Running -> state.value = SheetState.Fetching(item, it.percent, count)
                 is FetchState.Done -> end.value = ShareEnd.Send(it.title, it.uris, it.mimeType, it.failed, it.reasons, it.thumbnail)
-                is FetchState.Failed -> end.value = ShareEnd.Message(it.messageRes)
+                is FetchState.Failed -> if (it.loginNeeded && accounts != null) {
+                    // A finished job's id cannot be used again.
+                    val old = id
+                    id = UUID.randomUUID()
+                    if (Fetches.onScreen.remove(old)) Fetches.onScreen += id
+                    needAccount(accounts, LoginNeeded(it.messageRes))
+                } else end.value = ShareEnd.Message(it.messageRes)
                 FetchState.Cancelled -> end.value = ShareEnd.Close
             }
         }

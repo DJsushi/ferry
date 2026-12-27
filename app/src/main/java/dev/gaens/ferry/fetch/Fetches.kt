@@ -20,7 +20,8 @@ sealed interface FetchState {
     data class Done(
         val title: String, val uris: List<Uri>, val mimeType: String, val failed: Int = 0, val reasons: List<Int> = emptyList(), val thumbnail: String? = null,
     ) : FetchState
-    data class Failed(val messageRes: Int) : FetchState
+    /** With [loginNeeded] the link needs an account that the job could not use. */
+    data class Failed(val messageRes: Int, val loginNeeded: Boolean = false) : FetchState
     data object Cancelled : FetchState
 }
 
@@ -54,7 +55,9 @@ object Fetches {
                 out.getInt(FetchWorker.FAILED, 0), out.getIntArray(FetchWorker.REASONS)?.toList().orEmpty(), files[0].thumbnail,
             )
         }
-        WorkInfo.State.FAILED -> FetchState.Failed(info.outputData.getInt(FetchWorker.ERROR, R.string.fetch_failed))
+        WorkInfo.State.FAILED -> FetchState.Failed(
+            info.outputData.getInt(FetchWorker.ERROR, R.string.fetch_failed), info.outputData.getBoolean(FetchWorker.LOGIN_NEEDED, false),
+        )
         WorkInfo.State.CANCELLED -> FetchState.Cancelled
         else -> FetchState.Running(info.progress.getInt(FetchWorker.PERCENT, -1).takeIf { it >= 0 })
     }

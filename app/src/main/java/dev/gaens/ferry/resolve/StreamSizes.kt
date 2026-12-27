@@ -13,17 +13,17 @@ import kotlinx.coroutines.withContext
 /** Asks the server for the sizes that the site's metadata leaves out. */
 object StreamSizes {
     /** The same item, with the sizes that could be found. */
-    suspend fun ask(info: MediaInfo): MediaInfo = withContext(Dispatchers.IO) {
-        val sizes = SizeEstimate.unknown(info).map { async { it to head(it) } }.awaitAll().toMap()
+    suspend fun ask(info: MediaInfo, agent: String = "Mozilla/5.0"): MediaInfo = withContext(Dispatchers.IO) {
+        val sizes = SizeEstimate.unknown(info).map { async { it to head(it, agent) } }.awaitAll().toMap()
         if (sizes.isEmpty()) info else info.copy(streams = info.streams.map { it.copy(size = it.size ?: sizes[it]) })
     }
 
-    private fun head(stream: Stream): Long? = runCatching {
+    private fun head(stream: Stream, agent: String): Long? = runCatching {
         val conn = (URL(stream.url).openConnection() as HttpURLConnection).apply {
             requestMethod = "HEAD"
             connectTimeout = 5_000
             readTimeout = 5_000
-            setRequestProperty("User-Agent", "Mozilla/5.0")
+            setRequestProperty("User-Agent", agent)
             // Otherwise Android asks for gzip and hides the length.
             setRequestProperty("Accept-Encoding", "identity")
         }

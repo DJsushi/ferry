@@ -1,6 +1,8 @@
 package dev.gaens.ferry.share
 
 import android.Manifest
+import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -22,6 +24,9 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.gaens.ferry.R
+import dev.gaens.ferry.account.Accounts
+import dev.gaens.ferry.account.SignInActivity
+import dev.gaens.ferry.account.Site
 import dev.gaens.ferry.defaults.SiteDefaults
 import dev.gaens.ferry.delivery.SentFiles
 import dev.gaens.ferry.fetch.FetchRequest
@@ -32,6 +37,7 @@ import dev.gaens.ferry.recent.RecentDownloads
 import dev.gaens.ferry.resolve.ReadLinks
 import dev.gaens.ferry.resolve.Resolver
 import dev.gaens.ferry.resolve.StreamSizes
+import dev.gaens.ferry.resolve.instagram.InstagramWebView
 import dev.gaens.ferry.ui.Motion
 import dev.gaens.ferry.ui.setContent
 import kotlinx.coroutines.Job
@@ -52,8 +58,11 @@ class ShareActivity : ComponentActivity() {
         viewModelFactory {
             initializer {
                 ShareViewModel(
-                    SiteDefaults.of(applicationContext), { id, request -> Fetches.send(applicationContext, id, request) }, StreamSizes::ask,
+                    SiteDefaults.of(applicationContext), { id, request -> Fetches.send(applicationContext, id, request) },
+                    // The addresses of a post read with the account go to no other browser.
+                    { if (it.account) StreamSizes.ask(it.info, InstagramWebView.agent(applicationContext)) else StreamSizes.ask(it.info) },
                     RecentDownloads.of(applicationContext)::choices, ReadLinks.of(applicationContext), Resolver::canonical,
+                    Accounts.of(applicationContext), { Resolver.withAccount(applicationContext, it) },
                 ) { Resolver.resolve(applicationContext, it) }
             }
         }
@@ -89,7 +98,7 @@ class ShareActivity : ComponentActivity() {
             link == null -> return close(R.string.no_link_found)
             !link.supported -> return close(R.string.link_not_supported)
             link.kind == SharedLink.Kind.SpotifyCollection -> return close(R.string.collections_not_supported)
-            else -> model.start(link, action)
+            else -> model.start(link, action, ask = intent.getBooleanExtra(ASK, false))
         }
         lifecycleScope.launch {
             // Only in front: Android ignores a share menu opened from the background, and the
@@ -112,6 +121,8 @@ class ShareActivity : ComponentActivity() {
                 action = action,
                 state = if (leaving) SheetState.Closed else state,
                 onScreen = { sheet.value = it },
+                onSignIn = { SignInActivity.open(this, Site.INSTAGRAM) },
+                onTry = model::useAccount,
                 onConfirm = { picked, choice, remember ->
                     if (model.state.value !is SheetState.Ready) return@ShareSheet // a second tap while the sheet slides away
                     Log.i(TAG, "confirm ${picked.size} $choice remember=$remember")
@@ -144,6 +155,7 @@ class ShareActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         background?.cancel()
+        model.returned()
         if (action == ShareAction.SEND) Fetches.onScreen += model.id
     }
 
@@ -215,7 +227,13 @@ class ShareActivity : ComponentActivity() {
         slideAway()
     }
 
-    private companion object {
-        const val TAG = "FerryShare"
+    companion object {
+        private const val TAG = "FerryShare"
+        private const val ASK = "ask"
+
+        /** Shares [link] once more, but begins with the question about the account. Any app can send this, so it must never answer it. */
+        fun ask(context: Context, link: String, action: ShareAction): Intent = Intent(Intent.ACTION_SEND).setType("text/plain")
+            .setComponent(ComponentName(context, "dev.gaens.ferry.${if (action == ShareAction.SAVE) "ShareSave" else "ShareSend"}"))
+            .putExtra(Intent.EXTRA_TEXT, link).putExtra(ASK, true)
     }
 }

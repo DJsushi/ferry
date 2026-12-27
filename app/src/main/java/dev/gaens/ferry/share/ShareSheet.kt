@@ -69,14 +69,18 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import dev.gaens.ferry.R
+import dev.gaens.ferry.account.Site
 import dev.gaens.ferry.media.Choice
 import dev.gaens.ferry.media.Format
 import dev.gaens.ferry.media.MediaInfo
@@ -110,14 +114,19 @@ sealed interface SheetState {
      * reads the link, and the first of [count]; a null [percent] means it cannot be counted.
      */
     data class Fetching(val item: MediaItem?, val percent: Int?, val count: Int = 1) : SheetState
+    /** The post needs an account, and the user decides whether Ferry may use it. */
+    data class Login(val ask: Ask) : SheetState
     data object Closed : SheetState
 }
+
+/** What Ferry asks before it uses an account. */
+enum class Ask { SIGN_IN, /** The site has ended the login. */ SIGNED_OUT, TRY, /** The site showed something that the user should see. */ PAUSED }
 
 private val SheetState.item: MediaItem?
     get() = when (this) {
         is SheetState.Ready -> item
         is SheetState.Fetching -> item
-        SheetState.Loading, SheetState.Closed -> null
+        SheetState.Loading, is SheetState.Login, SheetState.Closed -> null
     }
 
 /** Slides away when [state] turns to closed. Before the user loses choices it asks. [onScreen] hears when it is there and when it is gone. */
@@ -129,6 +138,8 @@ fun ShareSheet(
     onCancel: () -> Unit,
     onDismiss: () -> Unit,
     onScreen: (Boolean) -> Unit = {},
+    onSignIn: () -> Unit = {},
+    onTry: (dontAsk: Boolean) -> Unit = {},
 ) {
     var changed by rememberSaveable { mutableStateOf(false) }
     var asking by rememberSaveable { mutableStateOf(false) }
@@ -138,7 +149,10 @@ fun ShareSheet(
             onScreen(true)
             onDispose { onScreen(false) }
         }
-        SheetContent(action, it, onConfirm, onCancel, onChange = { changed = true })
+        Fade(it, key = { state -> state is SheetState.Login }, resize = true) { state ->
+            if (state is SheetState.Login) LoginContent(state.ask, onSignIn, onTry, onDismiss)
+            else SheetContent(action, state, onConfirm, onCancel, onChange = { changed = true })
+        }
     }
     if (asking && losing) AlertDialog(
         onDismissRequest = { asking = false },
@@ -148,6 +162,55 @@ fun ShareSheet(
         dismissButton = { TextButton({ asking = false }) { Text(stringResource(R.string.stay)) } },
     )
 }
+
+/** The question before an account is used, in place of the choices. */
+@Composable
+fun LoginContent(ask: Ask, onSignIn: () -> Unit, onTry: (dontAsk: Boolean) -> Unit, onCancel: () -> Unit, site: String = Site.INSTAGRAM.label) {
+    var dontAsk by rememberSaveable { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
+        // With large text this part scrolls, and the buttons stay in reach.
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text(
+                when (ask) {
+                    Ask.SIGN_IN -> stringResource(R.string.needs_sign_in)
+                    Ask.SIGNED_OUT -> stringResource(R.string.signed_out_of)
+                    Ask.TRY -> stringResource(R.string.try_title, site)
+                    Ask.PAUSED -> stringResource(R.string.site_wants_you)
+                },
+                Modifier.semantics { heading(); liveRegion = LiveRegionMode.Polite }, // it may take the place of the progress bar
+                style = MaterialTheme.typography.titleLarge,
+            )
+            val texts = when (ask) {
+                Ask.SIGN_IN -> listOf(R.string.sign_in_text)
+                Ask.SIGNED_OUT -> listOf(R.string.sign_in_again_text)
+                Ask.TRY -> listOf(R.string.try_text, R.string.try_risk)
+                Ask.PAUSED -> listOf(R.string.paused_text)
+            }
+            texts.forEach { Text(stringResource(it, site), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            if (ask == Ask.TRY) Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = dontAsk, role = Role.Checkbox, onValueChange = { dontAsk = it }),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Checkbox(checked = dontAsk, onCheckedChange = null)
+                Text(stringResource(R.string.dont_ask_again, site), Modifier.padding(start = 16.dp), style = MaterialTheme.typography.bodyLarge)
+            }
+        }
+        Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedButton(onCancel, Modifier.weight(1f)) { Text(stringResource(R.string.cancel)) }
+            Button({ if (ask == Ask.TRY) onTry(dontAsk) else onSignIn() }, Modifier.weight(1f)) {
+                Text(when (ask) {
+                    Ask.TRY -> stringResource(R.string.try_it)
+                    Ask.PAUSED -> stringResource(R.string.open_site, site)
+                    Ask.SIGN_IN, Ask.SIGNED_OUT -> stringResource(R.string.sign_in_button)
+                })
+            }
+        }
+    }
+}
+
+@Preview(widthDp = 360) @Composable private fun TryPreview() = FerryTheme { LoginContent(Ask.TRY, {}, {}, {}) }
+
+@Preview(widthDp = 360, fontScale = 2f) @Composable private fun SignInPreview() = FerryTheme { LoginContent(Ask.SIGN_IN, {}, {}, {}) }
 
 /** The sheet's body, apart from the sheet itself so that previews and tests can show it. [onChange] hears of picks and changed choices. */
 @Composable

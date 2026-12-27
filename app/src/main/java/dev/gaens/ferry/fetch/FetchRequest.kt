@@ -27,6 +27,8 @@ data class FetchTarget(
     val thumbnail: String? = null,
     /** `MediaItem.index` */
     val index: Int = 1,
+    /** `MediaItem.account` */
+    val account: Boolean = false,
 ) {
     /**
      * Input for `--load-info-json`. With [kept], what yt-dlp told when it read the item, it downloads
@@ -63,6 +65,7 @@ data class FetchTarget(
                 id = item.id,
                 thumbnail = track?.coverUrl ?: item.info.thumbnail,
                 index = item.index,
+                account = item.account,
             )
         }
     }
@@ -81,6 +84,8 @@ data class FetchRequest(
     val picks: List<Int> = emptyList(),
     /** About how many bytes [target] will take, where that is known. */
     val size: Long? = null,
+    /** The user agreed to use the account for this share, and its one page is not used yet. */
+    val page: Boolean = false,
 ) {
     fun toData(): Data = workDataOf(
         "action" to action.name,
@@ -95,15 +100,17 @@ data class FetchRequest(
         "id" to target?.id,
         "thumbnail" to target?.thumbnail,
         "index" to (target?.index ?: 1),
+        "account" to (target?.account ?: false),
         "picks" to picks.toIntArray(),
         "size" to (size ?: 0L),
+        "page" to page,
     )
 
     companion object {
         /** [items] are all of the link's; the choice is fitted to each picked one. */
-        fun of(action: ShareAction, choice: Choice, link: String, items: List<MediaItem>, picked: List<MediaItem>) =
-            if (items.size == 1) Options.fit(choice, items[0].info).let { FetchRequest(action, it, link, FetchTarget.of(items[0]), size = SizeEstimate.of(items[0].info, it)) }
-            else FetchRequest(action, choice, link, picks = picked.map { it.id.hashCode() })
+        fun of(action: ShareAction, choice: Choice, link: String, items: List<MediaItem>, picked: List<MediaItem>, page: Boolean = false) =
+            if (items.size == 1) Options.fit(choice, items[0].info).let { FetchRequest(action, it, link, FetchTarget.of(items[0]), size = SizeEstimate.of(items[0].info, it), page = page) }
+            else FetchRequest(action, choice, link, picks = picked.map { it.id.hashCode() }, page = page)
 
         fun from(data: Data) = FetchRequest(
             action = ShareAction.valueOf(data.getString("action")!!),
@@ -120,10 +127,12 @@ data class FetchRequest(
                     id = data.getString("id") ?: url,
                     thumbnail = data.getString("thumbnail"),
                     index = data.getInt("index", 1),
+                    account = data.getBoolean("account", false),
                 )
             },
             picks = data.getIntArray("picks")?.toList().orEmpty(),
             size = data.getLong("size", 0).takeIf { it > 0 },
+            page = data.getBoolean("page", false),
         )
     }
 }

@@ -165,4 +165,15 @@
     <string name="site_wants_you">Instagram wants your attention</string>
     <string name="account_cannot_see">Your account can\'t see this post. You may not follow this person, or it was removed.</string>
     <string name="page_unreadable">Ferry couldn\'t read Instagram\'s page. An update of Ferry may fix it.</string>
+    <string name="sign_in_text">You can sign in on %s\'s own page. Ferry then tries to read the post with your account.</string>
+    <string name="sign_in_again_text">Sign in again to go on with this post.</string>
+    <string name="try_title">Try with your %s account?</string>
+    <string name="try_text">Ferry can\'t read this post without signing in. It may work with your account, if that can see the post.</string>
+    <string name="try_risk">%s can see that the app Ferry opens it, and may restrict or ban your account. A second account is safer.</string>
+    <string name="paused_text">%s showed something else than the post, so Ferry has stopped using your account. Look at its page first.</string>
+    <string name="dont_ask_again">Don\'t ask again for %s</string>
+    <string name="try_it">Try</string>
+    <string name="sign_in_button">Sign in</string>
+    <string name="open_site">Open %s</string>
+    <string name="share_again">Ferry has to read this post again. Share its link once more.</string>
 </resources>
