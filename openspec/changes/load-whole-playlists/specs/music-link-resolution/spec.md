@@ -11,6 +11,10 @@ ask only for the details of songs that it does not know from the last time.
 - **WHEN** a link to an album with ten songs is shared
 - **THEN** the sheet offers these ten songs in the album's order, under the album's name
 
+#### Scenario: Playlist with 150 songs
+- **WHEN** a link to a playlist with 150 songs is shared
+- **THEN** the sheet offers all 150
+
 #### Scenario: Playlist with 500 songs
 - **WHEN** a link to a playlist with 500 songs is shared
 - **THEN** the sheet opens with the first 100, and soon offers all 500
@@ -29,6 +33,10 @@ ask only for the details of songs that it does not know from the last time.
 
 ### Requirement: Part of a playlist
 When Ferry offers fewer songs than a Spotify playlist has and loads no more, the sheet and the list SHALL say how many of how many they show.
+
+#### Scenario: Longer than the limit
+- **WHEN** a link to a playlist with 11,000 songs is shared
+- **THEN** the sheet offers the first 10,000 and says "The first 10,000 of 11,000"
 
 #### Scenario: Rest cannot be read
 - **WHEN** only the first 100 songs of a playlist with 150 can be read
