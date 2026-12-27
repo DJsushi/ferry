@@ -75,7 +75,10 @@ a browser that Instagram can see:
   - Letting the app claim another package name towards the WebView crashed the WebView at its start, with the name of an installed
     app and of a missing one. A narrower version may work, but hangs on WebView's insides, which change with its updates.
   - Fetching every request with Ferry's own code would change the header, but lose Chrome's real connection. Not tried.
-  - GeckoView (Firefox's engine) instead of WebView should not send an app name at all. Not tried; it makes the APK larger.
+  - GeckoView (Firefox's engine) instead of WebView should not send an app name at all. **Ruled out by its size** on 2026-12-27,
+    so this was not checked: the minified arm64 APK grows from 55.6 MB to 149.7 MB with GeckoView 162, and the limit is 100 MB.
+    Leaving parts out does not help, since its main library alone takes 65.9 MB. It also needs Android 8 (Ferry: Android 7) and a
+    newer SDK to build with.
 - Claiming to be `com.instagram.android` is advised against: Instagram knows how its own app's browser looks, and this one would lack
   the rest (user agent, the app's session). This is a judgement, not a measurement.
 - `navigator.webdriver` is false. Everything else is that of a real Chrome: TLS, header order, client hints.
