@@ -3,7 +3,7 @@
 ## 1. Before anything is built
 
 - [x] 1.1 Measure the list with 5,000 records on the emulator: reading it at the start, and adding one record; note the numbers in `design.md`, and ask the user before moving to a database if they are over the limits there
-- [ ] 1.2 Tell the user which existing tests have to change, and wait for a yes. Known so far: in `RecentDownloadsTest` "a file that is gone is not reused and its entry goes" and "after the period a sent file goes with its notification, a saved one stays"
+- [x] 1.2 Tell the user which existing tests have to change, and wait for a yes. Known so far: in `RecentDownloadsTest` "a file that is gone is not reused and its entry goes" and "after the period a sent file goes with its notification, a saved one stays"
 - [ ] 1.3 Check that `load-whole-playlists` and `retry-failed-downloads` still fit what was built here, and verify that `openspec validate --changes --strict` passes.
 
 ## 2. Keeping what a download was
@@ -13,8 +13,8 @@
 
 ## 3. Entries without a file
 
-- [ ] 3.1 Turn entries whose file is gone into grey ones in the clean-up; verify unit tests written first: deleted in the gallery, period, space, never in "already downloaded", reuse or a send, kept after a reload, and no lookup for grey ones
-- [ ] 3.2 Drop grey entries once the item is there again with that action, and on "Remove", with undo; verify unit tests written first, also for another quality and for a download that finishes before "Undo"
+- [x] 3.1 Turn entries whose file is gone into grey ones in the clean-up; verify unit tests written first: deleted in the gallery, period, space, never in "already downloaded", reuse or a send, kept after a reload, and no lookup for grey ones
+- [x] 3.2 Drop grey entries once the item is there again with that action, and on "Remove", with undo; verify unit tests written first, also for another quality and for a download that finishes before "Undo"
 
 ## 4. The list
 

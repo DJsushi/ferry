@@ -243,7 +243,7 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
     private suspend fun reuse(pick: Pick, action: ShareAction): Fetched? {
         val known = recent.reuse(pick.target.id, pick.choice, action, notifications.id, song = pick.target.song) ?: return null
         Log.i(TAG, "$action ${pick.target.id}: reuse ${known.action} ${known.location}")
-        return Fetched(pick.target, pick.choice, known, File(SentFiles.dir(applicationContext), known.location), pick.page, known.artist ?: pick.target.artist)
+        return Fetched(pick.target, pick.choice, known, File(SentFiles.dir(applicationContext), known.location!!), pick.page, known.artist ?: pick.target.artist)
     }
 
     private suspend fun readAgain(pick: Pick, link: SharedLink, dir: File, progress: (Int?) -> Unit): File {
@@ -326,7 +326,7 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         }
         val now = System.currentTimeMillis()
         // The first pick counts as used last, so the list and the share menu keep the post's order.
-        recent.add(delivered.mapNotNull { it.download }.mapIndexed { i, it -> it.copy(used = now - i, post = post, place = i) }, now)
+        recent.add(delivered.mapNotNull { it.download }.mapIndexed { i, it -> it.copy(used = now - i, post = post, place = i) }, now, ShareAction.SEND)
         return delivered
     }
 

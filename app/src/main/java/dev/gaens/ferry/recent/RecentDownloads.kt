@@ -22,10 +22,11 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
-/** A finished send or save, and where its file is. */
+/** A finished send or save, and where its file is, or was. */
 data class Download(
     /** `MediaItem.id`: the same for every link that leads to the item. */
     val item: String,
@@ -36,8 +37,8 @@ data class Download(
     val action: ShareAction,
     /** When it was downloaded or last sent. */
     val used: Long,
-    /** A sent file's name in [SentFiles.dir], a saved one's content URI. */
-    val location: String,
+    /** A sent file's name in [SentFiles.dir], a saved one's content URI. Null once the file is gone, which is final. */
+    val location: String?,
     val mimeType: String,
     /** The notification id of the job that handed the file over last. */
     val job: Int,
@@ -59,12 +60,17 @@ data class Download(
 ) {
     val ids get() = listOf(item) + others
 
+    val gone get() = location == null
+
     /** One record per item, choice and action. */
-    val key get() = "$action ${choice.encode()} $item"
+    val key get() = (if (gone) GONE else "") + "$action ${choice.encode()} $item"
 
     fun uri(context: Context): Uri =
-        if (action == ShareAction.SEND) SentFiles.uri(context, File(SentFiles.dir(context), location)) else Uri.parse(location)
+        if (action == ShareAction.SEND) SentFiles.uri(context, File(SentFiles.dir(context), location!!)) else Uri.parse(location)
 }
+
+/** Begins the key of an entry whose file is gone, so that nobody takes it for a file. */
+private const val GONE = "gone "
 
 /** The files of each share together, in the order they were picked; the share used last goes first. */
 fun List<Download>.groups(): List<List<Download>> = groupBy { it.job }.values.map { files -> files.sortedBy { it.place } }
@@ -77,15 +83,18 @@ data class Limits(val days: Int = 7, val megabytes: Int = 2000) {
     }
 }
 
-/** What Ferry downloaded lately: one record per item, choice and action. It owns the sent files. */
+/** What Ferry downloaded: one record per item, choice and action, until the user removes it. It owns the sent files. */
 class RecentDownloads(
     private val store: DataStore<Preferences>,
     private val sentDir: File,
     private val savedExists: (uri: String) -> Boolean,
     private val cancelNotification: (id: Int) -> Unit,
 ) {
-    /** Last used first. */
+    /** Every file, last used first. */
     val all: Flow<List<Download>> = store.data.map { it.downloads() }.distinctUntilChanged()
+    /** [all] and, in their places, the entries whose file is gone. For the list only. */
+    val entries: Flow<List<Download>> = store.data.map { (it.records(gone = false) + it.records(gone = true)).sortedByDescending { entry -> entry.used } }
+        .distinctUntilChanged().flowOn(Dispatchers.Default) // there may be thousands
     val limits: Flow<Limits> = store.data.map { it.limits() }.distinctUntilChanged()
 
     /** Whether the list shows one row per share. */
@@ -97,9 +106,12 @@ class RecentDownloads(
 
     suspend fun add(download: Download, now: Long = System.currentTimeMillis()) = add(listOf(download), now)
 
-    /** Together, so that a clean-up does not take the first ones to make room for the last. */
-    suspend fun add(downloads: List<Download>, now: Long = System.currentTimeMillis()) {
-        store.edit { prefs -> downloads.forEach { prefs.put(it) } }
+    /**
+     * Together, so that a clean-up does not take the first ones to make room for the last. [action] is what the user
+     * chose, if that is not the files' own: a send may hand over saved ones.
+     */
+    suspend fun add(downloads: List<Download>, now: Long = System.currentTimeMillis(), action: ShareAction? = null) {
+        store.edit { prefs -> downloads.forEach { prefs.put(it, action ?: it.action) } }
         clean(now)
     }
 
@@ -130,7 +142,7 @@ class RecentDownloads(
                     .sortedByDescending { it.action == action }
                 found = (there.find { item in it.ids } ?: there.firstOrNull())
                     ?.let { it.copy(used = now, job = if (job != null && (action == ShareAction.SEND || it.action == action)) job else it.job, others = (it.ids + item).distinct().drop(1)) }
-                    ?.also { prefs.put(it) }
+                    ?.also { prefs.write(it) }
             }
             found
         }
@@ -141,13 +153,22 @@ class RecentDownloads(
      */
     suspend fun remove(downloads: List<Download>, undone: suspend () -> Boolean = { false }) {
         // Not to be stopped halfway: a record without its file, or a file without its record, would stay.
-        withContext(NonCancellable) { store.edit { prefs -> downloads.forEach { prefs.remove(key(it)) } } }
+        var before = emptySet<String>()
+        withContext(NonCancellable) {
+            store.edit { prefs ->
+                before = prefs.asMap().keys.map { it.name }.toSet()
+                // Its file may have gone since the list was read.
+                downloads.forEach { prefs.remove(key(it)); prefs.remove(key(it.copy(location = null))) }
+            }
+        }
         var gone = downloads
         try {
             if (undone()) withContext(NonCancellable) {
                 store.edit { prefs ->
-                    // One that was downloaded again meanwhile has a new record and a file of its own.
-                    val (replaced, back) = downloads.partition { key(it) in prefs }
+                    // One that was downloaded again meanwhile has a new record and a file of its own. Any choice makes an entry without a file needless.
+                    val (replaced, back) = downloads.partition { d ->
+                        if (d.gone) prefs.records(gone = false, d.ids).any { it.action == d.action && it.key !in before } else key(d) in prefs
+                    }
                     back.forEach { prefs.write(it) }
                     gone = replaced
                 }
@@ -162,40 +183,40 @@ class RecentDownloads(
         clean(now)
     }
 
-    /** Drops what is gone, unused for too long or over the space, and deletes Ferry's own copies of it. */
+    /** Deletes Ferry's own copies that are unused for too long or over the space. Entries whose file is gone, by this or otherwise, stay without it. */
     suspend fun clean(now: Long = System.currentTimeMillis()) = withContext(Dispatchers.IO) {
-        var dropped = emptyList<Download>()
-        var kept = emptySet<String>()
+        var lost = emptyList<Download>()
+        var kept = emptySet<String?>()
         var period = 0L
         store.edit { prefs ->
             val limits = prefs.limits()
             period = limits.days * DAY_MS
             val all = prefs.downloads()
-            val current = all.filter { now - it.used <= period && exists(it) }
+            val current = all.filter { (it.action == ShareAction.SAVE || now - it.used <= period) && exists(it) }
             var bytes = 0L
             val sent = current.filter { it.action == ShareAction.SEND }
             val tooMuch = sent.filter {
-                bytes += File(sentDir, it.location).length()
+                bytes += File(sentDir, it.location!!).length()
                 it.job != sent.first().job && bytes > limits.megabytes * 1_000_000L // never what was sent last
             }
             val left = current - tooMuch.toSet()
-            dropped = all - left.toSet()
+            lost = all - left.toSet()
             kept = left.filter { it.action == ShareAction.SEND }.map { it.location }.toSet()
-            dropped.forEach { prefs.remove(key(it)) }
+            lost.forEach { prefs.remove(key(it)); prefs.write(it.copy(location = null)) }
         }
-        dropped.forEach(::discard)
+        lost.forEach(::discard)
         // Left behind when Ferry died between moving a file and recording it.
         sentDir.listFiles().orEmpty().filter { it.name !in kept && now - it.lastModified() > period }.forEach { it.delete() }
     }
 
     private fun discard(download: Download) {
-        if (download.action != ShareAction.SEND) return
+        if (download.action != ShareAction.SEND || download.location == null) return
         File(sentDir, download.location).delete()
         cancelNotification(download.job)
     }
 
     private fun exists(download: Download) =
-        if (download.action == ShareAction.SEND) File(sentDir, download.location).exists() else savedExists(download.location)
+        if (download.action == ShareAction.SEND) File(sentDir, download.location!!).exists() else savedExists(download.location!!)
 
     companion object {
         private const val DAY_MS = 24 * 3_600_000L
@@ -212,28 +233,35 @@ class RecentDownloads(
 
         private fun key(d: Download) = stringPreferencesKey(d.key)
 
-        /** The time of the first download stays that of the record before, also where that has none. */
-        private fun MutablePreferences.put(d: Download) {
-            val before = this[key(d)]?.let(::read)
-            write(if (before == null) d else d.copy(first = before.first))
+        /** Records a file. Its entry from before, and those of the same item and [action] without a file, make room and leave it what only they know. */
+        private fun MutablePreferences.put(d: Download, action: ShareAction = d.action) {
+            val gone = records(gone = true, d.ids).filter { it.action == action }
+            gone.forEach { remove(key(it)) }
+            val before = gone + listOfNotNull(this[key(d)]?.let(::read))
+            write(if (before.isEmpty()) d else d.copy(
+                others = (d.others + before.flatMap { it.ids }).distinct() - d.item,
+                first = before.map { it.first ?: 0 }.min().takeIf { it > 0 }, // unknown if one of them has none
+            ))
         }
 
         private fun MutablePreferences.write(d: Download) {
-            this[key(d)] = JSON.writeValueAsString(mapOf(
+            this[key(d)] = JSON.writeValueAsString(listOfNotNull(
                 "item" to d.item, "title" to d.title, "site" to d.site, "thumbnail" to d.thumbnail,
                 "choice" to d.choice.encode(), "action" to d.action.name, "used" to d.used,
-                "location" to d.location, "mimeType" to d.mimeType, "job" to d.job,
+                d.location?.let { "location" to it }, "mimeType" to d.mimeType, "job" to d.job,
                 "post" to d.post, "place" to d.place, "song" to d.song, "others" to d.others,
                 "link" to d.link, "shared" to d.shared, "artist" to d.artist, "first" to d.first,
-            ))
+            ).toMap())
         }
 
         private fun Preferences.limits() = Limits().let { Limits(this[DAYS] ?: it.days, this[MEGABYTES] ?: it.megabytes) }
 
-        /** All, or those of one [item], which saves reading the others. */
-        private fun Preferences.downloads(item: String? = null): List<Download> =
-            asMap().filter { (key, text) -> item == null || key.name.endsWith(" $item") || text is String && "\"$item\"" in text }
-                .values.filterIsInstance<String>().mapNotNull(::read).filter { item == null || item in it.ids }.sortedByDescending { it.used }
+        private fun Preferences.downloads(item: String? = null) = records(gone = false, item?.let(::listOf))
+
+        /** All, or those of some [items], which saves reading the others. */
+        private fun Preferences.records(gone: Boolean, items: List<String>? = null): List<Download> = asMap().filter { (key, text) ->
+            key.name.startsWith(GONE) == gone && (items == null || items.any { key.name.endsWith(" $it") || text is String && "\"$it\"" in text })
+        }.values.filterIsInstance<String>().mapNotNull(::read).filter { it.gone == gone && (items == null || it.ids.any(items::contains)) }.sortedByDescending { it.used }
 
         /** Null for what is no record. */
         private fun read(text: String): Download? = runCatching {
@@ -242,7 +270,7 @@ class RecentDownloads(
             Download(
                 item = json["item"].asText(), title = json["title"].asText(), site = json["site"].asText(), thumbnail = text("thumbnail"),
                 choice = Choice.decode(json["choice"].asText())!!, action = ShareAction.valueOf(json["action"].asText()),
-                used = json["used"].asLong(), location = json["location"].asText(),
+                used = json["used"].asLong(), location = text("location"),
                 mimeType = json["mimeType"].asText(), job = json["job"].asInt(),
                 post = text("post"), place = json["place"]?.asInt() ?: 0,
                 song = text("song"), others = json["others"]?.map { it.asText() }.orEmpty(),

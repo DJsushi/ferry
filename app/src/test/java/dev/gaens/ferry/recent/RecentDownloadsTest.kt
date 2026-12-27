@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
@@ -37,12 +38,14 @@ class RecentDownloadsTest {
     /** Saved files that still exist, by URI. */
     private val saved = mutableSetOf<String>()
     private val cancelled = mutableListOf<Int>()
+    /** Saved files that Ferry looked for. */
+    private val looked = mutableListOf<String>()
 
     /** A freshly opened store on the same file, as after an app restart. */
     private fun <T> reopened(block: suspend (RecentDownloads) -> T): T = runBlocking {
         val job = Job()
         val store = PreferenceDataStoreFactory.create(scope = CoroutineScope(Dispatchers.IO + job)) { File(folder.root, "r.preferences_pb") }
-        try { block(RecentDownloads(store, sent, { it in saved }, { cancelled += it })) } finally { job.cancelAndJoin() }
+        try { block(RecentDownloads(store, sent, { looked += it; it in saved }, { cancelled += it })) } finally { job.cancelAndJoin() }
     }
 
     /** A record whose file exists; a sent one takes [mb] megabytes. */
@@ -53,6 +56,8 @@ class RecentDownloadsTest {
     }
 
     private suspend fun RecentDownloads.items() = all.first().map { it.item }
+    /** What the list shows, with a minus before what is grey. */
+    private suspend fun RecentDownloads.rows() = entries.first().map { (if (it.gone) "-" else "") + it.item }
     private fun files() = sent.list()!!.map { it.substringBefore(' ') }.toSet()
 
     @Test fun `records survive a reload, last used first`() {
@@ -96,7 +101,7 @@ class RecentDownloadsTest {
         assertEquals(SEND, it.reuse("a", p720, SEND, null, now)?.action)
     }
 
-    @Test fun `a file that is gone is not reused and its entry goes`() = reopened {
+    @Test fun `a file that is gone is not reused and its entry turns grey`() = reopened {
         it.add(download("sent"), now)
         it.add(download("saved", action = SAVE), now)
         sent.listFiles()!!.forEach { f -> f.delete() }
@@ -105,6 +110,7 @@ class RecentDownloadsTest {
         assertNull(it.reuse("saved", p720, SAVE, null, now))
         it.clean(now)
         assertEquals(emptyList<String>(), it.items())
+        assertEquals(listOf("-sent", "-saved"), it.rows())
     }
 
     @Test fun `next day, sent files are still there`() = reopened {
@@ -113,17 +119,116 @@ class RecentDownloadsTest {
         assertEquals(setOf("a"), files())
     }
 
-    @Test fun `after the period a sent file goes with its notification, a saved one stays`() = reopened {
+    @Test fun `after the period a sent file goes with its notification and its entry turns grey, a saved one stays`() = reopened {
         it.add(download("new"), now)
         it.add(download("sent", daysAgo = 8).copy(used = now), now)
         it.add(download("saved", action = SAVE), now)
         it.clean(now + 7 * day)
         assertEquals(3, it.items().size)
         it.clean(now + 7 * day + 1)
-        assertEquals(emptyList<String>(), it.items())
+        assertEquals(listOf("saved"), it.items())
+        assertEquals(setOf("-new", "-sent", "saved"), it.rows().toSet())
         assertEquals(emptySet<String>(), files())
         assertEquals(setOf("content://media/saved"), saved)
         assertEquals(setOf("new".hashCode(), "sent".hashCode()), cancelled.toSet())
+    }
+
+    @Test fun `a saved file unused for a year is still listed`() = reopened {
+        it.add(download("a", daysAgo = 365, action = SAVE), now)
+        assertEquals(listOf("a"), it.rows())
+        assertEquals("a", it.reuse("a", p720, SAVE, null, now)?.item)
+    }
+
+    @Test fun `an entry without a file keeps its place and all else, also after a reload, and is no file for anyone`() {
+        val gone = download("spotify b", daysAgo = 1, action = SAVE).copy(
+            song = "S", others = listOf("spotify c"), post = "Playlist", place = 3, job = 7, link = "https://a", shared = "https://b", artist = "Band", first = now - 3 * day,
+        )
+        reopened {
+            it.add(listOf(download("a"), gone, download("z", daysAgo = 2)), now)
+            saved.clear()
+            it.clean(now)
+        }
+        reopened {
+            assertEquals(listOf("a", "-spotify b", "z"), it.rows())
+            assertEquals(gone.copy(location = null), it.entries.first()[1])
+            assertEquals(emptySet<Choice>(), it.choices("spotify b"))
+            assertEquals(emptySet<Choice>(), it.choices("spotify c"))
+            for (action in ShareAction.entries) assertNull(it.reuse("spotify b", p720, action, null, now, "S"))
+            assertEquals(emptyList<Download>(), it.handedOver(7))
+        }
+    }
+
+    @Test fun `Ferry looks only once for a file that is gone, also when it comes back`() = reopened {
+        it.add(download("a", action = SAVE), now)
+        saved.clear()
+        it.clean(now)
+        looked.clear()
+        saved += "content://media/a"
+        it.clean(now)
+        assertEquals(listOf("-a"), it.rows())
+        assertEquals(emptyList<String>(), looked)
+    }
+
+    @Test fun `an entry without a file goes once the item is there again with that action, whatever the quality`() = reopened {
+        it.add(listOf(SAVE, SEND).map { action -> download("a", daysAgo = 3, action = action).copy(first = now - 3 * day) }, now)
+        saved.clear(); sent.listFiles()!!.forEach { f -> f.delete() }
+        it.clean(now)
+        assertEquals(listOf("-a", "-a"), it.rows())
+        it.record(download("a", action = SAVE, choice = p1080).copy(first = now))
+        assertEquals(listOf(SAVE to false, SEND to true), it.entries.first().map { row -> row.action to row.gone })
+        assertEquals(now - 3 * day, it.all.first().single().first)
+        // The send hands over the saved file.
+        it.add(listOf(it.reuse("a", p1080, SEND, 5, now)!!), now, SEND)
+        assertEquals(listOf(SAVE to false), it.entries.first().map { row -> row.action to row.gone })
+    }
+
+    @Test fun `a song that is there again keeps the other ids of its grey entry`() = reopened {
+        it.add(download("spotify 1", action = SAVE).copy(others = listOf("spotify 2")), now)
+        saved.clear()
+        it.clean(now)
+        it.record(download("spotify 2", action = SAVE))
+        assertEquals(listOf("spotify 2"), it.rows())
+        assertEquals(setOf(p720), it.choices("spotify 1"))
+    }
+
+    @Test fun `sending one quality again leaves the grey entry of another`() = reopened {
+        it.add(listOf(p720, p1080).map { choice -> download("a", choice = choice) }, now)
+        sent.listFiles()!!.first { f -> "720" in f.name }.delete()
+        it.clean(now)
+        it.reuse("a", p1080, SEND, null, now + 1)
+        assertEquals(listOf("a", "-a"), it.rows())
+    }
+
+    @Test fun `a removed grey entry leaves nothing, and undo brings it back`() {
+        reopened {
+            it.add(download("a").copy(link = "https://link"), now)
+            sent.listFiles()!!.forEach { f -> f.delete() }
+            it.clean(now)
+            val row = it.entries.first()
+            it.remove(row) { assertEquals(emptyList<String>(), it.rows()); true }
+            assertEquals(row, it.entries.first())
+            it.remove(row)
+            assertEquals(emptyList<String>(), it.rows())
+        }
+        assertFalse("https://link" in File(folder.root, "r.preferences_pb").readText())
+    }
+
+    @Test fun `undo does not bring back a grey entry whose item was downloaded meanwhile`() = reopened {
+        it.add(download("a", action = SAVE), now)
+        it.add(download("b", action = SAVE), now)
+        saved.clear()
+        it.clean(now)
+        it.remove(it.entries.first()) { it.record(download("a", action = SAVE, choice = p1080)); true }
+        assertEquals(setOf("a", "-b"), it.rows().toSet())
+    }
+
+    @Test fun `a file that goes just before its entry is removed leaves no grey one`() = reopened {
+        val video = download("a")
+        it.add(video, now)
+        sent.listFiles()!!.forEach { f -> f.delete() }
+        it.clean(now)
+        it.remove(listOf(video))
+        assertEquals(emptyList<String>(), it.rows())
     }
 
     @Test fun `sending again restarts the period`() = reopened {
@@ -147,6 +252,7 @@ class RecentDownloadsTest {
         it.add(download("new", mb = 200), now)
         assertEquals(setOf("mid", "new"), files())
         assertEquals(listOf("new", "mid", "saved"), it.items())
+        assertEquals(listOf("new", "mid", "-old", "saved"), it.rows())
     }
 
     @Test fun `a file larger than the space is kept, all others go`() = reopened {
