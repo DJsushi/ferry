@@ -23,4 +23,4 @@ first, unless it is turned off, and SHALL NOT be read again in the background.
 
 #### Scenario: Read with the account before
 - **WHEN** the user shares a private post again that was read with the account yesterday, and chooses "Try"
-- **THEN** the sheet shows the post at once, without another request to read it
+- **THEN** the sheet shows the post at once, without opening its page again

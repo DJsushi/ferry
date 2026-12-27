@@ -1,12 +1,12 @@
 # Research: signing in without putting the account at risk
 
 Done on 2026-12-27, because the user wants the risk of a ban as low as possible and asked how other apps do it.
-`design.md` and the specs are **not** changed yet; "What follows for Ferry" is a proposal that the user has to confirm.
+The user agreed to "What follows for Ferry" on 2026-12-27; `design.md` and the specs have the details.
 
 ## Answer in short
 
 - No app has a method that is known to be safe. None of the projects below promises one.
-- The current plan (yt-dlp with the login's cookies) is the pattern that the ban reports are about.
+- The plan until then (yt-dlp with the login's cookies) is the pattern that the ban reports are about.
 - The least conspicuous way open to Ferry: open the post in Ferry's own signed-in WebView, let Instagram's page load
   as it always does, and only read what the page already holds. No request of Ferry's own goes through the account.
 - Copying the native Instagram app is not possible honestly and makes things worse, see below.
@@ -60,7 +60,7 @@ pose as the app, leaves these out on purpose, since they cannot be made honestly
 One bare call to `/api/v1/media/<id>/info/`, for the post and again for every video, without ever opening a page. Differences to
 a browser that Instagram can see:
 - Python's TLS connection, because the phone's yt-dlp has no `curl_cffi`.
-- A random desktop Chrome on Windows as user agent, unless told otherwise. `design.md` already sets the WebView's.
+- A random desktop Chrome on Windows as user agent, unless told otherwise.
 - Fixed values: `X-IG-WWW-Claim: 0` and `X-ASBD-ID: 359341`. The page gets its claim from Instagram and sends it back.
 
 ## Tried on the emulator (API 37, WebView 145, no account)
@@ -89,10 +89,10 @@ a browser that Instagram can see:
   type `application/json` with `xig_polaris_media`, the same data yt-dlp looks for in the page. Checked with a photo post and one
   that has videos (`video_versions`). So reading a post from the page works in principle, here without a login.
 
-## What follows for Ferry (proposal)
+## What follows for Ferry
 
 1. **Read with the page, not with yt-dlp.** Open `https://www.instagram.com/p/<code>/` in the WebView that is signed in, as
-   `RedditWebView` does for Reddit, and read the data the page brings along. This is the alternative that `design.md` already names.
+   `RedditWebView` does for Reddit, and read the data the page brings along. This was the alternative in `design.md` until then.
 2. **Download from the CDN without the login.** The addresses are signed, and Ferry loads public photos that way today. To be checked
    for private posts. This also settles the open question about one request per video.
 3. **Leave the WebView as it is:** its own user agent, cookies only in its own store, nothing exported.
@@ -114,7 +114,7 @@ Planned and agreed on 2026-12-26: Instagram (posts and reels), then X, then Redd
 
 ## Still unknown
 
-- Whether the page of a post holds the data when signed in as well, and under which name. Needs a login: task 1.3.
+- Whether the page of a post holds the data when signed in as well, and under which name. Needs a login: task 1.2.
 - Whether `video_versions` has the same quality and sound as what yt-dlp offers today.
 - What the WebView of the user's phone sends; only the emulator's was looked at.
-- Whether Instagram accepts the sign-in itself in the WebView, or asks for a confirmation. Task 1.3 as well.
+- Whether Instagram accepts the sign-in itself in the WebView, or asks for a confirmation. Task 1.2 as well.

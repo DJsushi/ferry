@@ -20,12 +20,17 @@ share that needs it. Ferry SHALL show the address of the page's site, and SHALL 
 - **THEN** Ferry is not signed in and the settings say so
 
 ### Requirement: Login stays on the phone
-Ferry SHALL keep the login only in its own private storage. It SHALL send it only to the site it belongs to, and SHALL
-keep it out of Android's backups and out of transfers to another phone. It SHALL NOT write it to the log.
+Ferry SHALL keep the login only in the private storage of the browser view that the user signed in with. It SHALL NOT
+hand it to another part of Ferry, such as the download engine. It SHALL send it only to the site it belongs to, and
+SHALL keep it out of Android's backups and out of transfers to another phone. It SHALL NOT write it to the log.
 
 #### Scenario: New phone
 - **WHEN** Ferry's data is restored on another phone
 - **THEN** the site defaults are there and Ferry is not signed in
+
+#### Scenario: Files of a private post
+- **WHEN** Ferry downloads the photos and videos of a post that it read with the account
+- **THEN** these requests carry no login
 
 #### Scenario: Link of another site
 - **WHEN** the user is signed in to Instagram and shares a YouTube link
@@ -55,6 +60,45 @@ that a login is needed. It SHALL NOT use the account for a link that can be read
 - **WHEN** the user is signed in and shares a link to an Instagram story that needs a login
 - **THEN** Ferry reports that the content is private or needs a login, as before
 
+### Requirement: Read the post's own page
+With the account, Ferry SHALL only open the shared post's normal page, as Instagram shows it to a signed-in visitor, and
+take the photos and videos from what that page holds. It SHALL open at most one such page per share and one at a time,
+and SHALL NOT try again by itself. It SHALL NOT pose as Instagram's app or as another browser.
+
+#### Scenario: Post with several videos
+- **WHEN** the user agrees to use the account for a post with five videos and saves all of them
+- **THEN** the post's page was opened once, and Ferry itself requested nothing else through the account
+
+#### Scenario: Page does not load
+- **WHEN** the page has not loaded in time
+- **THEN** Ferry reports that, and does not open it again unless the user shares the link again
+
+#### Scenario: Addresses expired
+- **WHEN** the user shares a post again that was read with the account days ago, chooses "Try", and picks an item that Ferry no longer has
+- **THEN** Ferry opens the post's page once to get new addresses
+
+#### Scenario: Job started again
+- **WHEN** Android stops a job that has already used its page, and runs it again after the addresses expired
+- **THEN** the job ends without opening the page, and Ferry says that the link has to be shared again
+
+### Requirement: Stop at the first sign of trouble
+When the account leads to any page other than the post or the login, such as a warning or a request to confirm something,
+Ferry SHALL pause the account: it SHALL NOT use it again, SHALL turn the warning for that site back on, and SHALL
+offer to show Instagram's page. The settings SHALL show that the account is paused. The pause SHALL end once the user has
+opened that page from Ferry.
+
+#### Scenario: Instagram suspects automated use
+- **WHEN** the post's address leads to a page where Instagram asks for a confirmation
+- **THEN** Ferry says that Instagram wants the user's attention and offers to open its page, and nothing is downloaded
+
+#### Scenario: Next share while paused
+- **WHEN** the account is paused and the user shares another post that needs a login
+- **THEN** Ferry opens nothing with the account and offers to show Instagram's page
+
+#### Scenario: After the user looked at it
+- **WHEN** the user opened Instagram's page from Ferry, closed it, and shares a post that needs a login
+- **THEN** Ferry shows the warning, even if it was turned off before
+
 ### Requirement: Offer to sign in
 When a post or reel needs a login and the user is not signed in to Instagram, the sheet SHALL offer to sign in. After
 signing in, the same share SHALL go on without sharing the link again.
@@ -69,8 +113,8 @@ signing in, the same share SHALL go on without sharing the link again.
 
 ### Requirement: Warning before the account is used
 Before the first request through the account, Ferry SHALL ask whether to try with it. The question SHALL say that this
-works only if the account can see the post, and that the site may restrict accounts used by apps like this one. It
-SHALL NOT claim that the post is private. A yes SHALL cover the whole share, including its download.
+works only if the account can see the post, that Instagram can see Ferry's name and may restrict or ban the account, and
+that a second account is safer. It SHALL NOT claim that the post is private. A yes SHALL cover the whole share, including its download.
 
 #### Scenario: Yes
 - **WHEN** the user chooses "Try" and the account can see the post
@@ -102,8 +146,8 @@ SHALL show whether Ferry asks for that site and let the user change it.
 
 ### Requirement: Background jobs do not ask
 A job without a sheet on the screen SHALL NOT use the account unless the user said yes for this share or turned the
-warning off. Otherwise it SHALL stop with the notification "Ferry can't read this post without signing in". Tapping it
-SHALL open the offer or the warning for the same link and action.
+warning off, and SHALL NOT use a paused account. Otherwise it SHALL stop with the notification "Ferry can't read this
+post without signing in". Tapping it SHALL open the offer or the warning for the same link and action.
 
 #### Scenario: Save with a site default
 - **WHEN** instagram.com has a save default and the user shares a private post to "Ferry Save"
@@ -119,7 +163,7 @@ SHALL open the offer or the warning for the same link and action.
 
 ### Requirement: Account cannot help
 When the try with the account fails, Ferry SHALL say why: the account cannot see the post, the login is no longer valid,
-or the usual reason such as no network. For an invalid login it SHALL offer to sign in again.
+Ferry could not read Instagram's page, or the usual reason such as no network. For an invalid login it SHALL offer to sign in again.
 
 #### Scenario: Account does not follow the owner
 - **WHEN** the user chooses "Try" for a post of a private account that their account does not follow
