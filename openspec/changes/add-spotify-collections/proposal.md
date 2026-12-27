@@ -21,6 +21,7 @@ many items from other sites, and finds single Spotify songs on YouTube Music. Wh
 - The title and the notes of a link with several items stand above the covers, with "Pick all" and "Show all" between them, on every site.
 - The progress bar of several items no longer jumps back and forth: it stands still while an item is looked up or converted.
 - Songs from Spotify get their track number as a tag, so that music apps play an album in order. This applies to single songs too.
+- When Spotify or YouTube Music does not answer in time, Ferry asks once more. If that fails too, it says that no answer came, instead of "Couldn't read the Spotify track".
 - Podcasts stay unsupported. Shows and episodes get a message of their own instead of "Albums and playlists aren't supported yet".
 
 Nothing is taken away: every link that works today still works. Long playlists need one more tap to pick the first video.
@@ -34,7 +35,7 @@ None.
 ### Modified Capabilities
 
 - `share-intake`: Spotify albums, playlists and artists are accepted; only podcasts are turned away.
-- `music-link-resolution`: how the songs of an album, playlist or artist are read and matched.
+- `music-link-resolution`: how the songs of an album, playlist or artist are read and matched, and a second try when no answer comes.
 - `item-picker`: the list on a screen of its own, search, picking all items at once, and what is picked at first.
 - `media-delivery`: the notification names missing items, and its bar never goes back.
 - `media-fetch`: the track number among the tags of a Spotify song.

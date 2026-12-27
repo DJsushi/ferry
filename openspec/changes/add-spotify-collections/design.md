@@ -108,6 +108,15 @@ Today the first item is picked when the sheet opens. With a search this pick is 
 On 2026-12-27 a reviewer checked this plan and the mock-up against Material 3, Android's guidance and WCAG 2.2. Its findings are part of the decisions above. Left
 out: a filter that shows only the picks, and a largest width of the list on tablets.
 
+### One more try when no answer comes
+Of 50 songs on a phone one was lost because Spotify's page did not answer within 15 seconds. For each song Ferry itself asks two addresses, the song's page
+and the search of YouTube Music. Each gets a second try when it ran into the time limit or the connection broke, and none when an answer came that Ferry cannot use:
+asking again would not change that. After the second try the message is "No answer in time. The connection may be slow.", as "Couldn't read the Spotify
+track" sounds as if it could never work. Without any network it is "No internet connection", as elsewhere. This applies to single songs too. The engine
+tries its own requests again by itself.
+*Alternative:* more tries with growing pauses. A song could then block the others for minutes; trying again later is planned as a change of its own,
+`retry-failed-downloads`.
+
 ### Podcasts get their own message
 Shows and episodes are told apart from the address, before anything is asked from the network: "Podcasts aren't supported".
 

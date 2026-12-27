@@ -1,5 +1,19 @@
 # Spec Delta
 
+## MODIFIED Requirements
+
+### Requirement: Track details without an account
+Ferry SHALL read a Spotify track's title, artists, album, release date, duration and cover from
+the public track page, without a Spotify account or API key.
+
+#### Scenario: Public track
+- **WHEN** a `https://open.spotify.com/track/<id>` link is shared
+- **THEN** Ferry reads the track's title, artists, album, release date, duration and cover
+
+#### Scenario: Track page unreadable
+- **WHEN** Spotify answers, but the track page is refused or lacks the title or duration
+- **THEN** Ferry reports that it could not read the Spotify track and fetches nothing
+
 ## ADDED Requirements
 
 ### Requirement: Songs of an album, playlist or artist
@@ -44,3 +58,20 @@ as for a single track. The sheet SHALL say beforehand that the songs come from Y
 #### Scenario: Song fetched before
 - **WHEN** a song was saved by itself, and an album with it is saved with the same settings
 - **THEN** that song is not downloaded again
+
+### Requirement: One more try without an answer
+When Spotify or YouTube Music does not answer in time, or the connection breaks, while Ferry reads or looks up a song, Ferry SHALL ask once more.
+When that fails too, it SHALL say that no answer came in time, and SHALL NOT say that the song cannot be read. It SHALL NOT ask again after an answer
+that it cannot use.
+
+#### Scenario: Second try works
+- **WHEN** Spotify does not answer in time for one of 50 songs, and answers when asked again
+- **THEN** all 50 songs are saved
+
+#### Scenario: No answer twice
+- **WHEN** Spotify does not answer in time for a song, twice
+- **THEN** the other songs are saved, and Ferry says that one is missing because no answer came in time
+
+#### Scenario: No network
+- **WHEN** a Spotify song is shared while the phone has no network
+- **THEN** Ferry says that there is no internet connection
