@@ -46,3 +46,5 @@
 - 3.10: seen on 2026-12-27 on the emulators with Android 17 (360 x 640 dp) and Android 9, with a mixed post of nine instead of ten photos. TalkBack is not on the
   emulators: the tree has the rows as checkboxes, and tests cover the announcements. Not heard with a real screen reader.
 - In landscape on a small phone the open keyboard leaves about one row of the list. Closing it shows three.
+- 5.1 to 5.4 wait for downloads from YouTube Music to work again: still refused on the emulator half an hour later, in the debug and the minified release build.
+  Everything before the download works in both. APKs: 55.7, 49.1 and 58.7 MB.
