@@ -69,6 +69,15 @@ a browser that Instagram can see:
   `sec-ch-ua` says "Android WebView". `androidx.webkit` has a switch for that header
   (`REQUESTED_WITH_HEADER_ALLOW_LIST`), but this WebView does not support it. So **Instagram can see that the login happens in
   an app called Ferry**, as with Grayjay, Seal and YTDLnis. Another user agent would not hide that, only add a contradiction.
+- Ways around the missing switch, tried against a local server, never against Instagram:
+  - `loadUrl` with a header of its own replaces the name in the **first request only**. Pictures and scripts of the same page
+    still said Ferry, so one page would give two names.
+  - Letting the app claim another package name towards the WebView crashed the WebView at its start, with the name of an installed
+    app and of a missing one. A narrower version may work, but hangs on WebView's insides, which change with its updates.
+  - Fetching every request with Ferry's own code would change the header, but lose Chrome's real connection. Not tried.
+  - GeckoView (Firefox's engine) instead of WebView should not send an app name at all. Not tried; it makes the APK larger.
+- Claiming to be `com.instagram.android` is advised against: Instagram knows how its own app's browser looks, and this one would lack
+  the rest (user agent, the app's session). This is a judgement, not a measurement.
 - `navigator.webdriver` is false. Everything else is that of a real Chrome: TLS, header order, client hints.
 - Instagram's login page opens in the WebView, with the fields `username` and `password`, behind a cookie question.
 - A post's page forwards to `instagram://media/...` to open the app. The WebView has to refuse addresses that are not `https`,
