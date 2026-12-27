@@ -6,6 +6,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class SharedLinkTest {
     private fun parse(text: String) = SharedLink.parse(text)!!
@@ -65,6 +66,27 @@ class SharedLinkTest {
         for (host in listOf(
             "example.com", "vimeo.com", "notreddit.com", "reddit.com.example.org", "netflix.com", "x.com.co", "youtube.co", "reddit.com@example.org",
         )) assertFalse(host, parse("https://$host/a").supported)
+    }
+
+    @Test fun `every supported link belongs to an app`() {
+        fun app(host: String) = parse("https://$host/a").app
+        assertEquals(SupportedApp.YOUTUBE, app("m.youtube.com"))
+        assertEquals(SupportedApp.YOUTUBE, app("youtu.be"))
+        assertEquals(SupportedApp.YOUTUBE_MUSIC, app("music.youtube.com"))
+        assertEquals(SupportedApp.INSTAGRAM, app("instagr.am"))
+        assertEquals(SupportedApp.X, app("mobile.twitter.com"))
+        assertEquals(SupportedApp.REDDIT, app("v.redd.it"))
+        assertEquals(SupportedApp.TIKTOK, app("vm.tiktok.com"))
+        assertEquals(SupportedApp.FACEBOOK, app("fb.watch"))
+        assertEquals(SupportedApp.SOUNDCLOUD, app("on.soundcloud.com"))
+        assertEquals(SupportedApp.SPOTIFY, app("open.spotify.com"))
+        assertNull(app("vimeo.com"))
+    }
+
+    @Test fun `the README shows the same apps`() {
+        val shown = Regex("""<img src="(docs/sites/[^"]+)"[^>]*>&nbsp;([^|<]+)""").findAll(File("../README.md").readText()).toList()
+        assertEquals(SupportedApp.entries.map { it.label }, shown.map { it.groupValues[2].replace("&nbsp;", " ").trim() })
+        for (icon in shown) assertTrue(icon.groupValues[1], File("../${icon.groupValues[1]}").exists())
     }
 
     @Test fun `other links`() {

@@ -3,6 +3,7 @@ package dev.gaens.ferry.help
 import android.app.NotificationManager.INTERRUPTION_FILTER_ALL
 import android.app.NotificationManager.INTERRUPTION_FILTER_NONE
 import android.app.NotificationManager.INTERRUPTION_FILTER_PRIORITY
+import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -11,13 +12,17 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasTextExactly
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.gaens.ferry.fetch.Quiet
+import dev.gaens.ferry.share.SupportedApp
 import dev.gaens.ferry.ui.theme.FerryTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -50,6 +55,18 @@ class HelpScreenTest {
         compose.onAllNodes(hasClickAction()).assertCountEquals(2)
         compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState)).assertCountEquals(0)
         text("lena").assertDoesNotExist()
+    }
+
+    @Test fun `each supported app has a row, read out once and without its icon`() {
+        show()
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        assertEquals(9, SupportedApp.entries.size)
+        for (app in SupportedApp.entries) compose.onNode(hasTextExactly(app.label, context.getString(app.works))).assertExists().assertHasNoClickAction()
+        compose.onNode(hasText("TikTok") and hasText("Photo posts don't work", substring = true)).assertExists()
+        compose.onNode(hasText("Spotify") and hasText("Albums and playlists don't work", substring = true)).assertExists()
+        text("Ferry is not connected with these apps").assertExists()
+        // Only the way back has a description.
+        compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription)).assertCountEquals(1)
     }
 
     @Test fun `it says how to paste a link that cannot be shared`() {

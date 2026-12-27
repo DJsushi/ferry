@@ -15,12 +15,28 @@ steps and then rows under "Good to know".
 
 ### Icons from Simple Icons, in one colour
 [Simple Icons](https://github.com/simple-icons/simple-icons) has all nine as single paths, under CC0. They are copied in as vector drawables
-and SVG files, without a library. They are drawn black in the light theme and white in the dark one, never in Ferry's own colours: YouTube
-asks for no custom colours and allows one-colour icons, Meta recommends black or white for the Instagram icon, and Spotify's black and
-white versions are its official ones.
+and SVG files, without a library. They are drawn black in the light theme and white in the dark one, never in Ferry's own colours.
 *Alternative:* the brands' colours. Livelier, but X and TikTok are black and vanish in the dark theme, and nine colours stand out
 more than anything else on the screen.
 *Alternative:* the icons of the installed apps. No icon for an app that is not installed, and Android 11 and newer ask for a permission to see them.
+
+### Shown although some owners' rules forbid it
+Checked on 2026-12-27, on the pages the owners publish:
+
+| Owner | Rule |
+|---|---|
+| TikTok | No logo or icon without written permission |
+| Facebook | The colour of the logo must not be changed; at least 16 px wide, a quarter of its width as space around it |
+| YouTube | Small one-colour icons exist, unchanged; an icon in an app has to link to YouTube, and none may be shown by an app that breaks its terms. No separate rules found for YouTube Music |
+| SoundCloud | Black and white are official; at least 30 px wide; a link back where its data is shown |
+| Spotify | Black and white are official; at least 21 px, half the icon's height as space around it |
+| Instagram | Only logos from Meta's own page. The page with the rules for the icon was gone (404) |
+| X, Reddit | Their pages could not be read |
+
+Simple Icons is under CC0, but says itself that this does not settle the owners' rights. Permission is unlikely, as downloading breaks these
+services' terms. The user was told on 2026-12-27 and decided to show all nine icons anyway.
+*Alternative:* names without icons. It breaks no rule and says the same, but is slower to scan.
+*Alternative:* icons only where the rules allow them. That leaves about two of nine.
 
 ### After the steps, one row for each app
 The section stands between the three steps and "Good to know", so that the steps stay the first thing a new user sees. Each row is a Material
@@ -37,7 +53,7 @@ Each SVG in `docs/sites/` carries a `prefers-color-scheme` rule, so one file wor
 
 ## Risks / Trade-offs
 
-- [The logos are trademarks, and downloading breaks these services' terms, so an owner may object] → they only name the apps, unchanged and
-  small, with the sentence that Ferry is not connected with them; removing one means deleting two files and a line.
+- [The logos are trademarks, and downloading breaks these services' terms, so an owner may object, and the rules above are on its
+  side] → they only name the apps, small and in their own shape, with the sentence that Ferry is not connected with them; removing one means deleting two files and a line.
 - [An owner changes its logo] → the icon looks old until someone replaces it; nothing breaks.
 - [The help screen gets longer by nine rows] → the steps stay on top.

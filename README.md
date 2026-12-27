@@ -67,14 +67,16 @@ can send them again without another download.
 
 | Site | What works |
 |---|---|
-| YouTube, YouTube Music | Videos, songs and playlists, as video or audio |
-| Instagram | Photos, videos and posts with several of them. Private ones after signing in, see below |
-| X | Photos, videos and posts with several of them. Private and sensitive ones after signing in, see below |
-| Reddit | Videos hosted by Reddit |
-| TikTok | Videos. Photo posts do not work |
-| Facebook | Public videos and reels |
-| SoundCloud | Tracks and sets. Where SoundCloud only offers a preview of a track, Ferry says so |
-| Spotify | Single tracks. Ferry finds the same song on YouTube Music and downloads it from there |
+| <img src="docs/sites/youtube.svg" width="16" alt="">&nbsp;YouTube<br><img src="docs/sites/youtubemusic.svg" width="16" alt="">&nbsp;YouTube&nbsp;Music | Videos, songs and playlists, as video or audio |
+| <img src="docs/sites/instagram.svg" width="16" alt="">&nbsp;Instagram | Photos, videos and posts with several of them. Private ones after signing in, see below |
+| <img src="docs/sites/x.svg" width="16" alt="">&nbsp;X | Photos, videos and posts with several of them. Private and sensitive ones after signing in, see below |
+| <img src="docs/sites/reddit.svg" width="16" alt="">&nbsp;Reddit | Videos hosted by Reddit |
+| <img src="docs/sites/tiktok.svg" width="16" alt="">&nbsp;TikTok | Videos. Photo posts do not work |
+| <img src="docs/sites/facebook.svg" width="16" alt="">&nbsp;Facebook | Public videos and reels |
+| <img src="docs/sites/soundcloud.svg" width="16" alt="">&nbsp;SoundCloud | Tracks and sets. Where SoundCloud only offers a preview of a track, Ferry says so |
+| <img src="docs/sites/spotify.svg" width="16" alt="">&nbsp;Spotify | Single tracks. Ferry finds the same song on YouTube Music and downloads it from there |
+
+Ferry is not connected with these apps. Their names and icons belong to their owners.
 
 Ferry gets what everyone can see. For Instagram posts and reels and for X posts that need a login, you can sign in on the
 site's own page inside Ferry. The login stays in Ferry's private storage on your phone, and Ferry uses it only for

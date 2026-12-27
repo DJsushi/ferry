@@ -136,6 +136,17 @@
     <string name="step_get">Get the file</string>
     <string name="step_get_how">“Ferry Save” puts it in your gallery or music app. “Ferry Send” opens the share menu when it\'s ready, or shows a notification if you left. Ferry\'s list keeps both for a while, to send again.</string>
     <string name="example_post">lena - Weekend at the lake</string>
+    <string name="supported_apps">Supported apps</string>
+    <string name="works_youtube">Videos and playlists, as video or audio.</string>
+    <string name="works_youtube_music">Songs and playlists.</string>
+    <string name="works_instagram">Photos, videos and posts with several of them. Private ones only after you sign in.</string>
+    <string name="works_x">Photos, videos and posts with several of them. Private and sensitive ones only after you sign in.</string>
+    <string name="works_reddit">Videos hosted by Reddit.</string>
+    <string name="works_tiktok">Videos. Photo posts don\'t work.</string>
+    <string name="works_facebook">Public videos and reels.</string>
+    <string name="works_soundcloud">Tracks and sets. Some tracks are only offered as a preview.</string>
+    <string name="works_spotify">Single songs. Ferry finds the same song on YouTube Music and downloads it from there. Albums and playlists don\'t work yet.</string>
+    <string name="not_connected">Ferry is not connected with these apps. Their names and icons belong to their owners.</string>
     <string name="good_to_know">Good to know</string>
     <string name="quiet_title">Notifications during Do Not Disturb</string>
     <string name="quiet_held">Don\'t pop up. Change in Android settings.</string>
@@ -144,8 +155,6 @@
     <string name="open_settings">open Android settings</string>
     <string name="private_title">Private posts</string>
     <string name="private_text">They only work on Instagram and X, and only after you sign in: in Ferry\'s settings, or when Ferry offers it for a post. From other sites Ferry gets what everyone can see.</string>
-    <string name="spotify_title">Spotify</string>
-    <string name="spotify_text">Ferry finds the same song on YouTube Music and downloads it from there. Albums and playlists don\'t work yet.</string>
     <string name="close">Close</string>
     <string name="sign_in_to">Sign in to %s</string>
     <string name="look_at">Look at %s</string>

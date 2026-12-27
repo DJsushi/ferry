@@ -14,9 +14,12 @@ data class SharedLink(val url: String, val site: String, val kind: Kind) {
         data object Other : Kind
     }
 
+    val app: SupportedApp?
+        get() = SupportedApp.of(site)
+
     /** Ferry reads no other site, also where yt-dlp could. */
     val supported: Boolean
-        get() = SITES.any { site == it || site.endsWith(".$it") }
+        get() = app != null
 
     /** True for links known to hold one item, so that a save with a site default need not look first. */
     val holdsOne: Boolean
@@ -32,11 +35,6 @@ data class SharedLink(val url: String, val site: String, val kind: Kind) {
     }
 
     companion object {
-        /** Each with its subdomains. The README names them too. */
-        private val SITES = listOf(
-            "youtube.com", "youtu.be", "instagram.com", "instagr.am", "x.com", "twitter.com", "reddit.com", "redd.it", "spotify.com",
-            "tiktok.com", "facebook.com", "fb.watch", "soundcloud.com",
-        )
         private val HOLDS_ONE = Regex(
             """^https?://([a-z0-9-]+\.)*(reddit\.com/|redd\.it/|tiktok\.com/(?!@[^/]+/?([?#]|$))|instagram\.com/([^/]+/)?(reels?|tv)/|youtube\.com/(shorts/|live/|watch\?(.*&)?v=))""",
             RegexOption.IGNORE_CASE,

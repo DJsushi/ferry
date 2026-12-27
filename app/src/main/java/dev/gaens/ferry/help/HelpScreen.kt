@@ -6,6 +6,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toArgb
@@ -65,6 +67,7 @@ import dev.gaens.ferry.share.LocalExamplePictures
 import dev.gaens.ferry.share.ShareAction
 import dev.gaens.ferry.share.SheetContent
 import dev.gaens.ferry.share.SheetState
+import dev.gaens.ferry.share.SupportedApp
 import dev.gaens.ferry.ui.theme.FerryTheme
 
 /** What Ferry is for and how to use it. Without [quiet] there is no row about Do Not Disturb; without [onTile] the user has to add the tile by hand. */
@@ -84,11 +87,18 @@ fun HelpScreen(quiet: Quiet?, onQuiet: () -> Unit, onBack: () -> Unit, onTile: (
                 Step(2, R.string.step_choose, R.string.step_choose_how) { SheetExample() }
                 Step(3, R.string.step_get, R.string.step_get_how) { ListExample() }
             }
-            Text(
-                stringResource(R.string.good_to_know),
-                Modifier.padding(start = 16.dp, end = 16.dp, top = 40.dp, bottom = 8.dp).semantics { heading() },
-                style = MaterialTheme.typography.titleLarge,
+            Section(R.string.supported_apps)
+            for (app in SupportedApp.entries) ListItem(
+                headlineContent = { Text(app.label) },
+                supportingContent = { Text(stringResource(app.works)) },
+                // Black or white like the logos themselves, never in a colour of the theme.
+                leadingContent = { Icon(painterResource(app.icon), contentDescription = null, tint = if (isSystemInDarkTheme()) Color.White else Color.Black) },
             )
+            Text(
+                stringResource(R.string.not_connected), Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Section(R.string.good_to_know)
             if (onTile == null) Fact(R.string.tile_title, R.string.tile_by_hand) else ListItem(
                 headlineContent = { Text(stringResource(R.string.tile_title)) },
                 supportingContent = { Text(stringResource(R.string.tile_tap)) },
@@ -104,7 +114,6 @@ fun HelpScreen(quiet: Quiet?, onQuiet: () -> Unit, onBack: () -> Unit, onTile: (
                 modifier = Modifier.clickable(onClickLabel = stringResource(R.string.open_settings), onClick = onQuiet),
             )
             Fact(R.string.private_title, R.string.private_text)
-            Fact(R.string.spotify_title, R.string.spotify_text)
         }
     }
 }
@@ -129,6 +138,13 @@ private fun Step(number: Int, @StringRes title: Int, @StringRes how: Int, exampl
     )
     if (example != null) Example(example)
 }
+
+@Composable
+private fun Section(@StringRes title: Int) = Text(
+    stringResource(title),
+    Modifier.padding(start = 16.dp, end = 16.dp, top = 40.dp, bottom = 8.dp).semantics { heading() },
+    style = MaterialTheme.typography.titleLarge,
+)
 
 @Composable
 private fun Fact(@StringRes title: Int, @StringRes text: Int) =
