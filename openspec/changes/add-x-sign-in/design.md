@@ -25,7 +25,8 @@ posts, the work stops there and the user decides.
 ### Read what the page has loaded
 Ferry opens the post's address in the hidden signed-in WebView and lets the page do its work. Then a script reads the store in which X's page
 keeps what it has loaded, takes the record with the shared post's number, and returns its photos and videos. It only reads and sends
-nothing. The post is found by its number, so quoted posts and answers on the page are left out. The WebView is closed as soon as the post is found.
+nothing. X has two pages with different stores, one for signed-in people and one for others (see `research.md`); the script knows both, since X may
+move signed-in people to the newer one. The post is found by its number, so quoted posts and answers on the page are left out. The WebView is closed as soon as the post is found.
 *Alternative:* yt-dlp with the login's cookies. An engine update could repair it, but it is the pattern of the reports.
 *Alternative:* wrapping the page's `fetch` to see the answers. More complete, but it changes the page before it runs, and X can notice that.
 *Alternative:* reading the addresses of the pictures and noting the video lists that the page requests. It changes nothing either, but finds only what

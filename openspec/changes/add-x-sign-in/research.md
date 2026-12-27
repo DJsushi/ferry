@@ -60,6 +60,21 @@ protected accounts there are **public posts with sensitive content**, which X sh
 - A photo (1.9 MB, `name=orig`) and the first part of a 1080x1440 video could be loaded without cookies.
 - X's login page opens and shows its fields. Nothing was typed in.
 
+## Tried with a login (task 1.1)
+
+On 2026-12-27 on a phone, with a throwaway page in a test copy of Ferry:
+- X accepted the sign-in in the WebView; `auth_token` was there afterwards.
+- **Signed in, X serves another page.** It is the older web client, which keeps its data in a Redux store. The Relay store that holds the post without a
+  login is there too, but nearly empty. A test that only knew the Relay store found nothing.
+- The store is a `memoizedProps` with a `store` that has `getState()`, 8 steps from the root of the React data. The post is
+  `entities.tweets.entities[<id>]`, with `extended_entities.media` in the form that yt-dlp knows: `id_str`, `type`, `media_url_https`, `original_info`,
+  `video_info.variants`.
+- A public post with one video and two photos, signed in: found after 2.6 seconds with one page load, with all sizes up to 1080x1440. A photo (1.9 MB) and
+  the video (6.9 MB) downloaded completely without cookies.
+- No warning after two pages.
+
+So Ferry should look in both stores: nobody knows how long X keeps the older page for signed-in people.
+
 ## Without a login: X sometimes refuses
 
 Twice, after a series of tests, X answered yt-dlp on the computer with 403 for every public post. The first time it worked again after
