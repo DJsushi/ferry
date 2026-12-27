@@ -1,0 +1,34 @@
+# Tasks
+
+Nothing in group 2 or later starts before group 1 is done. Checks with a login use a second account, and open as few posts as possible.
+
+## 1. Find out whether it works
+
+- [ ] 1.1 Build a throwaway page into a test copy of Ferry, not into the repository. The user signs in to X there and opens one protected post they can see, one they cannot, and one sensitive post; verify that `auth_token` is there after the sign-in, that the memory holds the post under a known id, that a photo and a video download without cookies, and that X shows no warning. Record in `research.md` what each page looked like. If X refuses or warns, stop
+- [ ] 1.2 Check without a login that a post with several videos, one with a GIF, one that quotes another post with media, and an answer are all found completely, and only the shared post; verify against yt-dlp's list
+- [ ] 1.3 Save fixtures in `app/src/test/resources/x/`: public posts as they are, and from 1.1 only the structure; verify that no name, text, id, address, token or cookie of a protected post or of the account is in them
+- [ ] 1.4 Settle "Open Questions" in `design.md` with the user, and adjust the specs to the answers
+
+## 2. Links and login
+
+- [ ] 2.1 Build X links from the name and number of the post; verify unit tests written first: `s` and `t`, `twitter.com`, `mobile.`, `/photo/1`, `/i/status/`, and links that are no post
+- [ ] 2.2 Add X to the sites with its login page, cookie and hosts; verify tests written first: signing out of one site leaves the other signed in, and a pause or tick box counts for one site only
+- [ ] 2.3 Show both sites in the settings and give every text the site's name; verify UI tests for both, and a look at 360 dp width with large text
+
+## 3. Read with the account
+
+- [ ] 3.1 Move the hidden page and its answers out of `resolve/instagram` without changing behaviour; verify that all existing tests pass unchanged
+- [ ] 3.2 Turn the page's data into yt-dlp's lines; verify unit tests written first from the fixtures: photos, video, GIF, mixed posts, qualities, and the same ids as yt-dlp gives
+- [ ] 3.3 Tell apart the post, signed out, "can't see it" and everything else; verify unit tests written first, with an unknown page and the post's address without the post as "paused"
+- [ ] 3.4 Offer the account where yt-dlp says that a login is needed, and only there; verify tests written first with yt-dlp's real messages for protected, sensitive, removed and refused (403)
+- [ ] 3.5 Use the site of the link in the sheet, the job and the notification, with the question for X; verify the scenarios of `site-sign-in` as tests for X, and that the tests for Instagram still pass
+
+## 4. Integration
+
+- [ ] 4.1 Load a public post on the emulator through the whole way without a login; verify one page load, a normal window size, no sound, and no request that X's page does not make itself
+- [ ] 4.2 On the user's phone with a second account, save one protected post with the minified release build and share it again; verify the files, that one page was opened in all, and that no cookie is in the log or outside the WebView's folder
+- [ ] 4.3 Change the help screen and `README.md`; run the full test suite, update over the released version, and check the size of the APKs
+
+## 5. Follow-ups
+
+Nothing yet.
