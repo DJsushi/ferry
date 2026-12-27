@@ -30,7 +30,7 @@ None.
 ## Impact
 
 - `resolve/Listing.kt`, `resolve/Resolver.kt`, `resolve/ReadLinks.kt`, `resolve/spotify/SpotifyList.kt`, `resolve/soundcloud/SoundCloudSet.kt`, `share/ShareViewModel.kt`,
-  `share/ShareSheet.kt`, `share/Picker.kt`, `share/ItemList.kt`, `share/Search.kt`, `ui/DragSelect.kt`, `recent/RecentDownloads.kt`, `fetch/FetchWorker.kt`, `strings.xml`.
+  `share/ShareSheet.kt`, `share/Picker.kt`, `share/ItemList.kt`, `search/Search.kt`, `ui/DragSelect.kt`, `recent/RecentDownloads.kt`, `fetch/FetchWorker.kt`, `strings.xml`.
 - Builds on `keep-links`: with it Ferry still knows what was downloaded when the files are gone.
 - The next release takes something away and is 0.2.0 by the versioning rules.
 - No new library, permission or address.

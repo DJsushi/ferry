@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Wait for the connection
-When a download fails or cannot start while the phone has no internet connection, Ferry SHALL wait for it and say so, in the notification and in the sheet. Once the connection is back
+When a download fails or cannot start while the phone has no internet connection, Ferry SHALL wait for it and say so, in the notification, in the sheet and in its list. Once the connection is back
 Ferry SHALL go on with the same item. After ten minutes without a connection it SHALL give up and report the items that are left as failed for that reason, without trying each. The user SHALL
 be able to cancel while Ferry waits. When there is a connection, a failure SHALL be reported as before.
 

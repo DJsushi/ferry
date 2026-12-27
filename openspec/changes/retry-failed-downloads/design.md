@@ -8,6 +8,8 @@ See proposal.md for the motivation. What is there already:
 - `FetchWorker` goes on after a failed item, but keeps only the exception and the first three titles. It knows title, link, choice and reason of each failed item.
 - `FetchRequest` can fetch single items of a link by the hashes of their ids. `ReadLinks` keeps the items of a link for the chosen period, and for a month at most.
 - Since `keep-links` entries stay until the user removes them. Those whose file is gone are records of their own under keys that start with `gone`, and offer "Download again".
+- Since `show-running-downloads` a running job tells the app its items and their state, running shares stand at the top of the list, and single items can be cancelled.
+- Since `open-where-it-matters` a notification can open the page of its share.
 - Reasons are string resources: a number that changes with each build.
 - Tried on a phone on 2026-12-27: of 50 songs one was lost to a timeout. On an emulator YouTube refused every music track with "Sign in to confirm you're
   not a bot", which Ferry reports as "This content is private or needs a login".
@@ -41,7 +43,8 @@ An unknown name, for example after going back to an older version, reads as "The
 "Sign in" opens the same sheet as the notification does today (`ShareActivity.ask`). The share goes on from there as a new one, and its success removes the failed row.
 
 ### What counts as failed
-A record is written where the job reports a failure today, for each item that is missing, and for the whole link when it could not be read. A login that is needed while the
+Records are written when the job ends, where it reports a failure today: for each item that is missing, and for the whole link when it could not be read. Until then the page of the running share
+shows the failure in the item's place, without a button. A cancelled share writes none. A login that is needed while the
 sheet is on screen is no failure yet, because the sheet goes on with the offer to sign in. If the user then closes the sheet, that is a decision, as a cancel is.
 Links that fail in the sheet before "Download" are not recorded either: nothing was started, and the message is on the screen.
 
@@ -50,8 +53,12 @@ The request carries the share it belongs to. The job fetches the picked items li
 the old share. For this the place has to be that of the pick. A save does that already; a send numbers only the files that arrived, and changes to the same.
 The share moves to the top of the list, as after sending a file again.
 
-The failure record notes the id of the job that retries it. While that job is not finished, the row shows progress instead of the button, also after Ferry was closed. Several
+The failure record notes the id of the job that retries it. While that job is not finished, the row shows progress and an X instead of the button, also after Ferry was closed. Several
 retries run side by side, as shares do.
+
+A retry tells the app its state like any running job, but the list shows it in the failed rows and leaves it out at the top. Otherwise the same item would stand there twice, and nobody would look
+for it at the top after pressing a button further down. The X cancels one item, as for a running share, and the row is a failed one again.
+Rows being retried cannot be selected, like other running ones. So none can be removed while its file is on the way.
 
 If the link's items are no longer kept, the job reads the link again. For a long playlist that takes a while, but happens only after the period or when Android has cleared the cache.
 *Alternative:* store the whole item with the failure. Faster in that rare case, but a second form of the same data that later versions have to read.
@@ -87,6 +94,10 @@ for a paused account. The sheet for the warning exists; it gets the retry to sta
 They are failed records whose reason offers nothing. The sheet reads them together with the downloads. Should such a song get a match later, it can be picked by hand, or comes up again once its
 failed row is removed.
 
+### In the search
+"Failed" is a chip of the same kind as "Deleted", so both together show all entries without a file. Failed items that fit are rows of their own in the results, also with "Files" on, where
+the list has one row for all failures of a share: someone who looks for one song wants to retry that one.
+
 ### Failed rows stay
 The user decided this on 2026-12-27 for all entries: only "Remove" makes Ferry forget one. So the clean-up passes over failures.
 
@@ -99,7 +110,7 @@ row offers more: the reason, and "Retry" with the same choice. A file that is st
 - [YouTube changes the words of its refusal] → it is then reported as today, and nothing else breaks. The words are kept in tests.
 - [Failed rows clutter the list] → one row for each share, and removable, many at once by dragging.
 - [The reason is wrong, and "Retry" is missing where it would help] → sharing the link again always works.
-- [A retry finishes while the user has just removed its row] → the file then appears as a new row. Rare, and nothing is lost.
+- [A share is removed as a whole while one of its items is retried] → the retry goes on, and the file then appears as a new row. Rare, and nothing is lost.
 - [Waiting uses up Android's time for background downloads] → ten minutes at most for each interruption.
 
 ## Migration Plan

@@ -71,12 +71,16 @@ From two failed items of a share on that offer "Retry", Ferry SHALL offer "Retry
 - **THEN** the four others are tried again
 
 ### Requirement: While a retry runs
-Rows being retried SHALL show that Ferry is trying, in place of the button, with the progress where one item is retried. When the user cancels the retry, the row SHALL be back
-with the reason from before.
+Rows being retried SHALL show in their place that Ferry is trying, with the progress and a button that cancels this item, and SHALL NOT be selectable. When the user cancels, the row SHALL be back with
+the reason from before, and the other items of the retry SHALL go on.
 
 #### Scenario: Pressed twice
 - **WHEN** an item is being retried
 - **THEN** it cannot be started a second time
+
+#### Scenario: One of four cancelled
+- **WHEN** four songs are being retried and the user cancels the second
+- **THEN** its row offers "Retry" again with the old reason, and the other three are fetched
 
 #### Scenario: Ferry closed during a retry
 - **WHEN** the user leaves Ferry during a retry and comes back
