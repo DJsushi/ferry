@@ -133,7 +133,7 @@ class FetchWorkerTest {
         return TestListenableWorkerBuilder<FetchWorker>(app).setId(id).setInputData(request.toData()).build()
     }
 
-    private suspend fun listed(): List<Download> = recent.all.first().filter { it.item.startsWith(post) }
+    private suspend fun listed(): List<Download> = recent.all.first().filter { post in it.item }
 
     /** `FileProvider` remembers the folder of the first test that used it. */
     private fun forgetFolders() = FileProvider::class.java.getDeclaredField("sCache").apply { isAccessible = true }.let { (it.get(null) as MutableMap<*, *>).clear() }
@@ -321,7 +321,7 @@ class FetchWorkerTest {
     private val mp3 = Choice(MediaType.AUDIO, Quality.Best, Format.MP3)
     private fun song(n: Int) = MediaItem(
         "https://open.spotify.com/track/$n", MediaInfo("Song $n", null, "open.spotify.com", false, emptySet(), null, null, 200, artist = "Band"),
-        id = "$post song $n", post = "Album", listed = true, cover = "https://i.scdn.co/album",
+        id = "spotify $post $n", post = "Album", listed = true, cover = "https://i.scdn.co/album",
     )
     private val songs = (1..10).map(::song)
     private val matched = mutableListOf<String>()
@@ -365,6 +365,89 @@ class FetchWorkerTest {
     @Test fun `a send tells the sheet which songs are missing`() = runBlocking {
         val result = fetchSongs(songs.take(5), ShareAction.SEND).doWork()
         assertEquals(listOf("Song 4"), result.outputData.getStringArray(FetchWorker.MISSING)!!.toList())
+    }
+
+    // The same song under two Spotify ids
+
+    private val bestOf = "https://open.spotify.com/playlist/${post.replace("-", "")}"
+
+    /**
+     * Saves or sends the songs with these numbers from a playlist: 1 and 11 are one song in two editions of its album, as are 2 and 12;
+     * 21 is song 1 on another album.
+     */
+    private fun fetchEditions(vararg picked: Int, action: ShareAction = ShareAction.SAVE, choice: Choice = mp3): CoroutineWorker {
+        val listed = picked.map(::song)
+        ReadLinks.of(app).put(bestOf, listed)
+        FetchWorker.item = { _, url, site ->
+            matched += url
+            val id = url.substringAfterLast('/').toInt()
+            val n = id % 10
+            song(id).copy(
+                url = "https://music.youtube.com/watch?v=$n", listed = false,
+                info = MediaInfo("Video $n", null, site, true, setOf(720), "opus", null),
+                spotify = SpotifyTrack("Song $n", listOf("Band"), if (id > 20) "Best of" else "Album", if (id > 10) "1974" else "1973", 200, null, number = n),
+            )
+        }
+        FetchWorker.ytDlp = { _, args, _ ->
+            downloads++
+            File(File(args[args.indexOf("--load-info-json") + 1]).parentFile, "media.mp3").writeText("abc")
+        }
+        val request = FetchRequest(action, choice, bestOf, picks = listed.map { it.id.hashCode() })
+        return TestListenableWorkerBuilder<FetchWorker>(app).setInputData(request.toData()).build()
+    }
+    private var downloads = 0
+    private fun ids(vararg numbers: Int) = numbers.map { "spotify $post $it" }
+
+    @Test fun `the other edition of a saved song is not downloaded, and not even matched the next time`() = runBlocking {
+        fetchEditions(1).doWork()
+        assertEquals(Result.success(), fetchEditions(11, 12).doWork())
+        assertEquals(2, downloads)
+        assertEquals(listOf("Song 1.mp3", "Song 2.mp3"), media.names.values.map { it.substringAfter(" - ") })
+        assertEquals(listOf(ids(1, 11), ids(12)), listed().map { it.ids })
+        matched.clear()
+        assertEquals(Result.success(), fetchEditions(11, 12).doWork())
+        assertEquals(emptyList<String>(), matched)
+        assertEquals(2, downloads)
+    }
+
+    @Test fun `a song on another album or in another format is downloaded`() = runBlocking {
+        fetchEditions(1).doWork()
+        fetchEditions(21).doWork()
+        assertEquals(2, downloads)
+        fetchEditions(11, choice = mp3.copy(format = Format.ORIGINAL)).doWork()
+        assertEquals(3, downloads)
+        assertEquals(3, listed().size)
+    }
+
+    @Test fun `both editions in one save give one file, in its place in the list`() = runBlocking {
+        assertEquals(Result.success(), fetchEditions(1, 2, 11).doWork())
+        assertEquals(2, downloads)
+        assertEquals(2, media.names.size)
+        assertEquals(listOf(ids(1, 11), ids(2)), listed().map { it.ids })
+        assertEquals(listOf(0, 1), listed().map { it.place })
+        assertEquals(listOf("Saved · 2 photos · 6 B"), told()) // the stand-in for the gallery calls everything a photo
+        assertEquals(Result.success(), fetchEditions(1, 2, 11).doWork()) // now known by both ids
+        assertEquals(listOf(ids(1, 11), ids(2)), listed().map { it.ids })
+        assertEquals(2, media.names.size)
+    }
+
+    @Test fun `both editions in one send give one file and no failure`() = runBlocking {
+        val worker = fetchEditions(1, 2, 11, action = ShareAction.SEND)
+        val result = worker.doWork()
+        assertEquals(0, result.outputData.getInt(FetchWorker.FAILED, -1))
+        assertEquals(emptyList<String>(), result.outputData.getStringArray(FetchWorker.MISSING)!!.toList())
+        assertEquals(2, downloads)
+        assertEquals(listOf(ids(1, 11), ids(2)), recent.handedOver(worker.id.hashCode()).map { it.ids })
+    }
+
+    @Test fun `a sent song saved from its other edition is in the library once, whichever id is saved next`() = runBlocking {
+        fetchEditions(1, action = ShareAction.SEND).doWork()
+        fetchEditions(11).doWork()
+        fetchEditions(1).doWork()
+        fetchEditions(11).doWork()
+        assertEquals(1, downloads)
+        assertEquals(1, media.names.size)
+        assertEquals(setOf(ShareAction.SAVE to ids(1, 11), ShareAction.SEND to ids(1, 11)), listed().map { it.action to it.ids }.toSet())
     }
 
     // Posts read with the account
