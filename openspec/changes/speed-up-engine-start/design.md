@@ -89,6 +89,18 @@ message for the photo post, which Ferry cannot save. Downloading is from the tap
 
 Compiling took about 4 seconds after a fresh installation, and longer while links were running.
 
+### Measured on a Pixel 8 Pro on 2026-12-27
+Medians of three tries, debug builds, Ferry closed before each try, over Wi-Fi. Reading starts when Ferry gets the link, so
+Android's time to start the app is not in it. YouTube is missing, see "Follow-ups" in `tasks.md`.
+
+| | before | after |
+|---|---|---|
+| Read a TikTok photo post | 15.0 s | 2.7 s |
+| Read a TikTok video | 9.7 s | 3.5 s |
+| Download that TikTok video | 9.4 s | 3.3 s |
+
+Compiling took 11.7 seconds.
+
 ## Risks / Trade-offs
 
 - [yt-dlp renames a reader] → links of that site fail after an engine update. A unit test holds the

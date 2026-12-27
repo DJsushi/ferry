@@ -31,7 +31,8 @@
 
 ## Follow-ups
 
-- 5.5 waits for the user's phone. Until then nothing here ran on an ARM device, and no compile time is known for one.
+- 5.5 lacks the YouTube link. On 2026-12-27 YouTube answered "Sign in to confirm you're not a bot" on the emulator, to the
+  code from before this change as well, probably after too many test requests from one connection. TikTok is measured.
 - Not checked: Android 9 (`Ferry_API_28`), and preparing after an update started by hand in the settings. That one starts the
   same background job as Ferry's start does.
 - YouTube answered 403 twice in 15 downloads from a kept reading, both times for the same track, whose address worked again
