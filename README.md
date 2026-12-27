@@ -71,6 +71,7 @@ can send them again without another download.
 | Instagram | Photos, videos and posts with several of them |
 | X | Photos, videos and posts with several of them |
 | Reddit | Videos hosted by Reddit |
+| TikTok | Videos. Photo posts do not work |
 | Facebook | Public videos and reels |
 | Spotify | Single tracks. Ferry finds the same song on YouTube Music and downloads it from there |
 

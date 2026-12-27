@@ -2,7 +2,7 @@
 
 ## 1. Measure first
 
-- [ ] 1.1 Measure on the emulator how long a SoundCloud set of about 50 tracks takes when read in full, and whether SoundCloud refuses any; verify that both numbers are in `design.md`
+- [x] 1.1 Measure on the emulator how long a SoundCloud set of about 50 tracks takes when read in full, and whether SoundCloud refuses any; verify that both numbers are in `design.md`
 - [ ] 1.2 Tell the user the numbers from 1.1 if a set of 50 takes longer than 20 seconds or tracks are missing, and ask whether reading in full stays; verify that `design.md` has the answer
 
 ## 2. SoundCloud
@@ -20,8 +20,8 @@
 
 ## 4. TikTok
 
-- [ ] 4.1 Leave profile links out of `holdsOne`; verify tests written first in `SharedLinkTest` for profile, video and short links, with and without a query
-- [ ] 4.2 Add TikTok to the README; verify that the line says that photo posts do not work
+- [x] 4.1 Leave profile links out of `holdsOne`; verify tests written first in `SharedLinkTest` for profile, video and short links, with and without a query
+- [x] 4.2 Add TikTok to the README; verify that the line says that photo posts do not work
 
 ## 5. Integration
 

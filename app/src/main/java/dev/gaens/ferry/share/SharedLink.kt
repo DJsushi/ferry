@@ -24,7 +24,7 @@ data class SharedLink(val url: String, val site: String, val kind: Kind) {
 
     companion object {
         private val HOLDS_ONE = Regex(
-            """^https?://([a-z0-9-]+\.)*(reddit\.com/|redd\.it/|tiktok\.com/|instagram\.com/([^/]+/)?(reels?|tv)/|youtube\.com/(shorts/|live/|watch\?(.*&)?v=))""",
+            """^https?://([a-z0-9-]+\.)*(reddit\.com/|redd\.it/|tiktok\.com/(?!@[^/]+/?([?#]|$))|instagram\.com/([^/]+/)?(reels?|tv)/|youtube\.com/(shorts/|live/|watch\?(.*&)?v=))""",
             RegexOption.IGNORE_CASE,
         )
         private val TRACKING = Regex("si|igsh|igshid|feature|utm_.*")
