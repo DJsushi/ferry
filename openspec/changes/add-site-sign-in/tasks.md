@@ -33,11 +33,13 @@ open as few posts as possible.
 
 ## 5. Integration
 
-- [ ] 5.1 With a signed-in account, save a private post with several items; verify the files, that one yes was enough and one page was opened, and that no cookie shows up in `adb logcat` or in the cache folder afterwards
+- [x] 5.1 With a signed-in account, save a private post with several items; verify the files, that one yes was enough and one page was opened, and that no cookie shows up in `adb logcat` or in the cache folder afterwards
 - [ ] 5.2 Send the same post again with a site default: notification, tap, question, sent file; verify that no page was opened for files Ferry still has
 - [x] 5.3 Share a public post while signed in; verify that no page was opened with the account
-- [ ] 5.4 Repeat 5.1 in the minified release build; verify the same result and an APK under 100 MB
+- [x] 5.4 Repeat 5.1 in the minified release build; verify the same result and an APK under 100 MB
 
 ## 6. Follow-ups
 
 - [ ] 6.1 Sign in from a share with a code from another app: the sign-in page can be found again among the recent apps (checked on the emulator), but coming back that way leaves the launcher in front once it closes, not the sheet. Verify on the phone whether the share is still there
+- [ ] 6.2 Download a private post with a video through the finished Ferry. On the user's phone (2026-12-27, minified build) two private photos came through with one page; a private video was only downloaded with the test app of task 1.2; no such post was at hand
+- [ ] 6.3 (rest of 5.2) Share the same private post twice, with "Try" each time; verify that the second share opens no page. On the phone it did open one, because Instagram's links differ at every share; fixed in `SharedLink.withoutTracking` and tested, but not repeated with an account. The notification, its tap and the reuse of saved files were seen to work
