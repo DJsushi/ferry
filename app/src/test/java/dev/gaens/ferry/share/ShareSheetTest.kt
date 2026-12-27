@@ -13,6 +13,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -452,6 +453,16 @@ class ShareSheetTest {
         compose.waitForIdle()
         assertEquals(Options.PHOTO, sent.single().choice)
         assertEquals("https://example.com/1.jpg", sent.single().target?.url)
+    }
+
+    @Test fun `the title comes first, then the buttons, then the thumbnails`() {
+        sharePost((1..80).map { video(it, "Part $it") })
+        val count = compose.onNodeWithText("instagram.com · 0 of 80 picked").getUnclippedBoundsInRoot()
+        val pick = compose.onNodeWithText("Pick all").getUnclippedBoundsInRoot()
+        val show = compose.onNodeWithText("Show all").getUnclippedBoundsInRoot()
+        val tile = compose.onNodeWithContentDescription("Part 1, Video").getUnclippedBoundsInRoot()
+        assertTrue(count.bottom <= pick.top && pick.bottom <= tile.top)
+        assertEquals(pick.top, show.top)
     }
 
     @Test fun `show all lists titles, keeping the picks both ways`() {

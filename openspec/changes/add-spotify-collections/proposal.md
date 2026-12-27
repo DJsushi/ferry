@@ -18,6 +18,8 @@ many items from other sites, and finds single Spotify songs on YouTube Music. Wh
 - Where there is "Show all", nothing is picked when the sheet opens, on every site. Today the first item is, and a search would hide that.
 - Each song there shows its artist and its own cover.
 - "Pick all" for links with several items, on every site. During a search it picks what was found, and "Undo" brings back the earlier picks. Today a whole album would need a tap for each song.
+- The title and the notes of a link with several items stand above the covers, with "Pick all" and "Show all" between them, on every site.
+- The progress bar of several items no longer jumps back and forth: it stands still while an item is looked up or converted.
 - Songs from Spotify get their track number as a tag, so that music apps play an album in order. This applies to single songs too.
 - Podcasts stay unsupported. Shows and episodes get a message of their own instead of "Albums and playlists aren't supported yet".
 
@@ -34,7 +36,7 @@ None.
 - `share-intake`: Spotify albums, playlists and artists are accepted; only podcasts are turned away.
 - `music-link-resolution`: how the songs of an album, playlist or artist are read and matched.
 - `item-picker`: the list on a screen of its own, search, picking all items at once, and what is picked at first.
-- `media-delivery`: the notification names missing items.
+- `media-delivery`: the notification names missing items, and its bar never goes back.
 - `media-fetch`: the track number among the tags of a Spotify song.
 
 ## Impact

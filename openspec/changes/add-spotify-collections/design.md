@@ -84,9 +84,15 @@ The number of finds is announced to screen readers once typing pauses. Back and 
 
 ### "Pick all"
 A text button. On the list's screen it stands beside "Done", as in the mock-up; with large text the two stand below each other. In the sheet it stands beside
-"Show all", on a line of its own below the title. Beside "Download 150 - about 505 MB" there is too little room at 360 dp: a tap on "Pick all" would break
+"Show all", on a line of its own right above the covers, with the title and the notes above it. Below the notes, where
+the two buttons stood first, they looked lost on a phone. Their words line up with the title and the edge of the sheet. Beside "Download 150 - about 505 MB" there is too little room at 360 dp: a tap on "Pick all" would break
 the line and could move "Download" under the finger. It turns into "Pick none" when all are picked, and during a search into "Pick these 8" or "Unpick these 8". It is offered from two items on, on every site.
 Each use offers "Undo" in a snackbar, as removing files does, because it can wipe out many picks made by hand.
+
+### The bar never goes back
+Each item is an equal share of the bar. While an item is looked up, converted or tagged there is no percentage, and that counted as 0 % of the item: the bar fell
+back at the end of each song and then leapt ahead. Now it keeps the highest value it has shown, so it stands still in the meantime.
+*Alternative:* shares by size. Unknown for songs until it is their turn.
 
 ### Nothing picked where there is a list
 Today the first item is picked when the sheet opens. With a search this pick is out of sight: whoever looks for an artist and presses "Pick these 30" would get
@@ -106,7 +112,7 @@ Shows and episodes are told apart from the address, before anything is asked fro
 - [The two `spclient` addresses are undocumented and may close] → only songs past the 100th are lost, and the sheet says so.
 - [Spotify or YouTube Music slow Ferry down after many songs] → songs are fetched one after another, so requests are spread out. Checked with 50 songs in the tasks.
 - [The search finds songs that the user did not mean] → typos only count when nothing matches exactly; the limits are covered by tests.
-- ["Download" is disabled at first and seems broken] → "Pick all" and "Show all" stand right below the count of picks; looked at in the tasks.
+- ["Download" is disabled at first and seems broken] → "Pick all" and "Show all" stand between the count of picks and the covers; looked at in the tasks.
 - [Spotify slows down requests for covers] → rows keep their plain box; nothing else depends on it.
 - [A wrong match goes unnoticed in a long list] → the same strict rules as today: rather no song than a doubtful one.
 - [Each song's page is about 320 KB before compression] → small against the song itself.

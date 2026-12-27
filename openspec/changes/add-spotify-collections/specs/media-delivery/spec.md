@@ -18,3 +18,21 @@ many and why, and name the first three of those that have a name.
 #### Scenario: Five songs missing
 - **WHEN** five of 150 songs of a playlist could not be fetched
 - **THEN** the unfolded notification names three of them and says that there are two more
+
+### Requirement: Readable progress notification
+The progress notification SHALL show the picture and title of what is fetched and its estimated size
+where that is known. For several items it SHALL show the post's title and which item is being fetched.
+Between two items only the bar SHALL change. For several items each SHALL be an equal share of the bar, and the bar
+SHALL NOT go back, neither in the notification nor in the sheet.
+
+#### Scenario: Second of three
+- **WHEN** the second of three items of a post is being fetched, about 13 MB in all
+- **THEN** the notification shows the post's title, "2 of 3" and "about 13 MB", and the text stays the same until the third starts
+
+#### Scenario: Converting the first of three
+- **WHEN** the first of three songs is downloaded and being converted, and then the second is looked up
+- **THEN** the bar stays at a third until the second song's download starts
+
+#### Scenario: Unknown size
+- **WHEN** the size of an item is not known
+- **THEN** the notification leaves the size out

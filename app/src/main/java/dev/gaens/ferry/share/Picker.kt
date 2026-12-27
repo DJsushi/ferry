@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -32,6 +33,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -42,7 +44,10 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import dev.gaens.ferry.R
 import dev.gaens.ferry.resolve.MediaItem
 import dev.gaens.ferry.resolve.spotify.SpotifyList
@@ -58,23 +63,29 @@ private const val LIST_FROM = 7
 /** Whether the sheet also offers [items] as a list: when there are many, and for songs, as an album's all show the same cover. */
 fun hasList(items: List<MediaItem>) = items.size >= LIST_FROM || items.size > 1 && items.none { it.info.photo || it.info.hasVideo }
 
+/** Wider by [by] on both sides, so that the words of text buttons line up with what is above and below them. */
+private fun Modifier.outset(by: Dp) = layout { content, limits ->
+    val row = content.measure(limits.offset(horizontal = 2 * by.roundToPx()))
+    layout(row.width - 2 * by.roundToPx(), row.height) { row.place(-by.roundToPx(), 0) }
+}
+
 /** The items of a link that holds several, as a strip of thumbnails. */
 @Composable
 fun Picker(items: List<MediaItem>, picks: Collection<String>, onToggle: (id: String) -> Unit, onPick: (ids: List<String>, on: Boolean) -> Unit, onShowAll: () -> Unit) {
     val named = tellApart(items.map { it.info.title })
     Column {
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            itemsIndexed(items, key = { _, it -> it.id }) { i, item -> Tile(item, name(item, named, i, items.size), item.id in picks) { onToggle(item.id) } }
-        }
-        Text(items[0].post ?: items[0].info.title, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(items[0].post ?: items[0].info.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         val notes = listOfNotNull(
             stringResource(R.string.picked_count, items[0].info.site, items.count { it.id in picks }, items.size), part(items)?.invoke(),
             if (items[0].listed && items[0].info.site == "open.spotify.com") stringResource(R.string.from_youtube_music) else null,
         )
         notes.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+        FlowRow(Modifier.fillMaxWidth().outset(ButtonDefaults.TextButtonContentPadding.calculateLeftPadding(LayoutDirection.Ltr)), Arrangement.SpaceBetween) {
             PickAll(items, picks, searching = false, onPick)
             if (hasList(items)) TextButton(onShowAll) { Text(stringResource(R.string.show_all)) }
+        }
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            itemsIndexed(items, key = { _, it -> it.id }) { i, item -> Tile(item, name(item, named, i, items.size), item.id in picks) { onToggle(item.id) } }
         }
     }
 }

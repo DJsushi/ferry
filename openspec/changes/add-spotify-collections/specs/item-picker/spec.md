@@ -102,7 +102,7 @@ no names of their own, there SHALL be no search field.
 
 ### Requirement: Pick all
 When a link holds several items, the sheet SHALL offer "Pick all", which picks every item. When all are picked, it SHALL offer "Pick none" in its place.
-Both SHALL be there in the sheet and in the list, and work with a screen reader. During a search they SHALL only pick or unpick the items found, and say
+Both SHALL be there in the sheet, right above the thumbnails and below the title, and in the list, and work with a screen reader. During a search they SHALL only pick or unpick the items found, and say
 how many. After each of these Ferry SHALL offer "Undo" for a short time, which brings back the picks from before.
 
 #### Scenario: Whole album

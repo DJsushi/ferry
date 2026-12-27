@@ -25,6 +25,9 @@
 - [x] 3.9 Say "The first 100 of 150" in the sheet and the list, that an artist's songs are the most played, and that songs come from YouTube Music; verify UI tests written first
 - [x] 3.10 Look at the sheet and the list on the emulator at 360 x 640 dp, with the keyboard, with normal and the largest text, in light and dark, and in landscape; also with a YouTube playlist, a post with ten photos, and TalkBack or, if it is not there, the tree it reads
 
+- [x] 3.11 Move the title and notes above the covers, with "Pick all" and "Show all" between them; verify a UI test of the order written first, and look at it on the emulator with normal and the largest text
+- [x] 3.12 Keep the bar of several items from going back; verify a unit test written first: converting, looking up the next song, a second try
+
 ## 4. Texts
 
 - [x] 4.1 Change Spotify's row on the help screen and in the README, and the messages; verify the existing tests of both, with the changed expectation about albums and playlists told to the user first
@@ -48,3 +51,4 @@
 - In landscape on a small phone the open keyboard leaves about one row of the list. Closing it shows three.
 - 5.1 to 5.4 wait for downloads from YouTube Music to work again: still refused on the emulator half an hour later, in the debug and the minified release build.
   Everything before the download works in both. APKs: 55.7, 49.1 and 58.7 MB.
+- On 2026-12-27 three songs of a playlist arrived on a phone, so YouTube's check does not hit every device. 5.1 to 5.4 are still open.
