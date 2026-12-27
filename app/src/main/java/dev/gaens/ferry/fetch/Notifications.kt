@@ -71,9 +71,9 @@ class Notifications(private val context: Context, private val job: UUID, private
     }
 
     /** Tapping it opens Ferry's list. [failed] more items could not be fetched, for [reasons]. */
-    fun savedSeveral(title: String, uris: List<Uri>, failed: Int = 0, reasons: List<Int> = emptyList(), picture: Bitmap? = null): Notification = result(
+    fun savedSeveral(title: String, uris: List<Uri>, failed: Int = 0, reasons: List<Int> = emptyList(), picture: Bitmap? = null, missing: List<String> = emptyList()): Notification = result(
         title,
-        listOfNotNull(failures(uris.size, failed, reasons), "${context.getString(R.string.saved)} · ${contents(uris)}"),
+        listOfNotNull(failures(uris.size, failed, reasons), missing(failed, missing), "${context.getString(R.string.saved)} · ${contents(uris)}"),
         if (failed == 0) android.R.drawable.stat_sys_download_done else android.R.drawable.stat_notify_error,
         picture,
     ).setContentIntent(openList()).build()
@@ -84,10 +84,10 @@ class Notifications(private val context: Context, private val job: UUID, private
             .setContentIntent(openList()).build()
 
     /** For a send whose sheet the user left; tapping it opens the share menu. */
-    fun readyToSend(title: String, uris: List<Uri>, mimeType: String, failed: Int = 0, reasons: List<Int> = emptyList(), picture: Bitmap? = null): Notification =
+    fun readyToSend(title: String, uris: List<Uri>, mimeType: String, failed: Int = 0, reasons: List<Int> = emptyList(), picture: Bitmap? = null, missing: List<String> = emptyList()): Notification =
         result(
             title,
-            listOfNotNull(failures(uris.size, failed, reasons), "${context.getString(R.string.channel_ready)} · ${contents(uris)}", context.getString(R.string.tap_to_pick)),
+            listOfNotNull(failures(uris.size, failed, reasons), missing(failed, missing), "${context.getString(R.string.channel_ready)} · ${contents(uris)}", context.getString(R.string.tap_to_pick)),
             android.R.drawable.stat_sys_download_done, picture, READY,
         )
             .setPriority(NotificationCompat.PRIORITY_HIGH) // Android 7, which has no channels
@@ -118,6 +118,14 @@ class Notifications(private val context: Context, private val job: UUID, private
         if (failed == 0) null
         else (listOf(context.getString(R.string.some_failed, failed, fetched + failed)) + reasons.map(::reason)).joinToString(" ")
 
+    /** The first few of the [failed] items by name, where they have one. */
+    private fun missing(failed: Int, names: List<String>): String? {
+        if (names.isEmpty()) return null
+        val shown = names.take(NAMED).joinToString(", ") { if (it.length <= 40) it else it.take(39) + "…" }
+        val more = failed - names.take(NAMED).size
+        return if (more > 0) context.getString(R.string.missing_more, shown, more) else context.getString(R.string.missing, shown)
+    }
+
     /** The first of [lines] shows at once, the others when the notification is unfolded. */
     private fun result(title: String, lines: List<String>, icon: Int, picture: Bitmap?, channel: String = RESULT) = NotificationCompat.Builder(context, channel)
         .setSmallIcon(icon).setContentTitle(title).setContentText(lines[0]).setLargeIcon(picture).setAutoCancel(true)
@@ -137,6 +145,8 @@ class Notifications(private val context: Context, private val job: UUID, private
     }
 
     companion object {
+        /** How many missing items a notification names. */
+        const val NAMED = 3
         private const val PROGRESS = "progress"
         private const val RESULT = "result"
         const val READY = "ready"

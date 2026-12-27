@@ -39,6 +39,7 @@ import dev.gaens.ferry.resolve.ReadLinks
 import dev.gaens.ferry.resolve.Readings
 import dev.gaens.ferry.resolve.ShareFailure
 import dev.gaens.ferry.resolve.SignedInPage
+import dev.gaens.ferry.resolve.spotify.SpotifyTrack
 import dev.gaens.ferry.share.ShareAction
 import java.io.File
 import java.io.IOException
@@ -166,11 +167,13 @@ class FetchWorkerTest {
     private val engine = FetchWorker.ytDlp
     private val resolver = FetchWorker.resolve
     private val account = FetchWorker.withAccount
+    private val item = FetchWorker.item
 
     @After fun tearDown() {
         FetchWorker.ytDlp = engine
         FetchWorker.resolve = resolver
         FetchWorker.withAccount = account
+        FetchWorker.item = item
         server.close()
         forgetFolders()
     }
@@ -310,6 +313,58 @@ class FetchWorkerTest {
         job.cancelAndJoin()
         assertEquals(1, calls)
         assertEquals(emptyList<Download>(), listed())
+    }
+
+    // Songs of a Spotify album: listed, and each matched when it is its turn
+
+    private val album = "https://open.spotify.com/album/${post.replace("-", "")}"
+    private val mp3 = Choice(MediaType.AUDIO, Quality.Best, Format.MP3)
+    private fun song(n: Int) = MediaItem(
+        "https://open.spotify.com/track/$n", MediaInfo("Song $n", null, "open.spotify.com", false, emptySet(), null, null, 200, artist = "Band"),
+        id = "$post song $n", post = "Album", listed = true, cover = "https://i.scdn.co/album",
+    )
+    private val songs = (1..10).map(::song)
+    private val matched = mutableListOf<String>()
+
+    /** Saves or sends [picked]; song 4 has no match. */
+    private fun fetchSongs(picked: List<MediaItem> = songs, action: ShareAction = ShareAction.SAVE): CoroutineWorker {
+        ReadLinks.of(app).put(album, songs)
+        FetchWorker.item = { _, url, site ->
+            matched += url
+            val n = url.substringAfterLast('/').toInt()
+            if (n == 4) throw ShareFailure(R.string.no_matching_song)
+            song(n).copy(
+                url = "https://music.youtube.com/watch?v=$n", listed = false,
+                info = MediaInfo("Video $n", null, site, true, setOf(720), "opus", null),
+                spotify = SpotifyTrack("Song $n", listOf("Band"), "Album", "1973", 200, null, number = n),
+            )
+        }
+        FetchWorker.ytDlp = { _, args, _ -> File(File(args[args.indexOf("--load-info-json") + 1]).parentFile, "media.mp3").writeText("abc") }
+        val request = FetchRequest(action, mp3, album, picks = picked.map { it.id.hashCode() })
+        return TestListenableWorkerBuilder<FetchWorker>(app).setInputData(request.toData()).build()
+    }
+
+    @Test fun `a song without a match does not stop the album, and is named`() = runBlocking {
+        assertEquals(Result.success(), fetchSongs().doWork())
+        assertEquals((1..10).filter { it != 4 }.map { "Song $it" }, listed().map { it.title })
+        assertEquals("Album", listed().first().post)
+        val lines = shadowOf(app.getSystemService(NotificationManager::class.java)).allNotifications.single().extras.getCharSequence(NotificationCompat.EXTRA_BIG_TEXT).toString().lines()
+        assertEquals("1 of 10 couldn't be downloaded. No matching song found on YouTube Music", lines[0])
+        assertEquals("Missing: Song 4", lines[1])
+    }
+
+    @Test fun `a song fetched before is neither matched nor downloaded again`() = runBlocking {
+        fetchSongs(listOf(songs[1])).doWork()
+        assertEquals(listOf("https://open.spotify.com/track/2"), matched)
+        matched.clear()
+        assertEquals(Result.success(), fetchSongs(songs.take(3)).doWork())
+        assertEquals(listOf("https://open.spotify.com/track/1", "https://open.spotify.com/track/3"), matched)
+        assertEquals(listOf("Song 1", "Song 2", "Song 3"), listed().map { it.title })
+    }
+
+    @Test fun `a send tells the sheet which songs are missing`() = runBlocking {
+        val result = fetchSongs(songs.take(5), ShareAction.SEND).doWork()
+        assertEquals(listOf("Song 4"), result.outputData.getStringArray(FetchWorker.MISSING)!!.toList())
     }
 
     // Posts read with the account

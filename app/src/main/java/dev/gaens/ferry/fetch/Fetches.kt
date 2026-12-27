@@ -19,6 +19,7 @@ sealed interface FetchState {
     /** [failed] counts the picked items that are not among [uris], and [reasons] says why, as string resources. */
     data class Done(
         val title: String, val uris: List<Uri>, val mimeType: String, val failed: Int = 0, val reasons: List<Int> = emptyList(), val thumbnail: String? = null,
+        val missing: List<String> = emptyList(),
     ) : FetchState
     /** With [loginNeeded] the link needs an account that the job could not use. */
     data class Failed(val messageRes: Int, val loginNeeded: Boolean = false) : FetchState
@@ -53,6 +54,7 @@ object Fetches {
             else FetchState.Done(
                 out.getString(FetchWorker.TITLE)!!, files.map { it.uri(context) }, out.getString(FetchWorker.MIME_TYPE)!!,
                 out.getInt(FetchWorker.FAILED, 0), out.getIntArray(FetchWorker.REASONS)?.toList().orEmpty(), files[0].thumbnail,
+                out.getStringArray(FetchWorker.MISSING)?.toList().orEmpty(),
             )
         }
         WorkInfo.State.FAILED -> FetchState.Failed(

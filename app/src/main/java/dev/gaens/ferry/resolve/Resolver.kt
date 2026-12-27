@@ -57,6 +57,9 @@ data class MediaItem(
     val top: Boolean = false,
 ) : Serializable
 
+/** Whether [titles] tell the items of a link apart. On Instagram all of a post share one, "Photo by" or "Video by" someone. */
+fun tellApart(titles: List<String>) = titles.map { it.replaceFirst("Photo by", "Video by") }.distinct().size > 1
+
 /** Turns a shared link into items; the seam that lets tests give the sheet a fake. */
 fun interface LinkResolver {
     suspend fun resolve(link: SharedLink): List<MediaItem>

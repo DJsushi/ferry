@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.gaens.ferry.R
 import dev.gaens.ferry.resolve.MediaItem
+import dev.gaens.ferry.resolve.tellApart
 import dev.gaens.ferry.ui.Fade
 import dev.gaens.ferry.ui.effects
 
@@ -50,8 +51,7 @@ private const val LIST_FROM = 7
 @Composable
 fun Picker(items: List<MediaItem>, picked: List<MediaItem>, showAll: Boolean, onShowAll: (Boolean) -> Unit, onToggle: (id: String) -> Unit) {
     val ids = picked.map { it.id }.toSet()
-    // On Instagram all items of a post share a title, "Photo by" or "Video by" someone.
-    val named = items.map { it.info.title.replaceFirst("Photo by", "Video by") }.distinct().size > 1
+    val named = tellApart(items.map { it.info.title })
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Fade(showAll, resize = true) { all ->
             if (all) LazyColumn(Modifier.heightIn(max = 320.dp)) {

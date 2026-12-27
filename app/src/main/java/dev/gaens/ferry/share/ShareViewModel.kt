@@ -42,6 +42,7 @@ sealed interface ShareEnd {
     /** Hand the files to the Android share menu; [failed] more could not be fetched, for [reasons]. */
     data class Send(
         val title: String, val uris: List<Uri>, val mimeType: String, val failed: Int = 0, val reasons: List<Int> = emptyList(), val thumbnail: String? = null,
+        val missing: List<String> = emptyList(),
     ) : ShareEnd
     data object Close : ShareEnd
 }
@@ -266,7 +267,7 @@ class ShareViewModel(
         send(id, request).collect {
             when (it) {
                 is FetchState.Running -> state.value = SheetState.Fetching(item, it.percent, count)
-                is FetchState.Done -> end.value = ShareEnd.Send(it.title, it.uris, it.mimeType, it.failed, it.reasons, it.thumbnail)
+                is FetchState.Done -> end.value = ShareEnd.Send(it.title, it.uris, it.mimeType, it.failed, it.reasons, it.thumbnail, it.missing)
                 is FetchState.Failed -> if (it.loginNeeded && accounts != null) {
                     // A finished job's id cannot be used again.
                     val old = id

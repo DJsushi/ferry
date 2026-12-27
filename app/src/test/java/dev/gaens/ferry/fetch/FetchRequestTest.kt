@@ -31,6 +31,12 @@ class FetchRequestTest {
         assertNull(request.size)
     }
 
+    @Test fun `a song's tags go along`() {
+        val target = FetchTarget("https://music.youtube.com/watch?v=x", "Song", artist = "A", album = "B", year = 1987, number = 7)
+        val request = FetchRequest(ShareAction.SAVE, Choice(MediaType.AUDIO, Quality.Best, Format.MP3), "https://open.spotify.com/track/x", target)
+        assertEquals(request, FetchRequest.from(request.toData()))
+    }
+
     @Test fun `the size goes along where it is known`() {
         val photo = Listing.photo("site 1", "https://example.com/a.jpg", null, "Photo", "example.com", null)
         val item = photo.copy(info = photo.info.copy(streams = photo.info.streams.map { it.copy(size = 5000) }))

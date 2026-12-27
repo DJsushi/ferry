@@ -8,9 +8,9 @@
 
 ## 2. From the list to the file
 
-- [ ] 2.1 Turn the songs into listed items and match each at its download; verify tests of `FetchWorker` written first: nine of ten saved when one has no match with the reason told, and a song fetched before is not fetched again
+- [x] 2.1 Turn the songs into listed items and match each at its download; verify tests of `FetchWorker` written first: nine of ten saved when one has no match with the reason told, and a song fetched before is not fetched again
 - [ ] 2.2 Read the track number from the song's page and write it as a tag; verify unit tests written first for the page and the engine's input, and read the tags of a downloaded MP3 and an original file
-- [ ] 2.3 Name the first three missing items in the notification; verify unit tests written first: one, three and five missing, items without a name, and very long titles
+- [x] 2.3 Name the first three missing items in the notification; verify unit tests written first: one, three and five missing, items without a name, and very long titles
 
 ## 3. The sheet and the list
 

@@ -33,6 +33,7 @@ import dev.gaens.ferry.resolve.Resolver
 import dev.gaens.ferry.resolve.ShareFailure
 import dev.gaens.ferry.resolve.SignedInPage
 import dev.gaens.ferry.resolve.at
+import dev.gaens.ferry.resolve.tellApart
 import dev.gaens.ferry.share.ShareAction
 import dev.gaens.ferry.share.ShareActivity
 import dev.gaens.ferry.share.SharedLink
@@ -90,15 +91,18 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
             title = if (picks.size == 1) picks[0].target.title else picks[0].post ?: applicationContext.getString(R.string.items, picks.size)
             thumbnail = picks[0].target.thumbnail
             val failures = mutableListOf<Exception>()
+            val missing = mutableListOf<String>()
+            val named = tellApart(picks.map { it.target.title })
             val fetched = mutableListOf<Fetched>()
             reporting(title, thumbnail, picks) { progress ->
                 picks.forEachIndexed { i, pick ->
-                    attempt(failures) {
+                    val done = attempt(failures) {
                         val item = fetch(pick, i, request.action, link) { progress(i, it) }
                         // Not to be stopped halfway: Ferry would not know the file and save it again.
                         if (saves) withContext(NonCancellable) { delivered += save(item, link.site, picks[0].post, i, start - i) }
                         else fetched += item
                     }
+                    if (done == null && named) missing += pick.target.title
                     if (saves) File(dir, "$i").deleteRecursively()
                 }
             }
@@ -106,7 +110,7 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
             val picture = if (saves || id !in Fetches.onScreen) notifications.picture(thumbnail) else null
             if (saves) recent.clean() else delivered += send(fetched, link.site, picks[0].post, failures)
             if (delivered.isEmpty()) throw failures.first()
-            done(request.action, title, picture, delivered, failures)
+            done(request.action, title, picture, delivered, failures, missing.filter { it.isNotBlank() }.take(Notifications.NAMED))
         } catch (e: CancellationException) {
             val saved = if (saves) delivered.mapNotNull { it.uri } else emptyList()
             if (saved.isNotEmpty()) notifications.showResult(notifications.stopped(title, saved, count))
@@ -201,7 +205,7 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         progress(null)
         reuse(pick, action)?.let { return it }
         if (pick.listed) {
-            val item = Resolver.item(applicationContext, pick.target.url, link.site)
+            val item = item(applicationContext, pick.target.url, link.site)
             return fetch(Pick(FetchTarget.of(item), Options.fit(pick.choice, item.info), pick.size), number, action, link, progress)
         }
         Log.i(TAG, "$action ${pick.target.id}: fetch")
@@ -337,7 +341,7 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         return Delivered(uri, mimeType, item.choice, download, undo)
     }
 
-    private fun done(action: ShareAction, title: String, picture: Bitmap?, delivered: List<Delivered>, failures: List<Exception>): Result {
+    private fun done(action: ShareAction, title: String, picture: Bitmap?, delivered: List<Delivered>, failures: List<Exception>, missing: List<String>): Result {
         val failed = failures.size
         val reasons = failures.map(::reason).distinct() - R.string.fetch_failed // which says nothing more
         val mimeType = commonMimeType(delivered.map { it.mimeType })
@@ -345,13 +349,13 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
             val single = delivered.singleOrNull()?.takeIf { failed == 0 }
             notifications.showResult(
                 if (single != null) notifications.saved(title, single.uri, mimeType, single.choice, picture)
-                else notifications.savedSeveral(title, delivered.mapNotNull { it.uri }, failed, reasons, picture),
+                else notifications.savedSeveral(title, delivered.mapNotNull { it.uri }, failed, reasons, picture, missing),
             )
             return Result.success()
         }
-        if (id !in Fetches.onScreen) notifications.showResult(notifications.readyToSend(title, delivered.map { it.uri!! }, mimeType, failed, reasons, picture))
+        if (id !in Fetches.onScreen) notifications.showResult(notifications.readyToSend(title, delivered.map { it.uri!! }, mimeType, failed, reasons, picture, missing))
         // Not the URIs: a job's output is limited to 10 KB. `RecentDownloads.handedOver` has them.
-        return Result.success(workDataOf(TITLE to title, MIME_TYPE to mimeType, FAILED to failed, REASONS to reasons.toIntArray()))
+        return Result.success(workDataOf(TITLE to title, MIME_TYPE to mimeType, FAILED to failed, REASONS to reasons.toIntArray(), MISSING to missing.map { it.take(100) }.toTypedArray()))
     }
 
     companion object {
@@ -363,6 +367,8 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
 
         /** Reading a link, without and with the account: seams for the same tests. */
         internal var resolve: suspend (Context, SharedLink) -> List<MediaItem> = { context, link -> Resolver.resolve(context, link) }
+        /** Reading what is only listed so far, when it is its turn. */
+        internal var item: suspend (Context, url: String, site: String) -> MediaItem = { context, url, site -> Resolver.item(context, url, site) }
         internal var withAccount: suspend (Context, SharedLink) -> List<MediaItem> = { context, link -> Resolver.withAccount(context, link) }
 
         /** Progress data: 0-100, or -1 while there is nothing to count. */
@@ -378,6 +384,8 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         const val FAILED = "failed"
         /** Why, as string resources. */
         const val REASONS = "reasons"
+        /** The names of the first of them. */
+        const val MISSING = "missing"
 
         private fun reason(e: Exception) = (e as? ShareFailure)?.messageRes ?: R.string.fetch_failed
     }

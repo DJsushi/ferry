@@ -12,8 +12,9 @@ class InfoJsonTest {
     @Test fun `spotify tags and cover override what youtube music says`() {
         val json = json(FetchTarget(
             url = "https://music.youtube.com/watch?v=x", title = "Say \"Hi\": 100% \\ Live",
-            cover = "https://i.scdn.co/image/abc", artist = "A, B", album = "Album: X", year = 1987,
+            cover = "https://i.scdn.co/image/abc", artist = "A, B", album = "Album: X", year = 1987, number = 7,
         ))
+        assertEquals("7", json["meta_track"].asText())
         assertEquals("url_transparent", json["_type"].asText())
         assertEquals("https://music.youtube.com/watch?v=x", json["url"].asText())
         assertEquals("Say \"Hi\": 100% \\ Live", json["title"].asText())

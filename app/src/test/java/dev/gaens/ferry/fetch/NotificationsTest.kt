@@ -110,6 +110,19 @@ class NotificationsTest {
         assertEquals(listOf("1 of 3 couldn't be downloaded. This content was removed or isn't available", "Saved · 2 videos · 12 MB"), lines)
     }
 
+    @Test fun `missing items are named, three at most`() {
+        fun lines(failed: Int, vararg missing: String) =
+            notifications.savedSeveral("All Out 80s", listOf(sent("a.mp3", 3)), failed, listOf(R.string.no_matching_song), missing = missing.toList()).lines
+        assertEquals("Missing: Time", lines(1, "Time")[1])
+        assertEquals("Missing: Time, Money, Eclipse", lines(3, "Time", "Money", "Eclipse")[1])
+        assertEquals("Missing: Time, Money, Eclipse and 2 more", lines(5, "Time", "Money", "Eclipse")[1])
+        assertEquals("some have no name", "Missing: Time and 1 more", lines(2, "Time")[1])
+        assertEquals("Saved · 1 audio file · 3.0 MB", lines(3)[1])
+        assertEquals("Missing: ${"a".repeat(39)}…, Money", lines(2, "a".repeat(500), "Money")[1])
+        val ready = notifications.readyToSend("All Out 80s", listOf(sent("a.mp3", 3)), "audio/mpeg", 1, listOf(R.string.no_matching_song), missing = listOf("Time"))
+        assertEquals("Missing: Time", ready.lines[1])
+    }
+
     @Test fun `a stopped save says how much of it is there, and opens the list`() {
         val stopped = notifications.stopped("Post by natgeo", listOf(sent("a.mp4", 6), sent("b.mp4", 6), sent("c.jpg", 1)), 10)
         assertEquals("Post by natgeo", stopped.extras.getString(NotificationCompat.EXTRA_TITLE))

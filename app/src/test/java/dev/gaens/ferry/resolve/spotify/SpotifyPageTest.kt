@@ -16,6 +16,7 @@ class SpotifyPageTest {
                 releaseDate = "1987-11-12",
                 durationSeconds = 214,
                 coverUrl = "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+                number = 1,
             ),
             SpotifyTrack.parse(page("rick")),
         )
@@ -43,6 +44,11 @@ class SpotifyPageTest {
 
     @Test fun `page missing duration cannot be read`() =
         assertNull(SpotifyTrack.parse(page("rick").replace(Regex("""<meta name="music:duration"[^>]*>"""), "")))
+
+    @Test fun `the track number may be missing`() {
+        assertEquals(9, SpotifyTrack.parse(page("despacito"))!!.number)
+        assertNull(SpotifyTrack.parse(page("rick").replace("music:album:track", "x"))!!.number)
+    }
 
     @Test fun `unrelated page cannot be read`() = assertNull(SpotifyTrack.parse("<html>Page not found</html>"))
 }

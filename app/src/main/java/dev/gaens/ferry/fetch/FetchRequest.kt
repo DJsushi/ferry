@@ -12,7 +12,7 @@ import dev.gaens.ferry.share.ShareAction
 
 /**
  * One item to fetch: the URL yt-dlp gets, and what Ferry knows better than yt-dlp does. A null
- * [cover], [artist], [album] or [year] leaves the source's own.
+ * [cover], [artist], [album], [year] or [number] leaves the source's own.
  */
 data class FetchTarget(
     val url: String,
@@ -29,6 +29,8 @@ data class FetchTarget(
     val index: Int = 1,
     /** `MediaItem.account` */
     val account: Boolean = false,
+    /** Its place in the [album]. */
+    val number: Int? = null,
 ) {
     /**
      * Input for `--load-info-json`. With [kept], what yt-dlp told when it read the item, it downloads
@@ -49,6 +51,7 @@ data class FetchTarget(
         artist?.let { put("meta_artist", it) }
         album?.let { put("meta_album", it) }
         year?.let { put("meta_date", it.toString()) }
+        number?.let { put("meta_track", it.toString()) }
         cover?.let { put("thumbnails", listOf(mapOf("url" to it, "http_headers" to mapOf("Accept" to "image/*")))) }
     })
 
@@ -63,9 +66,10 @@ data class FetchTarget(
                 album = track?.album,
                 year = track?.year,
                 id = item.id,
-                thumbnail = track?.coverUrl ?: item.info.thumbnail,
+                thumbnail = track?.coverUrl ?: item.info.thumbnail ?: item.cover,
                 index = item.index,
                 account = item.account,
+                number = track?.number,
             )
         }
     }
@@ -101,6 +105,7 @@ data class FetchRequest(
         "thumbnail" to target?.thumbnail,
         "index" to (target?.index ?: 1),
         "account" to (target?.account ?: false),
+        "number" to (target?.number ?: 0),
         "picks" to picks.toIntArray(),
         "size" to (size ?: 0L),
         "page" to page,
@@ -128,6 +133,7 @@ data class FetchRequest(
                     thumbnail = data.getString("thumbnail"),
                     index = data.getInt("index", 1),
                     account = data.getBoolean("account", false),
+                    number = data.getInt("number", 0).takeIf { it != 0 },
                 )
             },
             picks = data.getIntArray("picks")?.toList().orEmpty(),

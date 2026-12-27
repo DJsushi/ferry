@@ -14,6 +14,8 @@ data class SpotifyTrack(
     val releaseDate: String?,
     val durationSeconds: Int,
     val coverUrl: String?,
+    /** Its place on its disc. */
+    val number: Int? = null,
 ) : Serializable {
     val year: Int? get() = releaseDate?.take(4)?.toIntOrNull()
 
@@ -45,6 +47,7 @@ data class SpotifyTrack(
                 releaseDate = one("music:release_date"),
                 durationSeconds = duration,
                 coverUrl = one("og:image"),
+                number = one("music:album:track")?.toIntOrNull(),
             )
         }
 
