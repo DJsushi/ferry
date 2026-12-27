@@ -4,7 +4,7 @@ Nothing in group 2 or later starts before group 1 is done. Checks with a login u
 
 ## 1. Find out whether it works
 
-- [ ] 1.1 Build a throwaway page into a test copy of Ferry, not into the repository. The user signs in to X there and opens one protected post they can see, one they cannot, and one sensitive post; verify that `auth_token` is there after the sign-in, that the memory holds the post under a known id, that a photo and a video download without cookies, and that X shows no warning. Record in `research.md` what each page looked like. If X refuses or warns, stop
+- [x] 1.1 Build a throwaway page into a test copy of Ferry, not into the repository. The user signs in to X there and opens one public and one sensitive post; verify that `auth_token` is there after the sign-in, that the memory holds the post under a known id, that a photo and a video download without cookies, and that X shows no warning. Record in `research.md` what each page looked like. If X refuses or warns, stop. (Protected posts were part of this; on 2026-12-27 the user decided to assume that they work, see 5.1 and 5.2)
 - [ ] 1.2 Check without a login that a post with several videos, one with a GIF, one that quotes another post with media, and an answer are all found completely, and only the shared post; verify against yt-dlp's list
 - [ ] 1.3 Save fixtures in `app/src/test/resources/x/`: public posts as they are, and from 1.1 only the structure; verify that no name, text, id, address, token or cookie of a protected post or of the account is in them
 - [ ] 1.4 Settle "Open Questions" in `design.md` with the user, and adjust the specs to the answers
@@ -31,4 +31,5 @@ Nothing in group 2 or later starts before group 1 is done. Checks with a login u
 
 ## 5. Follow-ups
 
-Nothing yet.
+- [ ] 5.1 Not tested, only assumed: a protected post that the account can see is in the page's memory like any other, and its files load without the login. Check it when the user has a link to one
+- [ ] 5.2 Not tested: what X shows for a protected post that the account cannot see. Until that is known Ferry cannot tell it from a warning

@@ -74,7 +74,10 @@ On 2026-12-27 on a phone, with a throwaway page in a test copy of Ferry:
 - **A sensitive post is there at once**, after 2.2 seconds and without a tap on the page. It was a GIF (`animated_gif`): one MP4 with
   bitrate 0 and no size in its address, so the size has to come from `original_info`. An account without a
   stated age was not tried.
+- Next to `entities`, `entities.tweets` has `fetchStatus` (`loaded` for the post that was found) and `errors` (empty then), by the post's number. A post
+  that X refuses is probably noted there; none was seen.
 - No warning after three pages.
+- **Not tried: protected posts.** It is assumed that they work.
 
 So Ferry should look in both stores: nobody knows how long X keeps the older page for signed-in people.
 
