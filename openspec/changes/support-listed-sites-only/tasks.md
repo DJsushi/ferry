@@ -2,9 +2,9 @@
 
 ## 1. Turn other sites away
 
-- [ ] 1.1 Let `SharedLink` tell supported sites by host, with any subdomain: `youtube.com`, `youtu.be`, `instagram.com`, `instagr.am`, `x.com`, `twitter.com`, `reddit.com`, `redd.it`, `spotify.com`, `tiktok.com`, `facebook.com`, `fb.watch`, `soundcloud.com`; verify unit tests written first for each host, short links, upper case, and addresses that only look similar
-- [ ] 1.2 Close with "This link isn't supported" in `ShareActivity` before anything is read, for shared and for pasted links; verify a test that the resolver is never asked, also with a stored default for that site
-- [ ] 1.3 Take "Other sites that yt-dlp reads may work too" out of the README; verify that the README names exactly the sites from 1.1
+- [x] 1.1 Let `SharedLink` tell supported sites by host, with any subdomain: `youtube.com`, `youtu.be`, `instagram.com`, `instagr.am`, `x.com`, `twitter.com`, `reddit.com`, `redd.it`, `spotify.com`, `tiktok.com`, `facebook.com`, `fb.watch`, `soundcloud.com`; verify unit tests written first for each host, short links, upper case, and addresses that only look similar
+- [x] 1.2 Close with "This link isn't supported" in `ShareActivity` before anything is read, for shared and for pasted links; verify a test that the resolver is never asked, also with a stored default for that site
+- [x] 1.3 Take "Other sites that yt-dlp reads may work too" out of the README; verify that the README names exactly the sites from 1.1
 
 ## 2. Integration
 

@@ -76,8 +76,6 @@ can send them again without another download.
 | SoundCloud | Tracks and sets. Where SoundCloud only offers a preview of a track, Ferry says so |
 | Spotify | Single tracks. Ferry finds the same song on YouTube Music and downloads it from there |
 
-Other sites that [yt-dlp](https://github.com/yt-dlp/yt-dlp) reads may work too, but are not tested.
-
 Ferry isn't signed in anywhere, so it only gets what everyone can see. When a site changes, downloads from it may
 stop working for a while. Ferry updates yt-dlp by itself once a day, without an app update.
 

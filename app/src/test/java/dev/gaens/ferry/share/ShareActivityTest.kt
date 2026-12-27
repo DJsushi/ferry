@@ -12,6 +12,9 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.work.Configuration
 import androidx.work.Data
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
+import androidx.work.WorkQuery
 import androidx.work.Worker
 import androidx.work.WorkerFactory
 import androidx.work.WorkerParameters
@@ -51,6 +54,22 @@ class ShareActivityTest {
     @Test fun `spotify playlist closes with not supported`() =
         assertClosesWith("https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M?si=x",
             "Albums and playlists aren't supported yet")
+
+    @Test fun `another site closes with not supported, also with a default for it, and nothing is read`() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        WorkManagerTestInitHelper.initializeTestWorkManager(app)
+        val stored = Choice(MediaType.VIDEO, Quality.Best, Format.MP4)
+        runBlocking { for (action in ShareAction.entries) SiteDefaults.of(app).set(SiteDefault("vimeo.com", action, stored)) }
+        for (alias in listOf("ShareSave", "ShareSend")) {
+            ShadowToast.reset()
+            ActivityScenario.launch<ShareActivity>(share("https://vimeo.com/76979871", alias)).use { scenario ->
+                assertEquals("This link isn't supported", ShadowToast.getTextOfLatestToast())
+                assertEquals(Lifecycle.State.DESTROYED, scenario.state)
+            }
+        }
+        // Only the sheet's model reads links, and it never came to be.
+        assertTrue(WorkManager.getInstance(app).getWorkInfos(WorkQuery.fromStates(WorkInfo.State.entries)).get().isEmpty())
+    }
 
     @Test fun `a save default starts the job with the stored choice and closes, no sheet`() {
         val app = ApplicationProvider.getApplicationContext<Application>()

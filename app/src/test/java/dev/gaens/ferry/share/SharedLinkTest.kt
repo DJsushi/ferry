@@ -55,6 +55,18 @@ class SharedLinkTest {
         }
     }
 
+    @Test fun `only the named sites are supported`() {
+        for (host in listOf(
+            "youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com", "youtu.be", "www.instagram.com", "instagr.am",
+            "x.com", "mobile.twitter.com", "old.reddit.com", "redd.it", "v.redd.it", "open.spotify.com", "www.tiktok.com", "vm.tiktok.com",
+            "vt.tiktok.com", "m.facebook.com", "web.facebook.com", "fb.watch", "soundcloud.com", "m.soundcloud.com", "on.soundcloud.com",
+            "WWW.TikTok.COM", "youtube.com:443",
+        )) assertTrue(host, parse("https://$host/a").supported)
+        for (host in listOf(
+            "example.com", "vimeo.com", "notreddit.com", "reddit.com.example.org", "netflix.com", "x.com.co", "youtube.co", "reddit.com@example.org",
+        )) assertFalse(host, parse("https://$host/a").supported)
+    }
+
     @Test fun `other links`() {
         assertEquals(Kind.Other, parse("https://www.instagram.com/p/abc/").kind)
         assertEquals(Kind.Other, parse("https://open.spotify.com/").kind)

@@ -85,9 +85,10 @@ class ShareActivity : ComponentActivity() {
         action = if (intent.component?.className?.endsWith(".ShareSend") == true) ShareAction.SEND else ShareAction.SAVE
         val link = SharedLink.parse(intent.getStringExtra(Intent.EXTRA_TEXT).orEmpty())
         Log.i(TAG, "action=$action link=$link")
-        when (link?.kind) {
-            null -> return close(R.string.no_link_found)
-            SharedLink.Kind.SpotifyCollection -> return close(R.string.collections_not_supported)
+        when {
+            link == null -> return close(R.string.no_link_found)
+            !link.supported -> return close(R.string.link_not_supported)
+            link.kind == SharedLink.Kind.SpotifyCollection -> return close(R.string.collections_not_supported)
             else -> model.start(link, action)
         }
         lifecycleScope.launch {
