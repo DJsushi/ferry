@@ -8,7 +8,7 @@
 
 ## 2. Check
 
-- [ ] 2.1 Run the full test suite without changing an existing expectation, and measure the APKs
+- [x] 2.1 Run the full test suite without changing an existing expectation, and measure the APKs
 - [ ] 2.2 With the released version's data: install over it on the emulator and verify that the recent list and the settings are still there
 - [ ] 2.3 On a phone: save a song from an artist's page, then its album from the other edition's link; verify in the log and the music library that the song is there once
 
