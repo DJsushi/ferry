@@ -85,7 +85,8 @@ object Resolver {
     suspend fun resolve(context: Context, link: SharedLink): List<MediaItem> = withContext(Dispatchers.IO) {
         when (val kind = link.kind) {
             is SharedLink.Kind.SpotifyTrack -> listOf(spotify(context, link, kind.id))
-            SharedLink.Kind.SpotifyCollection -> throw ShareFailure(R.string.collections_not_supported)
+            is SharedLink.Kind.SpotifyList -> throw ShareFailure(R.string.spotify_unreadable) // until 1.2
+            SharedLink.Kind.SpotifyPodcast -> throw ShareFailure(R.string.podcasts_not_supported)
             SharedLink.Kind.Other -> {
                 val reddit = Reddit.classify(link.url)
                 if (reddit != null) listOf(reddit(context, link, reddit)) else list(context, link.url, link.site)

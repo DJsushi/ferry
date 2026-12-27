@@ -9,8 +9,10 @@ import java.net.URI
 data class SharedLink(val url: String, val site: String, val kind: Kind) {
     sealed interface Kind {
         data class SpotifyTrack(val id: String) : Kind
-        /** Spotify album, playlist, artist or show: not supported in v1. */
-        data object SpotifyCollection : Kind
+        /** Several songs; [type] is "album", "playlist" or "artist", as in the address. */
+        data class SpotifyList(val type: String, val id: String) : Kind
+        /** A show or an episode: YouTube Music's songs do not have them. */
+        data object SpotifyPodcast : Kind
         data object Other : Kind
     }
 
@@ -42,7 +44,7 @@ data class SharedLink(val url: String, val site: String, val kind: Kind) {
         private val TRACKING = Regex("si|igsh|igshid|feature|utm_.*")
         private val LINK = Regex("""https?://\S+""", RegexOption.IGNORE_CASE)
         private val SPOTIFY_PATH =
-            Regex("""^/(?:intl-[a-z-]+/)?(track|album|playlist|artist|show)/([A-Za-z0-9]+)""")
+            Regex("""^/(?:intl-[a-z-]+/)?(track|album|playlist|artist|show|episode)/([A-Za-z0-9]+)""")
 
         /** The first http or https link in [text], or null when there is none. */
         fun parse(text: String): SharedLink? {
@@ -62,7 +64,11 @@ data class SharedLink(val url: String, val site: String, val kind: Kind) {
         private fun kindOf(host: String, path: String): Kind {
             if (host != "open.spotify.com") return Kind.Other
             val (type, id) = SPOTIFY_PATH.find(path)?.destructured ?: return Kind.Other
-            return if (type == "track") Kind.SpotifyTrack(id) else Kind.SpotifyCollection
+            return when (type) {
+                "track" -> Kind.SpotifyTrack(id)
+                "show", "episode" -> Kind.SpotifyPodcast
+                else -> Kind.SpotifyList(type, id)
+            }
         }
     }
 }

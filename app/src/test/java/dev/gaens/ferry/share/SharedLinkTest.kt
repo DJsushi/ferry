@@ -49,10 +49,17 @@ class SharedLinkTest {
             parse("https://open.spotify.com/intl-de/track/4uLU6hMCjMI75M1A2tKUQC?si=x").kind)
     }
 
-    @Test fun `spotify collections rejected with and without si`() {
-        for (type in listOf("album", "playlist", "artist", "show")) {
-            assertEquals(type, Kind.SpotifyCollection, parse("https://open.spotify.com/$type/37i9dQZF1DX?si=x").kind)
-            assertEquals(type, Kind.SpotifyCollection, parse("https://open.spotify.com/$type/37i9dQZF1DX").kind)
+    @Test fun `spotify albums, playlists and artists, however they are shared`() {
+        for (type in listOf("album", "playlist", "artist")) for (address in listOf("$type/37i9dQZF1DX", "intl-de/$type/37i9dQZF1DX", "intl-pt-br/$type/37i9dQZF1DX?si=x")) {
+            val link = parse("https://open.spotify.com/$address")
+            assertEquals(address, Kind.SpotifyList(type, "37i9dQZF1DX"), link.kind)
+            assertFalse(address, link.holdsOne) // or a save with a default would skip the picker
+        }
+    }
+
+    @Test fun `spotify podcasts are told apart from songs`() {
+        for (address in listOf("show/4rOoJ6Egrf8K2IrywzwOMk", "episode/4IzES2K6QVEEjWDU8bkwim?si=x", "intl-de/episode/4IzES2K6QVEEjWDU8bkwim")) {
+            assertEquals(address, Kind.SpotifyPodcast, parse("https://open.spotify.com/$address").kind)
         }
     }
 

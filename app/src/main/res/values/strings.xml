@@ -12,7 +12,7 @@
     <string name="tile_add">add the tile</string>
     <string name="tile_there">The tile is already in quick settings</string>
     <string name="link_not_supported">This link isn\'t supported</string>
-    <string name="collections_not_supported">Albums and playlists aren\'t supported yet</string>
+    <string name="podcasts_not_supported">Podcasts aren\'t supported</string>
     <string name="spotify_unreadable">Couldn\'t read the Spotify track</string>
     <string name="no_matching_song">No matching song found on YouTube Music</string>
     <string name="reading_link">Reading the link…</string>

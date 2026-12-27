@@ -51,9 +51,9 @@ class ShareActivityTest {
     @Test fun `text without a link closes with no link found`() =
         assertClosesWith("just some words", "No link found")
 
-    @Test fun `spotify playlist closes with not supported`() =
-        assertClosesWith("https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M?si=x",
-            "Albums and playlists aren't supported yet")
+    @Test fun `spotify podcasts close with their own message`() {
+        for (type in listOf("show", "episode")) assertClosesWith("https://open.spotify.com/$type/4rOoJ6Egrf8K2IrywzwOMk?si=x", "Podcasts aren't supported")
+    }
 
     @Test fun `another site closes with not supported, also with a default for it, and nothing is read`() {
         val app = ApplicationProvider.getApplicationContext<Application>()

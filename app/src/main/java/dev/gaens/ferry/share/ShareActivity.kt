@@ -97,7 +97,7 @@ class ShareActivity : ComponentActivity() {
         when {
             link == null -> return close(R.string.no_link_found)
             !link.supported -> return close(R.string.link_not_supported)
-            link.kind == SharedLink.Kind.SpotifyCollection -> return close(R.string.collections_not_supported)
+            link.kind == SharedLink.Kind.SpotifyPodcast -> return close(R.string.podcasts_not_supported)
             else -> model.start(link, action, ask = intent.getBooleanExtra(ASK, false))
         }
         lifecycleScope.launch {
