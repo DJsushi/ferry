@@ -7,4 +7,6 @@
         <item name="android:windowAnimationStyle">@null</item>
         <item name="android:backgroundDimEnabled">false</item>
     </style>
+    <!-- A website shown in Ferry follows the window's theme when it chooses between light and dark. -->
+    <style name="Theme.Ferry.Website" parent="android:Theme.Material.Light.NoActionBar" />
 </resources>
