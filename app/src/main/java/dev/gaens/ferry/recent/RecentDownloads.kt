@@ -49,6 +49,13 @@ data class Download(
     val song: String? = null,
     /** Further ids that led to the same song. */
     val others: List<String> = emptyList(),
+    /** Leads to the item alone where a playlist told its page, else the same as [shared]. Entries of older versions have none of these four. */
+    val link: String? = null,
+    /** The link it came with, without tracking parameters. */
+    val shared: String? = null,
+    val artist: String? = null,
+    /** When it was downloaded for the first time. */
+    val first: Long? = null,
 ) {
     val ids get() = listOf(item) + others
 
@@ -141,7 +148,7 @@ class RecentDownloads(
                 store.edit { prefs ->
                     // One that was downloaded again meanwhile has a new record and a file of its own.
                     val (replaced, back) = downloads.partition { key(it) in prefs }
-                    back.forEach { prefs.put(it) }
+                    back.forEach { prefs.write(it) }
                     gone = replaced
                 }
             }
@@ -205,31 +212,42 @@ class RecentDownloads(
 
         private fun key(d: Download) = stringPreferencesKey(d.key)
 
+        /** The time of the first download stays that of the record before, also where that has none. */
         private fun MutablePreferences.put(d: Download) {
+            val before = this[key(d)]?.let(::read)
+            write(if (before == null) d else d.copy(first = before.first))
+        }
+
+        private fun MutablePreferences.write(d: Download) {
             this[key(d)] = JSON.writeValueAsString(mapOf(
                 "item" to d.item, "title" to d.title, "site" to d.site, "thumbnail" to d.thumbnail,
                 "choice" to d.choice.encode(), "action" to d.action.name, "used" to d.used,
                 "location" to d.location, "mimeType" to d.mimeType, "job" to d.job,
                 "post" to d.post, "place" to d.place, "song" to d.song, "others" to d.others,
+                "link" to d.link, "shared" to d.shared, "artist" to d.artist, "first" to d.first,
             ))
         }
 
         private fun Preferences.limits() = Limits().let { Limits(this[DAYS] ?: it.days, this[MEGABYTES] ?: it.megabytes) }
 
         /** All, or those of one [item], which saves reading the others. */
-        private fun Preferences.downloads(item: String? = null): List<Download> = asMap().filter { (key, text) -> item == null || key.name.endsWith(" $item") || text is String && "\"$item\"" in text }.values.filterIsInstance<String>().mapNotNull { text ->
-            runCatching {
-                val json = JSON.readTree(text)
-                Download(
-                    item = json["item"].asText(), title = json["title"].asText(), site = json["site"].asText(),
-                    thumbnail = json["thumbnail"].takeUnless { it.isNull }?.asText(),
-                    choice = Choice.decode(json["choice"].asText())!!, action = ShareAction.valueOf(json["action"].asText()),
-                    used = json["used"].asLong(), location = json["location"].asText(),
-                    mimeType = json["mimeType"].asText(), job = json["job"].asInt(),
-                    post = json["post"]?.takeUnless { it.isNull }?.asText(), place = json["place"]?.asInt() ?: 0,
-                    song = json["song"]?.takeUnless { it.isNull }?.asText(), others = json["others"]?.map { it.asText() }.orEmpty(),
-                )
-            }.getOrNull()
-        }.filter { item == null || item in it.ids }.sortedByDescending { it.used }
+        private fun Preferences.downloads(item: String? = null): List<Download> =
+            asMap().filter { (key, text) -> item == null || key.name.endsWith(" $item") || text is String && "\"$item\"" in text }
+                .values.filterIsInstance<String>().mapNotNull(::read).filter { item == null || item in it.ids }.sortedByDescending { it.used }
+
+        /** Null for what is no record. */
+        private fun read(text: String): Download? = runCatching {
+            val json = JSON.readTree(text)
+            fun text(name: String) = json[name]?.takeUnless { it.isNull }?.asText()
+            Download(
+                item = json["item"].asText(), title = json["title"].asText(), site = json["site"].asText(), thumbnail = text("thumbnail"),
+                choice = Choice.decode(json["choice"].asText())!!, action = ShareAction.valueOf(json["action"].asText()),
+                used = json["used"].asLong(), location = json["location"].asText(),
+                mimeType = json["mimeType"].asText(), job = json["job"].asInt(),
+                post = text("post"), place = json["place"]?.asInt() ?: 0,
+                song = text("song"), others = json["others"]?.map { it.asText() }.orEmpty(),
+                link = text("link"), shared = text("shared"), artist = text("artist"), first = json["first"]?.takeUnless { it.isNull }?.asLong(),
+            )
+        }.getOrNull()
     }
 }

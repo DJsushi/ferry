@@ -8,7 +8,7 @@
 
 ## 2. Keeping what a download was
 
-- [ ] 2.1 Store both links, the artist and the time of the first download with each record; verify unit tests written first: a record of an older version is still read, and the first time survives sending again and downloading again
+- [x] 2.1 Store both links, the artist and the time of the first download with each record; verify unit tests written first: a record of an older version is still read, and the first time survives sending again and downloading again
 - [ ] 2.2 Hand the links over from the job; verify tests of `FetchWorker` written first: a single video, a photo of a post, a song of a playlist, a Reddit share link, a file reused from an entry without a link
 
 ## 3. Entries without a file

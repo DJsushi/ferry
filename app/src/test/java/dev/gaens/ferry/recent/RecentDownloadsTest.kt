@@ -233,6 +233,27 @@ class RecentDownloadsTest {
         assertEquals(Download("a", "A", "x.com", null, p720, SEND, 5, "a.mp4", "video/mp4", 3), reopened { it.all.first().single() })
     }
 
+    @Test fun `links, artist and first time survive a reload`() {
+        val song = download("spotify 1").copy(link = "https://open.spotify.com/track/1", shared = "https://open.spotify.com/playlist/1", artist = "Band", first = now - day)
+        reopened { it.add(song, now) }
+        assertEquals(song, reopened { it.all.first().single() })
+    }
+
+    @Test fun `the first time survives sending again and downloading again`() = reopened {
+        it.add(download("a", daysAgo = 5).copy(first = now - 5 * day), now)
+        it.reuse("a", p720, SEND, null, now - day)
+        assertEquals(now - day to now - 5 * day, it.all.first().single().run { used to first })
+        sent.listFiles()!!.forEach { f -> f.delete() }
+        it.add(download("a").copy(first = now), now)
+        assertEquals(now to now - 5 * day, it.all.first().single().run { used to first })
+    }
+
+    @Test fun `the first time of an older version's entry stays unknown`() = reopened {
+        it.add(download("a", daysAgo = 5), now)
+        it.add(download("a").copy(first = now), now)
+        assertNull(it.all.first().single().first)
+    }
+
     @Test fun `a song is found under another id, and by both ids from then on`() {
         reopened {
             it.add(download("spotify 1", action = SAVE).copy(song = "S"), now)
