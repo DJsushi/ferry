@@ -159,4 +159,10 @@
     <string name="sign_out_title">Sign out of %s?</string>
     <string name="sign_out_text">Ferry deletes the login from this phone. %s may still list it among your logins, and you can end it there.</string>
     <string name="ask_first">Ask before using the account</string>
+    <string name="page_too_slow">Instagram\'s page took too long to load. Share the link to try again.</string>
+    <string name="needs_sign_in">Ferry can\'t read this post without signing in</string>
+    <string name="signed_out_of">You\'ve been signed out of Instagram</string>
+    <string name="site_wants_you">Instagram wants your attention</string>
+    <string name="account_cannot_see">Your account can\'t see this post. You may not follow this person, or it was removed.</string>
+    <string name="page_unreadable">Ferry couldn\'t read Instagram\'s page. An update of Ferry may fix it.</string>
 </resources>

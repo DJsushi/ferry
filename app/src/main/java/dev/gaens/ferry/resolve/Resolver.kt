@@ -4,10 +4,14 @@ import android.content.Context
 import android.util.Log
 import com.yausername.youtubedl_android.YoutubeDLRequest
 import dev.gaens.ferry.R
+import dev.gaens.ferry.account.Accounts
+import dev.gaens.ferry.account.Site
 import dev.gaens.ferry.engine.Engine
 import dev.gaens.ferry.engine.EngineError
 import dev.gaens.ferry.engine.fastYouTube
 import dev.gaens.ferry.media.MediaInfo
+import dev.gaens.ferry.resolve.instagram.InstagramPage
+import dev.gaens.ferry.resolve.instagram.InstagramWebView
 import dev.gaens.ferry.resolve.reddit.Reddit
 import dev.gaens.ferry.resolve.reddit.RedditWebView
 import dev.gaens.ferry.resolve.soundcloud.SoundCloudSet
@@ -22,6 +26,8 @@ import java.io.IOException
 import java.io.Serializable
 import java.net.UnknownHostException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
@@ -42,6 +48,8 @@ data class MediaItem(
     val post: String? = null,
     /** Known from a playlist only, so its formats are a guess until it is read by itself. */
     val listed: Boolean = false,
+    /** Read with the user's account, so yt-dlp cannot read it, and only [Resolver.withAccount] can do it again. */
+    val account: Boolean = false,
 ) : Serializable
 
 /** Turns a shared link into items; the seam that lets tests give the sheet a fake. */
@@ -50,7 +58,10 @@ fun interface LinkResolver {
 }
 
 /** A share that cannot go on, with the message the user sees. */
-class ShareFailure(val messageRes: Int, cause: Throwable? = null) : Exception(cause)
+open class ShareFailure(val messageRes: Int, cause: Throwable? = null) : Exception(cause)
+
+/** The link can only be read with an account, which Ferry has not, may not use, or has to ask for. */
+class LoginNeeded(messageRes: Int = R.string.needs_sign_in) : ShareFailure(messageRes)
 
 /** Turns a shared link into its items: one, or all of a post or playlist. */
 object Resolver {
@@ -106,6 +117,44 @@ object Resolver {
         return item.copy(info = item.info.copy(title = video.title ?: item.info.title, thumbnail = video.thumbnail ?: item.info.thumbnail), cover = video.thumbnail)
     }
 
+    private val turn = Mutex()
+
+    /**
+     * Reads a post from its own page with the user's account, which must have agreed: every call opens one page, and never
+     * a second one. Calls wait for each other, so that one that finds trouble keeps the next from using the account.
+     */
+    suspend fun withAccount(
+        context: Context, link: SharedLink,
+        open: suspend (url: String, signedIn: () -> Boolean) -> InstagramPage.Seen = { url, signedIn -> InstagramWebView.open(context, url, signedIn) },
+    ): List<MediaItem> = withContext(Dispatchers.IO) {
+        if (!InstagramPage.covers(link.url)) throw ShareFailure(R.string.login_required)
+        val accounts = Accounts.of(context)
+        val site = Site.INSTAGRAM
+        turn.withLock {
+            if (!accounts.signedIn(site)) throw LoginNeeded()
+            if (accounts.paused(site)) throw LoginNeeded(R.string.site_wants_you)
+            val seen = open(InstagramPage.address(link.url)) { accounts.signedIn(site) }
+            val answer = InstagramPage.read(link.url, seen, InstagramWebView.agent(context))
+            Log.i("FerryShare", "read with the account: ${answer.javaClass.simpleName}")
+            when (answer) {
+                is InstagramPage.Answer.Post -> {
+                    Readings.of(context).put(link.url, answer.lines)
+                    Listing.parse(answer.lines, link.url, link.site).map { it.copy(account = true) }
+                }
+                InstagramPage.Answer.SignedOut -> {
+                    accounts.signOut(site)
+                    throw LoginNeeded(R.string.signed_out_of)
+                }
+                InstagramPage.Answer.Trouble -> {
+                    accounts.pause(site)
+                    throw LoginNeeded(R.string.site_wants_you)
+                }
+                InstagramPage.Answer.CannotSee -> throw ShareFailure(R.string.account_cannot_see)
+                InstagramPage.Answer.Unreadable -> throw ShareFailure(R.string.page_unreadable)
+            }
+        }
+    }
+
     /** Null on any failure of the embed route, so the WebView gets its turn. */
     private fun embed(post: Reddit.Link.Post): Reddit.Video? = runCatching { Reddit.fetchEmbed(post) }
         .onFailure { Log.w("FerryShare", "embed page failed", it) }.getOrNull()
@@ -137,7 +186,10 @@ object Resolver {
                 else -> it
             }
         }
-        if (items.isEmpty()) throw ShareFailure(EngineError.from(answer.err).messageRes)
+        if (items.isEmpty()) {
+            val error = EngineError.from(answer.err)
+            throw if (error == EngineError.LoginRequired && InstagramPage.covers(url)) LoginNeeded() else ShareFailure(error.messageRes)
+        }
         // A playlist of one: read it like any other video.
         return items.singleOrNull()?.takeIf { it.listed && it.url != url }?.let { list(context, it.url, site) } ?: items
     }
