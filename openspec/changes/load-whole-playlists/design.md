@@ -62,7 +62,7 @@ follows the same rule with what it found. The label always says the number that 
 For a save only saved files count as downloaded. Otherwise songs that were once sent to a chat would silently be missing in the music library. The note "Already
 downloaded" stays as it is: there it is about not needing the network. For a send both count.
 
-Entries whose file is gone count as well. Whoever moves the songs to a computer and deletes them on the phone would otherwise get the first 100 again. What the user removes from
+Entries whose file is gone count as well; the user decided this on 2026-12-27. Whoever moves the songs to a computer and deletes them on the phone would otherwise get the first 100 again. What the user removes from
 the list counts no longer, which is also the way to get everything once more. The note "Already downloaded" and reusing a file still need the file.
 *Alternative:* count only files that are there. The button would then say what is on the phone, but a long playlist would start again from its beginning.
 
