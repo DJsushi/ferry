@@ -45,7 +45,13 @@ data class Download(
     val post: String? = null,
     /** Its place among the files of [job]. */
     val place: Int = 0,
+    /** `FetchTarget.song` of what the file was made from. */
+    val song: String? = null,
+    /** Further ids that led to the same song. */
+    val others: List<String> = emptyList(),
 ) {
+    val ids get() = listOf(item) + others
+
     /** One record per item, choice and action. */
     val key get() = "$action ${choice.encode()} $item"
 
@@ -106,15 +112,17 @@ class RecentDownloads(
     /**
      * The download whose file [action] can use, counted as used now; null when there is none.
      * One of the same action goes first. [job] is the notification id of the job that hands it over.
+     * Without one for [item], a file of the same [song] does, which then counts as [item]'s too.
      */
-    suspend fun reuse(item: String, choice: Choice, action: ShareAction, job: Int?, now: Long = System.currentTimeMillis()): Download? =
+    suspend fun reuse(item: String, choice: Choice, action: ShareAction, job: Int?, now: Long = System.currentTimeMillis(), song: String? = null): Download? =
         withContext(Dispatchers.IO) {
             var found: Download? = null
             // In one step, so that a clean-up at the same time either comes first or sees it as just used.
             store.edit { prefs ->
-                found = prefs.downloads().filter { it.item == item && it.choice == choice && exists(it) }
-                    .sortedByDescending { it.action == action }.firstOrNull()
-                    ?.let { it.copy(used = now, job = if (job != null && (action == ShareAction.SEND || it.action == action)) job else it.job) }
+                val there = prefs.downloads().filter { it.choice == choice && (item in it.ids || song != null && it.song == song) && exists(it) }
+                    .sortedByDescending { it.action == action }
+                found = (there.find { item in it.ids } ?: there.firstOrNull())
+                    ?.let { it.copy(used = now, job = if (job != null && (action == ShareAction.SEND || it.action == action)) job else it.job, others = (it.ids + item).distinct().drop(1)) }
                     ?.also { prefs.put(it) }
             }
             found
@@ -202,14 +210,14 @@ class RecentDownloads(
                 "item" to d.item, "title" to d.title, "site" to d.site, "thumbnail" to d.thumbnail,
                 "choice" to d.choice.encode(), "action" to d.action.name, "used" to d.used,
                 "location" to d.location, "mimeType" to d.mimeType, "job" to d.job,
-                "post" to d.post, "place" to d.place,
+                "post" to d.post, "place" to d.place, "song" to d.song, "others" to d.others,
             ))
         }
 
         private fun Preferences.limits() = Limits().let { Limits(this[DAYS] ?: it.days, this[MEGABYTES] ?: it.megabytes) }
 
         /** All, or those of one [item], which saves reading the others. */
-        private fun Preferences.downloads(item: String? = null): List<Download> = asMap().filterKeys { item == null || it.name.endsWith(" $item") }.values.filterIsInstance<String>().mapNotNull { text ->
+        private fun Preferences.downloads(item: String? = null): List<Download> = asMap().filter { (key, text) -> item == null || key.name.endsWith(" $item") || text is String && "\"$item\"" in text }.values.filterIsInstance<String>().mapNotNull { text ->
             runCatching {
                 val json = JSON.readTree(text)
                 Download(
@@ -219,8 +227,9 @@ class RecentDownloads(
                     used = json["used"].asLong(), location = json["location"].asText(),
                     mimeType = json["mimeType"].asText(), job = json["job"].asInt(),
                     post = json["post"]?.takeUnless { it.isNull }?.asText(), place = json["place"]?.asInt() ?: 0,
+                    song = json["song"]?.takeUnless { it.isNull }?.asText(), others = json["others"]?.map { it.asText() }.orEmpty(),
                 )
             }.getOrNull()
-        }.sortedByDescending { it.used }
+        }.filter { item == null || item in it.ids }.sortedByDescending { it.used }
     }
 }

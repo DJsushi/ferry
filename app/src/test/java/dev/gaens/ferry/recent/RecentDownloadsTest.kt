@@ -233,6 +233,60 @@ class RecentDownloadsTest {
         assertEquals(Download("a", "A", "x.com", null, p720, SEND, 5, "a.mp4", "video/mp4", 3), reopened { it.all.first().single() })
     }
 
+    @Test fun `a song is found under another id, and by both ids from then on`() {
+        reopened {
+            it.add(download("spotify 1", action = SAVE).copy(song = "S"), now)
+            assertEquals(emptySet<Choice>(), it.choices("spotify 2"))
+            assertNull(it.reuse("spotify 2", p720, SAVE, null, now))
+            assertEquals("spotify 1", it.reuse("spotify 2", p720, SAVE, null, now, "S")?.item)
+        }
+        reopened {
+            assertEquals(listOf("spotify 1"), it.items())
+            for (id in listOf("spotify 1", "spotify 2")) {
+                assertEquals(setOf(p720), it.choices(id))
+                assertEquals("spotify 1", it.reuse(id, p720, SAVE, null, now)?.item)
+            }
+            assertEquals(listOf("spotify 2"), it.all.first().single().others)
+        }
+    }
+
+    @Test fun `a song under a third id is noted too, each id once`() = reopened {
+        it.add(download("spotify 1").copy(song = "S"), now)
+        for (id in listOf("spotify 2", "spotify 3", "spotify 2", "spotify 1")) it.reuse(id, p720, SEND, null, now, "S")
+        assertEquals(listOf("spotify 2", "spotify 3"), it.all.first().single().others)
+    }
+
+    @Test fun `another song, another choice or a file that is gone does not match by song`() = reopened {
+        it.add(download("spotify 1").copy(song = "S"), now)
+        assertNull(it.reuse("spotify 2", p720, SEND, null, now, "T"))
+        assertNull(it.reuse("spotify 2", p1080, SEND, null, now, "S"))
+        sent.listFiles()!!.forEach { f -> f.delete() }
+        assertNull(it.reuse("spotify 2", p720, SEND, null, now, "S"))
+        assertEquals(emptyList<String>(), it.all.first().single().others)
+    }
+
+    @Test fun `the id goes before the song`() = reopened {
+        it.add(download("spotify 1", action = SAVE).copy(song = "S"), now)
+        it.add(download("spotify 2", daysAgo = 1), now)
+        assertEquals("spotify 2", it.reuse("spotify 2", p720, SAVE, null, now, "S")?.item)
+    }
+
+    @Test fun `a record without a song is read and never matches by one`() = runBlocking {
+        val job = Job()
+        val store = PreferenceDataStoreFactory.create(scope = CoroutineScope(Dispatchers.IO + job)) { File(folder.root, "r.preferences_pb") }
+        store.edit {
+            it[stringPreferencesKey("SEND VIDEO 720 MP4 spotify 1")] = """{"item":"spotify 1","title":"A","site":"open.spotify.com","thumbnail":null,"choice":"VIDEO 720 MP4","action":"SEND","used":$now,"location":"a.mp4","mimeType":"video/mp4","job":3,"post":null,"place":0}"""
+        }
+        job.cancelAndJoin()
+        File(sent, "a.mp4").writeText("x")
+        reopened {
+            assertNull(it.reuse("spotify 2", p720, SEND, null, now, "S"))
+            assertNull(it.reuse("spotify 2", p720, SEND, null, now, null))
+            assertEquals("spotify 1", it.reuse("spotify 1", p720, SEND, null, now, "S")?.item)
+            assertNull(it.all.first().single().song)
+        }
+    }
+
     @Test fun `the list starts grouped and keeps the last mode`() {
         reopened { assertEquals(true, it.grouped.first()); it.setGrouped(false) }
         assertEquals(false, reopened { it.grouped.first() })
