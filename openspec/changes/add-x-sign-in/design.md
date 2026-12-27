@@ -43,7 +43,7 @@ plain MP4 files, which come in the same sizes as the streams. They are larger; t
 ### Unknown means pause
 On Instagram, the post's address without the post means "page changed" and does not pause. On X it does, because a locked or suspended
 account may still see an ordinary address. The price: when X changes its page, Ferry pauses the account once without need.
-Which messages mean "can't see this post" comes from the test with a login.
+"Can't see this post" is what the test with a login showed: X's error code 179, or the reason `Protected` on the newer page.
 
 ### Shared parts without a new layer
 The hidden WebView, `Seen` and `Answer` move to `resolve/` and take the script of the site. Which site a link belongs to is decided in one place by a
@@ -68,5 +68,4 @@ Nothing to migrate for the login. X links that were kept with `s` and `t` count 
 
 ## Open Questions
 
-- How the page looks for a post the account cannot see, for a sensitive post when the account has no stated age, and for a locked account. Settled by task 1.1,
-  except for the locked account, which nobody should provoke; it counts as unknown.
+None. A sensitive post when the account has no stated age, and a locked account, were not seen; both count as unknown, so Ferry pauses.

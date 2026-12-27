@@ -55,7 +55,7 @@ protected accounts there are **public posts with sensitive content**, which X sh
   no `Tweet` at all, and the page says "deleted". The address stays that of the post in both cases.
 - **A post of a protected account is a `TweetUnavailable` with `unavailable_reason` `Protected`** when opened without a login; the page says that the
   "account owner limits who can view their posts". Tried with a public test post, whose account has since become
-  protected. How the older page for signed-in people records it is not known yet.
+  protected.
 - After a series of requests, X's `syndication.twitter.com` answered with 429, so the limit on this connection is not only for yt-dlp.
 - The page also requested the `m3u8` lists itself, because the video starts to play. A WebView can see those addresses in
   `shouldInterceptRequest`. This would be a second way to the videos, but only of those on the screen.
@@ -79,9 +79,11 @@ On 2026-12-27 on a phone, with a throwaway page in a test copy of Ferry:
   bitrate 0 and no size in its address, so the size has to come from `original_info`. An account without a
   stated age was not tried.
 - Next to `entities`, `entities.tweets` has `fetchStatus` (`loaded` for the post that was found) and `errors` (empty then), by the post's number. A post
-  that X refuses is probably noted there; none was seen.
-- No warning after three pages.
-- **Not tried: protected posts.** It is assumed that they work.
+  that X refuses is noted there.
+- **A protected post that the account cannot see** (the same one, not followed): no entity, `fetchStatus` `failed`, and in `errors` an
+  `ApiError` with status 401 and `errors[0].code` 179. The page says that the "account owner limits who can view their posts"; the address stays the post's.
+- No warning after four pages.
+- **Not tried: a protected post that the account can see.** It is assumed that it works.
 
 So Ferry should look in both stores: nobody knows how long X keeps the older page for signed-in people.
 
@@ -100,7 +102,7 @@ every share. With an account that would cost another page each time, the mistake
 
 - Whether every phone may sign in. X's Android app refuses some with "attestation denied"; the page did not on the one phone tried. Google does not
   allow "Continue with Google" in WebViews, so that button will probably fail.
-- What a protected post shows to an account that does not follow its owner, and a sensitive one to an account without a stated age.
+- What a sensitive post shows to an account without a stated age.
 - What a warning, a locked and a suspended account look like.
 - Whether files of protected posts load without the login.
 - A post that quotes another one with media.
