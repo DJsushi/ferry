@@ -13,9 +13,9 @@ open as few posts as possible.
 ## 2. Login
 
 - [x] 2.1 Tell whether a site is signed in, and delete its cookies; verify unit tests written first: signing out leaves other sites alone and turns the warning back on
-- [ ] 2.2 Add the backup rules; verify with `bmgr` on the API 37 and API 28 emulators that a restored Ferry has its site defaults and is not signed in
-- [ ] 2.3 Build the sign-in page; verify on the emulator that it shows the host, opens no address other than `https`, closes after a sign-in or on back, and stays open for a paused account
-- [ ] 2.4 Add the accounts section to the settings with sign-in, sign-out, the pause and the switch for the warning; verify UI tests for signed in, signed out and paused, and change the texts in the help screen and `README.md`
+- [x] 2.2 Add the backup rules; verify with `bmgr` on the API 37 and API 28 emulators that a restored Ferry has its site defaults and is not signed in
+- [x] 2.3 Build the sign-in page; verify on the emulator that it shows the host, opens no address other than `https`, closes after a sign-in or on back, and stays open for a paused account
+- [x] 2.4 Add the accounts section to the settings with sign-in, sign-out, the pause and the switch for the warning; verify UI tests for signed in, signed out and paused, and change the texts in the help screen and `README.md`
 
 ## 3. Read with the account
 
@@ -39,3 +39,5 @@ open as few posts as possible.
 - [ ] 5.4 Repeat 5.1 in the minified release build; verify the same result and an APK under 100 MB
 
 ## 6. Follow-ups
+
+- [ ] 6.1 Sign in from a share with a code from another app: the sign-in page can be found again among the recent apps (checked on the emulator), but coming back that way leaves the launcher in front once it closes, not the sheet. Verify on the phone whether the share is still there

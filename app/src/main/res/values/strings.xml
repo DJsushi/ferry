@@ -125,7 +125,7 @@
     <string name="show_less">Show less</string>
     <string name="action_count">%1$s %2$d</string>
     <string name="type_photo">Photo</string>
-    <string name="look">Appearance</string>
+    <string name="appearance">Appearance</string>
     <string name="animations">Animations</string>
     <string name="help_title">How Ferry works</string>
     <string name="help_intro">Ferry gets the video, photo or song behind a link, so you can keep it or send the file itself.</string>
@@ -143,7 +143,20 @@
     <string name="quiet_blocks_all">The mode that is on now blocks all apps. Change in Android settings.</string>
     <string name="open_settings">open Android settings</string>
     <string name="private_title">Private posts</string>
-    <string name="private_text">Ferry isn\'t signed in anywhere, so it only gets what everyone can see.</string>
+    <string name="private_text">They only work on Instagram, and only after you sign in: in Ferry\'s settings, or when Ferry offers it for a post. From other sites Ferry gets what everyone can see.</string>
     <string name="spotify_title">Spotify</string>
     <string name="spotify_text">Ferry finds the same song on YouTube Music and downloads it from there. Albums and playlists don\'t work yet.</string>
+    <string name="close">Close</string>
+    <string name="sign_in_to">Sign in to %s</string>
+    <string name="look_at">Look at %s</string>
+    <string name="accounts">Accounts</string>
+    <string name="signed_out_how">Not signed in. Only needed for posts that not everyone can see. Tap to sign in.</string>
+    <string name="signed_in">Signed in</string>
+    <string name="account_paused">Paused, because %s showed Ferry something else than the post. Tap to look at it.</string>
+    <string name="sign_in">sign in</string>
+    <string name="look_at_it">look at it</string>
+    <string name="sign_out">Sign out</string>
+    <string name="sign_out_title">Sign out of %s?</string>
+    <string name="sign_out_text">Ferry deletes the login from this phone. %s may still list it among your logins, and you can end it there.</string>
+    <string name="ask_first">Ask before using the account</string>
 </resources>

@@ -5,20 +5,43 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.gaens.ferry.R
+import dev.gaens.ferry.account.Accounts
+import dev.gaens.ferry.account.Site
 import dev.gaens.ferry.defaults.SiteDefault
 import dev.gaens.ferry.defaults.SiteDefaults
 import dev.gaens.ferry.engine.Engine
 import dev.gaens.ferry.engine.PrepareWorker
 import dev.gaens.ferry.resolve.ShareFailure
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     private val store = SiteDefaults.of(app)
     val defaults = store.all
     val engine = MutableStateFlow(EngineStatus())
+    private val accounts = Accounts.of(app)
+    /** Null until it is known. */
+    val account = MutableStateFlow<AccountStatus?>(null)
+
+    fun checkAccount() = changeAccount {}
+
+    fun signOut(site: Site) = changeAccount { accounts.signOut(site) }
+
+    fun setAsks(site: Site, asks: Boolean) = changeAccount { accounts.setAsks(site, asks) }
+
+    /** Off the main thread, because the first look at the cookies loads the WebView. */
+    private fun changeAccount(change: () -> Unit) {
+        viewModelScope.launch {
+            account.value = withContext(Dispatchers.IO) {
+                change()
+                Site.INSTAGRAM.let { AccountStatus(it, accounts.signedIn(it), accounts.asks(it), accounts.paused(it)) }
+            }
+        }
+    }
 
     fun change(default: SiteDefault) = viewModelScope.launch { store.set(default) }
 

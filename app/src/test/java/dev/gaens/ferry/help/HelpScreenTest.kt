@@ -38,7 +38,7 @@ class HelpScreenTest {
     @Test fun `it tells the two entries apart and what does not work`() {
         show()
         text("“Ferry Save” to keep the file on your phone, or “Ferry Send” to pass it on").assertExists()
-        text("only gets what everyone can see").assertExists()
+        text("They only work on Instagram, and only after you sign in").assertExists()
         text("finds the same song on YouTube Music").assertExists()
         compose.onNodeWithContentDescription("Back").performClick()
         assertEquals(listOf("back"), events)

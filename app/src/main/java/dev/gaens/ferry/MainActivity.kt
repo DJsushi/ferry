@@ -26,7 +26,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.lifecycleScope
+import dev.gaens.ferry.account.SignInActivity
 import dev.gaens.ferry.delivery.SentFiles
 import dev.gaens.ferry.delivery.commonMimeType
 import dev.gaens.ferry.delivery.viewFile
@@ -72,10 +74,14 @@ class MainActivity : ComponentActivity() {
                 },
                 settings = {
                     LaunchedEffect(Unit) { model.checkEngine() }
+                    // Also after coming back from the sign-in page.
+                    LifecycleStartEffect(Unit) { model.checkAccount(); onStopOrDispose {} }
+                    val account by model.account.collectAsState()
                     SettingsScreen(
                         defaults, engine, limits, model::change, model::remove, model::updateEngine,
                         onLimits = { lifecycleScope.launch { recent.setLimits(it) } },
                         animations = motion.enabled, onAnimations = { motion.enabled = it },
+                        account = account, onSignIn = { SignInActivity.open(this, it) }, onSignOut = model::signOut, onAsks = model::setAsks,
                     )
                 },
             )

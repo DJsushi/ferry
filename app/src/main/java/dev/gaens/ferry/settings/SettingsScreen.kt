@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -39,6 +40,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.gaens.ferry.R
+import dev.gaens.ferry.account.Site
 import dev.gaens.ferry.defaults.SiteDefault
 import dev.gaens.ferry.media.Choice
 import dev.gaens.ferry.media.Format
@@ -58,7 +60,10 @@ import dev.gaens.ferry.ui.theme.FerryTheme
 /** The engine row: its version once known, whether there is a newer one, and how the last "Update now" went. */
 data class EngineStatus(val version: String? = null, val newer: Boolean = false, val updating: Boolean = false, val message: Int? = null)
 
-/** A null [defaults] means they are still being read. */
+/** Ferry's login on [site], and whether it [asks] before using it. */
+data class AccountStatus(val site: Site, val signedIn: Boolean, val asks: Boolean = true, val paused: Boolean = false)
+
+/** A null [defaults] means they are still being read, and so with the [account]. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
@@ -71,9 +76,14 @@ fun SettingsScreen(
     onLimits: (Limits) -> Unit,
     animations: Boolean,
     onAnimations: (Boolean) -> Unit,
+    account: AccountStatus? = null,
+    onSignIn: (Site) -> Unit = {},
+    onSignOut: (Site) -> Unit = {},
+    onAsks: (Site, Boolean) -> Unit = { _, _ -> },
 ) {
     // The key of the default being edited, so a rotation keeps the sheet open.
     var editing by rememberSaveable { mutableStateOf<Pair<String, ShareAction>?>(null) }
+    var leaving by rememberSaveable { mutableStateOf<Site?>(null) }
     Scaffold(topBar = { CenterAlignedTopAppBar(title = { Text(stringResource(R.string.tab_settings)) }) }) { padding ->
         LazyColumn(contentPadding = padding) {
             if (defaults?.isEmpty() == true) item {
@@ -99,8 +109,30 @@ fun SettingsScreen(
                 Limit(R.string.keep_for, Limits.DAYS, limits.days, ::period) { onLimits(limits.copy(days = it)) }
                 Limit(R.string.space, Limits.MEGABYTES, limits.megabytes, ::space) { onLimits(limits.copy(megabytes = it)) }
             } }
+            if (account != null) item(key = "accounts") { Column(moving()) {
+                val site = account.site
+                Header(stringResource(R.string.accounts))
+                ListItem(
+                    headlineContent = { Text(site.label) },
+                    supportingContent = {
+                        Text(when {
+                            !account.signedIn -> stringResource(R.string.signed_out_how)
+                            account.paused -> stringResource(R.string.account_paused, site.label)
+                            else -> stringResource(R.string.signed_in)
+                        })
+                    },
+                    trailingContent = if (account.signedIn) { { TextButton({ leaving = site }) { Text(stringResource(R.string.sign_out)) } } } else null,
+                    modifier = if (account.signedIn && !account.paused) Modifier
+                    else Modifier.clickable(onClickLabel = stringResource(if (account.signedIn) R.string.look_at_it else R.string.sign_in)) { onSignIn(site) },
+                )
+                if (account.signedIn) ListItem(
+                    headlineContent = { Text(stringResource(R.string.ask_first)) },
+                    trailingContent = { Switch(account.asks, onCheckedChange = null) },
+                    modifier = Modifier.toggleable(account.asks, role = Role.Switch) { onAsks(site, it) },
+                )
+            } }
             item(key = "look") { Column(moving()) {
-                Header(stringResource(R.string.look))
+                Header(stringResource(R.string.appearance))
                 ListItem(
                     headlineContent = { Text(stringResource(R.string.animations)) },
                     trailingContent = { Switch(animations, onCheckedChange = null) },
@@ -121,6 +153,15 @@ fun SettingsScreen(
                 )
             } }
         }
+    }
+    leaving?.let { site ->
+        AlertDialog(
+            onDismissRequest = { leaving = null },
+            title = { Text(stringResource(R.string.sign_out_title, site.label)) },
+            text = { Text(stringResource(R.string.sign_out_text, site.label)) },
+            confirmButton = { TextButton({ leaving = null; onSignOut(site) }) { Text(stringResource(R.string.sign_out)) } },
+            dismissButton = { TextButton({ leaving = null }) { Text(stringResource(R.string.cancel)) } },
+        )
     }
     Sheet(defaults?.firstOrNull { it.site to it.action == editing }, onDismiss = { editing = null }) { row ->
         Editor(row, onDone = { onChange(row.copy(choice = it)); editing = null }, onRemove = { onRemove(row); editing = null })
@@ -203,6 +244,9 @@ private val previewDefaults = listOf(
 
 @Preview(widthDp = 360, heightDp = 640) @Composable private fun DefaultsPreview() =
     ScreenPreview(previewDefaults, EngineStatus("2026.12.12", message = R.string.update_current))
+
+@Preview(widthDp = 360, heightDp = 800) @Composable private fun PausedPreview() =
+    FerryTheme { SettingsScreen(emptyList(), EngineStatus(), Limits(), {}, {}, {}, {}, true, {}, AccountStatus(Site.INSTAGRAM, signedIn = true, paused = true)) }
 
 @Preview(widthDp = 360, heightDp = 400) @Composable private fun EmptyPreview() = ScreenPreview(emptyList(), EngineStatus())
 

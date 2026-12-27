@@ -8,8 +8,10 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -17,6 +19,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.gaens.ferry.R
+import dev.gaens.ferry.account.Site
 import dev.gaens.ferry.defaults.SiteDefault
 import dev.gaens.ferry.media.Choice
 import dev.gaens.ferry.media.Format
@@ -42,6 +45,10 @@ class SettingsScreenTest {
     private var updates = 0
     private var animations by mutableStateOf(true)
 
+    private var account by mutableStateOf<AccountStatus?>(null)
+    private val opened = mutableListOf<Site>()
+    private val signedOut = mutableListOf<Site>()
+
     private fun show() = compose.setContent {
         FerryTheme {
             SettingsScreen(
@@ -51,6 +58,7 @@ class SettingsScreenTest {
                 onUpdate = { updates++ },
                 onLimits = { limits = it },
                 animations = animations, onAnimations = { animations = it },
+                account = account, onSignIn = { opened += it }, onSignOut = { signedOut += it }, onAsks = { _, asks -> account = account?.copy(asks = asks) },
             )
         }
     }
@@ -108,6 +116,50 @@ class SettingsScreenTest {
         assertEquals(false, animations)
         compose.onNodeWithText("Animations").assertIsOff().performClick()
         assertEquals(true, animations)
+    }
+
+    private fun showAccount(status: AccountStatus) {
+        account = status
+        defaults = emptyList()
+        show()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Appearance"))
+    }
+
+    @Test fun `signed out, a tap signs in, and there is no switch`() {
+        showAccount(AccountStatus(Site.INSTAGRAM, signedIn = false))
+        compose.onNodeWithText("Sign out").assertDoesNotExist()
+        compose.onNodeWithText("Ask before using the account").assertDoesNotExist()
+        compose.onNodeWithText("Not signed in", substring = true).performClick()
+        assertEquals(listOf(Site.INSTAGRAM), opened)
+    }
+
+    @Test fun `signed in, the question can be turned off and on again`() {
+        showAccount(AccountStatus(Site.INSTAGRAM, signedIn = true))
+        compose.onNodeWithText("Signed in").assertExists()
+        compose.onNodeWithText("Ask before using the account").assertIsOn().performClick()
+        assertEquals(false, account!!.asks)
+        compose.onNodeWithText("Ask before using the account").assertIsOff().performClick()
+        assertEquals(true, account!!.asks)
+        assertEquals(emptyList<Site>(), opened)
+    }
+
+    @Test fun `signing out asks first`() {
+        showAccount(AccountStatus(Site.INSTAGRAM, signedIn = true))
+        compose.onNodeWithText("Sign out").performClick()
+        compose.onNodeWithText("Cancel").performClick()
+        assertEquals(emptyList<Site>(), signedOut)
+        compose.onNodeWithText("Sign out").performClick()
+        compose.onNodeWithText("may still list it", substring = true).assertExists()
+        compose.onNode(hasText("Sign out") and hasAnyAncestor(isDialog())).performClick()
+        assertEquals(listOf(Site.INSTAGRAM), signedOut)
+        compose.onNodeWithText("Sign out of Instagram?").assertDoesNotExist()
+    }
+
+    @Test fun `paused, a tap shows the site, and signing out is still possible`() {
+        showAccount(AccountStatus(Site.INSTAGRAM, signedIn = true, paused = true))
+        compose.onNodeWithText("Sign out").assertExists()
+        compose.onNodeWithText("Paused", substring = true).performClick()
+        assertEquals(listOf(Site.INSTAGRAM), opened)
     }
 
     @Test fun `update now is off unless there is a newer engine`() {
