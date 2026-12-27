@@ -14,7 +14,7 @@
 
 ## 3. The sheet and the list
 
-- [ ] 3.1 Tell the user which existing tests of the picker have to change, and wait for a yes
+- [x] 3.1 Tell the user which existing tests of the picker have to change, and wait for a yes
 - [ ] 3.2 Move the list from the sheet to a screen of its own, over the sheet, with the artist where it is known and "Show all" from two songs on; verify UI tests written first: which links offer it, picks kept by back, "Done" and a rotation, mixed posts name the kind
 - [ ] 3.3 Move the list in and out with the back gesture, and draw behind the system bars; verify on the emulators with API 28 and 37, in light and dark, that the sheet stays beneath and the status bar can be read
 - [ ] 3.4 Open with nothing picked where there is a list; verify UI tests written first for a playlist, an album with four songs and a post with five photos
