@@ -78,7 +78,7 @@ class SignInActivity : ComponentActivity() {
                 )
             }) { padding -> AndroidView({ web }, Modifier.padding(padding).imePadding().fillMaxSize()) }
         }
-        web.loadUrl(site.page + if (paused) "" else "accounts/login/")
+        web.loadUrl(site.page + if (paused) "" else site.login)
         if (!paused) lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (loading || !accounts.signedIn(site)) delay(300)

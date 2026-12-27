@@ -5,6 +5,7 @@ import android.webkit.CookieManager
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.gaens.ferry.account.Site.INSTAGRAM
+import dev.gaens.ferry.account.Site.X
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -19,7 +20,7 @@ class AccountsTest {
 
     @Before fun setUp() {
         cookies.removeAllCookies(null)
-        accounts.signOut(INSTAGRAM)
+        Site.entries.forEach(accounts::signOut)
     }
 
     private fun signIn() = cookies.setCookie("https://www.instagram.com/", "sessionid=1%3Aabc; Domain=.instagram.com; Path=/; Secure")
@@ -79,5 +80,31 @@ class AccountsTest {
         accounts.setAsks(INSTAGRAM, false)
         accounts.startOver(INSTAGRAM)
         assertTrue(accounts.asks(INSTAGRAM))
+    }
+
+    @Test fun `signing out of one site leaves the other signed in`() {
+        signIn()
+        cookies.setCookie("https://x.com/", "auth_token=1; Domain=.x.com; Path=/; Secure")
+        assertTrue(accounts.signedIn(X))
+        accounts.signOut(X)
+        assertFalse(accounts.signedIn(X))
+        assertEquals(emptyList<String>(), left("https://x.com/"))
+        assertTrue(accounts.signedIn(INSTAGRAM))
+    }
+
+    @Test fun `a visitor's cookies are no login on X`() {
+        cookies.setCookie("https://x.com/", "guest_id=v1; Domain=.x.com; Path=/; Secure")
+        assertFalse(accounts.signedIn(X))
+    }
+
+    @Test fun `a pause and the tick box count for one site only`() {
+        accounts.setAsks(INSTAGRAM, false)
+        accounts.setAsks(X, false)
+        accounts.pause(X)
+        assertTrue(accounts.asks(X))
+        assertFalse(accounts.asks(INSTAGRAM))
+        assertFalse(accounts.paused(INSTAGRAM))
+        accounts.startOver(INSTAGRAM)
+        assertTrue(accounts.paused(X))
     }
 }

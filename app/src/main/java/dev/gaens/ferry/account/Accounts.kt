@@ -7,9 +7,10 @@ import android.webkit.CookieManager
 import android.webkit.WebStorage
 import androidx.core.content.edit
 
-/** A site that Ferry can use an account of. [session] is the cookie that a login leaves; [hosts] are all that its login page may put cookies on. */
-enum class Site(val label: String, val page: String, val session: String, val hosts: List<String>) {
-    INSTAGRAM("Instagram", "https://www.instagram.com/", "sessionid", listOf("www.instagram.com", "instagram.com", "www.facebook.com", "m.facebook.com", "facebook.com")),
+/** A site that Ferry can use an account of. [login] is the path of its login page; [session] is the cookie that a login leaves; [hosts] are all that its login page may put cookies on. */
+enum class Site(val label: String, val page: String, val login: String, val session: String, val hosts: List<String>) {
+    INSTAGRAM("Instagram", "https://www.instagram.com/", "accounts/login/", "sessionid", listOf("www.instagram.com", "instagram.com", "www.facebook.com", "m.facebook.com", "facebook.com")),
+    X("X", "https://x.com/", "i/flow/login", "auth_token", listOf("x.com", "twitter.com")),
 }
 
 /**
