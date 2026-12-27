@@ -52,15 +52,6 @@ label, so that the same site shared from an app or a browser gets the same site 
 - **WHEN** a `https://music.youtube.com/watch?v=x` link is shared
 - **THEN** it is treated as site `music.youtube.com`, not `youtube.com`
 
-### Requirement: Spotify tracks only
-Ferry SHALL accept links to single posts, videos and tracks, and to posts and playlists that hold
-several items. Spotify album, playlist, artist and show links SHALL be turned away with a message
-that they are not supported yet.
-
-#### Scenario: Spotify playlist shared
-- **WHEN** a `https://open.spotify.com/playlist/...` link is shared
-- **THEN** Ferry shows "Albums and playlists aren't supported yet" and closes
-
 ### Requirement: Unsupported link
 Ferry SHALL only read links to the sites it names as supported: YouTube, YouTube Music, Instagram, X, Reddit, Spotify,
 TikTok, Facebook and SoundCloud, with the short links that their apps share. For any other link it SHALL say at once,
@@ -86,3 +77,20 @@ do the same when it finds no media behind a link to a supported site.
 #### Scenario: Supported site without media
 - **WHEN** the user shares a TikTok photo post
 - **THEN** Ferry shows "This link isn't supported" once it has looked, and closes
+
+### Requirement: Links with one or several items
+Ferry SHALL accept links to single posts, videos and tracks, and to posts, playlists, albums and sets that hold several items. On Spotify it SHALL accept
+links to tracks, albums, playlists and artists. Links to Spotify shows and episodes SHALL be turned away at once, without using the network, with a
+message that podcasts are not supported.
+
+#### Scenario: Spotify playlist shared
+- **WHEN** a `https://open.spotify.com/playlist/...` link is shared
+- **THEN** the sheet opens with the songs of the playlist
+
+#### Scenario: Spotify link with a language
+- **WHEN** a `https://open.spotify.com/intl-de/album/...?si=x` link is shared
+- **THEN** the sheet opens with the songs of the album
+
+#### Scenario: Podcast shared
+- **WHEN** a `https://open.spotify.com/show/...` or `https://open.spotify.com/episode/...` link is shared
+- **THEN** Ferry shows "Podcasts aren't supported" and closes
