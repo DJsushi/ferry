@@ -236,11 +236,12 @@ fun SheetContent(
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val resources = LocalResources.current
-    val toggle = { id: String ->
-        snackbar.currentSnackbarData?.dismiss() // "Undo" would wipe out this pick
-        picks = if (id in picks) picks - id else picks + id
+    val byHand = { new: List<String> ->
+        snackbar.currentSnackbarData?.dismiss() // "Undo" would wipe out these picks
+        picks = new
         onChange()
     }
+    val toggle = { id: String -> byHand(if (id in picks) picks - id else picks + id) }
     val pick = { ids: List<String>, on: Boolean ->
         val before = picks
         picks = if (on) (picks + ids).distinct() else picks - ids.toSet()
@@ -329,7 +330,7 @@ fun SheetContent(
             }
         }
     }
-    if (ready != null && several) ItemList(showAll && state is SheetState.Ready, ready.items, picks, snackbar, toggle, pick, onClose = { showAll = false })
+    if (ready != null && several) ItemList(showAll && state is SheetState.Ready, ready.items, picks, snackbar, toggle, byHand, pick, onClose = { showAll = false })
 }
 
 @Composable

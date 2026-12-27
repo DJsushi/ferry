@@ -128,3 +128,28 @@ how many. After each of these Ferry SHALL offer "Undo" for a short time, which b
 #### Scenario: Single video
 - **WHEN** a link with one video is shared
 - **THEN** the sheet does not offer "Pick all"
+
+### Requirement: Pick by dragging
+In the list, a long press SHALL pick a row, or unpick it if it was picked. When the finger stays down and moves, Ferry SHALL do the same to every
+row up to the one at the finger. Rows the finger moves back from SHALL return to how they were before the drag, and near the top or bottom edge the
+list SHALL scroll on, as when files are selected in the list of downloads. During a search only the rows found SHALL count.
+
+#### Scenario: Ten songs in a row
+- **WHEN** the user long presses the third song, moves to the twelfth and lifts the finger
+- **THEN** these ten songs are picked in addition to the earlier picks, and "Done" shows the new number
+
+#### Scenario: Unpick a range
+- **WHEN** all songs are picked and the user long presses the second and drags to the fifth
+- **THEN** songs two to five are no longer picked
+
+#### Scenario: Longer than the screen
+- **WHEN** the user drags to the bottom edge of the list and holds the finger still there
+- **THEN** the list scrolls on and picks the songs that come up, until its end
+
+#### Scenario: During a search
+- **WHEN** a search found eight songs and the user drags from the first to the third
+- **THEN** only these three are picked, and none of the hidden songs between them
+
+#### Scenario: Tap
+- **WHEN** the user taps a row
+- **THEN** only this row is picked or unpicked, as before

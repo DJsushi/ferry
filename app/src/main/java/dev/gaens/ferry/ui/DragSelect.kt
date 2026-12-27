@@ -1,18 +1,31 @@
-package dev.gaens.ferry.recent
+package dev.gaens.ferry.ui
 
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.gaens.ferry.R
 import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.abs
 
@@ -21,9 +34,29 @@ private val EDGE = 56.dp
 /** The highest speed at an edge, per second: about 14 rows. */
 private val SPEED = 800.dp
 
+/**
+ * Lets a drag after a long press select the [rows] of a [list], given as their keys from top to bottom. The list needs the
+ * modifier [DragSelect.follow], and its rows call [DragSelect.start]. At its end the list is [covered] by buttons.
+ */
+@Composable
+fun rememberDragSelect(list: LazyListState, rows: List<String>, covered: Dp = 0.dp, onSelect: (List<String>) -> Unit): DragSelect {
+    val drag = remember(list) { DragSelect(list) }
+    drag.rows = rows
+    drag.onSelect = onSelect
+    val density = LocalDensity.current
+    LaunchedEffect(drag, density, covered) { drag.scroll(density, covered) }
+    return drag
+}
+
+/** A row that a tap or a long press selects. [checked] is null while a tap does something else. */
+@Composable
+fun Modifier.selectable(checked: Boolean?, onLongClick: (() -> Unit)?, onClick: () -> Unit) = this
+    // One modifier for both, so that the ripple of the long press runs on while the row changes.
+    .combinedClickable(role = Role.Checkbox.takeIf { checked != null }, onLongClickLabel = stringResource(if (checked == true) R.string.deselect else R.string.select), onLongClick = onLongClick, onClick = onClick)
+    .semantics { if (checked != null) toggleableState = ToggleableState(checked) }
+
 /** Selects the rows of a [list] over which the finger moves after a long press, or deselects them if the first one was selected. */
 class DragSelect(private val list: LazyListState) {
-    /** The keys of all rows, from top to bottom. */
     var rows = emptyList<String>()
     var onSelect: (List<String>) -> Unit = {}
 
@@ -41,7 +74,9 @@ class DragSelect(private val list: LazyListState) {
         dragged(rows, selected, key, key)?.let(onSelect)
     }
 
-    suspend fun PointerInputScope.follow() = awaitEachGesture {
+    val follow = Modifier.pointerInput(this) { follow() }
+
+    private suspend fun PointerInputScope.follow() = awaitEachGesture {
         // Before the rows see it: after its long press a row keeps all movement to itself.
         val first = awaitFirstDown(requireUnconsumed = false, PointerEventPass.Initial)
         down = first.position.y
@@ -61,7 +96,7 @@ class DragSelect(private val list: LazyListState) {
         from = null
     }
 
-    /** Scrolls the list while the finger is near an edge. At its end the list is [covered] by the buttons for the selection. */
+    /** Scrolls the list while the finger is near an edge. */
     suspend fun scroll(density: Density, covered: Dp) = with(density) {
         fun speed(): Float {
             val height = list.layoutInfo.run { viewportSize.height - afterContentPadding } - covered.toPx()

@@ -89,6 +89,11 @@ the two buttons stood first, they looked lost on a phone. Their words line up wi
 the line and could move "Download" under the finger. It turns into "Pick none" when all are picked, and during a search into "Pick these 8" or "Unpick these 8". It is offered from two items on, on every site.
 Each use offers "Undo" in a snackbar, as removing files does, because it can wipe out many picks made by hand.
 
+### Dragging as in the list of downloads
+A long press and a drag pick rows by the rules of that list, with the same code: `DragSelect` moved from `recent` to `ui`, together with what a list and
+its rows need for it. There is no "Undo" for a drag, as there: moving back takes rows out again. The thumbnails in the sheet keep to taps, as a drag
+scrolls them.
+
 ### The bar never goes back
 Each item is an equal share of the bar. While an item is looked up, converted or tagged there is no percentage, and that counted as 0 % of the item: the bar fell
 back at the end of each song and then leapt ahead. Now it keeps the highest value it has shown, so it stands still in the meantime.

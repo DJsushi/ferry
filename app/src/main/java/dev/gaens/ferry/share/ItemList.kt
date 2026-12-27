@@ -66,14 +66,15 @@ import dev.gaens.ferry.resolve.MediaItem
 import dev.gaens.ferry.resolve.tellApart
 import dev.gaens.ferry.ui.backSwipe
 import dev.gaens.ferry.ui.pageMotion
+import dev.gaens.ferry.ui.rememberDragSelect
 import dev.gaens.ferry.ui.swipeCorner
 import kotlinx.coroutines.delay
 
-/** All items of a link on a screen of their own, which moves over the sheet while [open] and back off it. */
+/** All items of a link on a screen of their own, which moves over the sheet while [open] and back off it. [onDrag] gets all picks, the others only what changes. */
 @Composable
 fun ItemList(
-    open: Boolean, items: List<MediaItem>, picks: Collection<String>, snackbar: SnackbarHostState,
-    onToggle: (id: String) -> Unit, onPick: (ids: List<String>, on: Boolean) -> Unit, onClose: () -> Unit,
+    open: Boolean, items: List<MediaItem>, picks: List<String>, snackbar: SnackbarHostState,
+    onToggle: (id: String) -> Unit, onDrag: (picks: List<String>) -> Unit, onPick: (ids: List<String>, on: Boolean) -> Unit, onClose: () -> Unit,
 ) {
     val pages = remember { SeekableTransitionState(open) }
     if (!open && !pages.currentState && !pages.targetState) return
@@ -91,7 +92,7 @@ fun ItemList(
         rememberTransition(pages, label = "list").AnimatedContent(transitionSpec = { pageMotion(swipe, forward = targetState) }) { shown ->
             val corner by swipeCorner(swipe)
             if (shown) Surface(Modifier.fillMaxSize(), RoundedCornerShape(corner), MaterialTheme.colorScheme.background, shadowElevation = corner / 5) {
-                Page(items, picks, snackbar, onToggle, onPick, onClose)
+                Page(items, picks, snackbar, onToggle, onDrag, onPick, onClose)
             } else Box(Modifier.fillMaxSize())
         }
     }
@@ -99,8 +100,8 @@ fun ItemList(
 
 @Composable
 private fun Page(
-    items: List<MediaItem>, picks: Collection<String>, snackbar: SnackbarHostState,
-    onToggle: (id: String) -> Unit, onPick: (ids: List<String>, on: Boolean) -> Unit, onClose: () -> Unit,
+    items: List<MediaItem>, picks: List<String>, snackbar: SnackbarHostState,
+    onToggle: (id: String) -> Unit, onDrag: (picks: List<String>) -> Unit, onPick: (ids: List<String>, on: Boolean) -> Unit, onClose: () -> Unit,
 ) {
     val named = tellApart(items.map { it.info.title })
     val mixed = items.map { it.info.photo to it.info.hasVideo }.distinct().size > 1
@@ -126,11 +127,12 @@ private fun Page(
                 else Text(items[0].post.orEmpty(), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Box(Modifier.weight(1f)) {
-                LazyColumn(Modifier.fillMaxSize(), state) {
+                val drag = rememberDragSelect(state, foundItems.map { it.id }, onSelect = onDrag)
+                LazyColumn(Modifier.fillMaxSize().then(drag.follow), state) {
                     val part = if (query.isEmpty()) part(items) else null
                     if (part != null) item { Text(part(), Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     items(found, key = { (_, item) -> item.id }) { (i, item, hit) ->
-                        ListRow(item, name(item, named, i, items.size), hit, named, mixed, item.id in picks) { onToggle(item.id) }
+                        ListRow(item, name(item, named, i, items.size), hit, named, mixed, item.id in picks, { drag.start(item.id, picks) }) { onToggle(item.id) }
                     }
                     if (found.isEmpty()) item { Text(stringResource(R.string.nothing_found), Modifier.padding(16.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }

@@ -14,7 +14,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -53,7 +52,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -64,17 +62,11 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -98,6 +90,8 @@ import dev.gaens.ferry.ui.effects
 import dev.gaens.ferry.ui.fadeThrough
 import dev.gaens.ferry.ui.fastEffects
 import dev.gaens.ferry.ui.moving
+import dev.gaens.ferry.ui.rememberDragSelect
+import dev.gaens.ferry.ui.selectable
 import dev.gaens.ferry.ui.spatial
 import dev.gaens.ferry.ui.theme.FerryTheme
 import kotlinx.coroutines.flow.first
@@ -226,12 +220,8 @@ fun RecentScreen(
                     AnimatedContent(grouped, transitionSpec = { fadeThrough() }, label = "mode") { grouped ->
                         val rows = rows(group ?: downloads.orEmpty().takeIf { !grouped }, groups)
                         val state = if (group != null) rememberLazyListState() else if (grouped) groupsState else filesState
-                        val drag = remember(state) { DragSelect(state) }
-                        drag.rows = rows.keys.toList()
-                        drag.onSelect = { selected = it }
-                        val density = LocalDensity.current
-                        LaunchedEffect(drag, density) { drag.scroll(density, covered = BUTTONS) }
-                        LazyColumn(Modifier.fillMaxSize().pointerInput(drag) { with(drag) { follow() } }, state, padding) {
+                        val drag = rememberDragSelect(state, rows.keys.toList(), covered = BUTTONS) { selected = it }
+                        LazyColumn(Modifier.fillMaxSize().then(drag.follow), state, padding) {
                             if (downloads?.isEmpty() == true) item {
                                 Column(moving().padding(16.dp)) {
                                     Text(stringResource(R.string.no_downloads), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -290,9 +280,7 @@ fun Entry(
     onClick: () -> Unit, onLongClick: (() -> Unit)? = null, onSend: () -> Unit,
 ) = Row(
     modifier.fillMaxWidth().heightIn(min = 56.dp)
-        // One modifier for both, so that the ripple of the long press runs on while the row changes.
-        .combinedClickable(role = Role.Checkbox.takeIf { checked != null }, onLongClickLabel = stringResource(if (checked == true) R.string.deselect else R.string.select), onLongClick = onLongClick, onClick = onClick)
-        .semantics { if (checked != null) toggleableState = ToggleableState(checked) }
+        .selectable(checked, onLongClick, onClick)
         .padding(start = 16.dp, end = 4.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {

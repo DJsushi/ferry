@@ -3,6 +3,7 @@ package dev.gaens.ferry.share
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -20,6 +21,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -27,6 +29,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -190,6 +193,56 @@ class ItemListTest {
     }
 
     // Picking many at once
+
+    /** Holds the row [from], moves over the rows [to] one after the other, and lifts the finger. */
+    private fun drag(from: String, vararg to: String) {
+        val start = node(from).getUnclippedBoundsInRoot().top
+        val ways = to.map { node(it).getUnclippedBoundsInRoot().top - start }
+        node(from).performTouchInput {
+            down(center)
+            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+            ways.forEach { moveTo(center + Offset(0f, it.toPx())) }
+            up()
+        }
+    }
+    private fun picked(vararg numbers: Int) = (1..6).forEach { if (it in numbers) node("Part $it").assertIsOn() else node("Part $it").assertIsOff() }
+
+    @Test fun `dragging after a long press picks the rows on the way`() {
+        openList((1..8).map(::video))
+        drag("Part 2", "Part 3", "Part 5", "Part 4")
+        picked(2, 3, 4)
+        there("Done · 3")
+        tap("Part 1") // a tap still picks one
+        picked(1, 2, 3, 4)
+        tap("Done · 4")
+        there("youtube.com · 4 of 8 picked")
+    }
+
+    @Test fun `from a picked row the drag unpicks, and ends undo`() {
+        openList((1..8).map(::video))
+        tap("Pick all")
+        drag("Part 2", "Part 4")
+        picked(1, 5, 6)
+        gone("Undo")
+        there("Done · 5")
+    }
+
+    @Test fun `a long press alone picks its row`() {
+        openList((1..8).map(::video))
+        drag("Part 3")
+        picked(3)
+    }
+
+    @Test fun `during a search the drag leaves hidden items alone`() {
+        openList(album)
+        field.performTextInput("mira")
+        drag("Golden Tide", "Slow Rivers")
+        compose.onNodeWithContentDescription("Clear search").performClick()
+        node("Golden Tide").assertIsOn()
+        node("Slow Rivers").assertIsOn()
+        node("Halo").assertIsOff()
+        there("Done · 2")
+    }
 
     @Test fun `all and none`() {
         share(album)

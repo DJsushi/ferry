@@ -53,6 +53,7 @@ import dev.gaens.ferry.resolve.MediaItem
 import dev.gaens.ferry.resolve.spotify.SpotifyList
 import dev.gaens.ferry.resolve.tellApart
 import dev.gaens.ferry.ui.effects
+import dev.gaens.ferry.ui.selectable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -135,8 +136,8 @@ private fun Tile(item: MediaItem, name: String, picked: Boolean, onToggle: () ->
 
 /** A row of the list, with what a search found in it. Only rows of [mixed] posts say which kind they are. */
 @Composable
-internal fun ListRow(item: MediaItem, name: String, hit: Search.Hit, named: Boolean, mixed: Boolean, picked: Boolean, onToggle: () -> Unit) = Row(
-    Modifier.fillMaxWidth().toggleable(value = picked, role = Role.Checkbox, onValueChange = { onToggle() }).padding(horizontal = 16.dp, vertical = 8.dp),
+internal fun ListRow(item: MediaItem, name: String, hit: Search.Hit, named: Boolean, mixed: Boolean, picked: Boolean, onLongClick: () -> Unit, onToggle: () -> Unit) = Row(
+    Modifier.fillMaxWidth().selectable(picked, onLongClick, onToggle).padding(horizontal = 16.dp, vertical = 8.dp),
     horizontalArrangement = Arrangement.spacedBy(16.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {

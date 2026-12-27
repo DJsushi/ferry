@@ -27,6 +27,7 @@
 
 - [x] 3.11 Move the title and notes above the covers, with "Pick all" and "Show all" between them; verify a UI test of the order written first, and look at it on the emulator with normal and the largest text
 - [x] 3.12 Keep the bar of several items from going back; verify a unit test written first: converting, looking up the next song, a second try
+- [x] 3.13 Let a long press and a drag pick rows of the list, with the code that the list of downloads uses, moved to `ui`; verify UI tests written first: a range, back again, from a picked row, during a search, a plain tap; and on the emulator the scrolling at the edges, and that search, scrolling and the back gesture still work
 
 ## 4. Texts
 

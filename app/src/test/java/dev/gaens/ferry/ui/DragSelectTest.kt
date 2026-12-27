@@ -1,4 +1,4 @@
-package dev.gaens.ferry.recent
+package dev.gaens.ferry.ui
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
