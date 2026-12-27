@@ -54,7 +54,7 @@ import kotlinx.coroutines.withContext
  * A save puts each item where it belongs at once, a send hands over all of them at the end.
  */
 class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
-    private val notifications = Notifications(context, id)
+    private val notifications = Notifications(context, id, FetchRequest.from(params.inputData).link)
     private val recent = RecentDownloads.of(context)
     private val dir = File(context.cacheDir, "fetch/$id")
     /** Whether the user agreed to use the account for this share. */
@@ -115,7 +115,7 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
             Log.w(TAG, "fetch failed", e)
             val reason = reason(e)
             if (id !in Fetches.onScreen) notifications.showResult(notifications.failed(
-                title, applicationContext.getString(reason), notifications.picture(thumbnail),
+                title, notifications.reason(reason), notifications.picture(thumbnail),
                 tap = if (e is LoginNeeded) ShareActivity.ask(applicationContext, link.url, request.action) else null,
             ))
             Result.failure(workDataOf(ERROR to reason, LOGIN_NEEDED to (e is LoginNeeded)))

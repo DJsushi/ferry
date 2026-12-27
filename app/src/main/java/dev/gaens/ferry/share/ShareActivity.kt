@@ -121,7 +121,7 @@ class ShareActivity : ComponentActivity() {
                 action = action,
                 state = if (leaving) SheetState.Closed else state,
                 onScreen = { sheet.value = it },
-                onSignIn = { SignInActivity.open(this, Site.INSTAGRAM) },
+                onSignIn = { (model.state.value as? SheetState.Login)?.let { SignInActivity.open(this, it.site) } },
                 onTry = model::useAccount,
                 onConfirm = { picked, choice, remember ->
                     if (model.state.value !is SheetState.Ready) return@ShareSheet // a second tap while the sheet slides away
@@ -170,12 +170,12 @@ class ShareActivity : ComponentActivity() {
         }
         background = lifecycleScope.launch {
             val end = model.end.filterNotNull().first { it !is ShareEnd.Save }
-            val notifications = Notifications(this@ShareActivity, model.id)
+            val notifications = Notifications(this@ShareActivity, model.id, model.url)
             when (end) {
                 is ShareEnd.Send -> notifications.showResult(notifications.readyToSend(
                     end.title, end.uris, end.mimeType, end.failed, end.reasons, notifications.picture(end.thumbnail),
                 ))
-                is ShareEnd.Message -> notifications.showResult(notifications.failed(model.title, getString(end.res), notifications.picture(model.thumbnail)))
+                is ShareEnd.Message -> notifications.showResult(notifications.failed(model.title, notifications.reason(end.res), notifications.picture(model.thumbnail)))
                 else -> {}
             }
             finish()
@@ -202,7 +202,7 @@ class ShareActivity : ComponentActivity() {
     private fun has(permission: String) = ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
 
     private fun end(end: ShareEnd) = when (end) {
-        is ShareEnd.Message -> close(end.res)
+        is ShareEnd.Message -> close(end.res, Site.of(model.url)?.label.orEmpty())
         is ShareEnd.Save -> save(end.request)
         is ShareEnd.Send -> {
             if (end.failed > 0) Toast.makeText(this, getString(R.string.some_failed, end.failed, end.uris.size + end.failed), Toast.LENGTH_LONG).show()
@@ -222,8 +222,9 @@ class ShareActivity : ComponentActivity() {
         }
     }
 
-    private fun close(message: Int) {
-        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+    /** Some messages name the [site]. */
+    private fun close(message: Int, site: String = "") {
+        Toast.makeText(this, getString(message, site), Toast.LENGTH_SHORT).show()
         slideAway()
     }
 

@@ -17,6 +17,7 @@ import androidx.core.content.ContextCompat
 import androidx.work.WorkManager
 import dev.gaens.ferry.MainActivity
 import dev.gaens.ferry.R
+import dev.gaens.ferry.account.Site
 import dev.gaens.ferry.delivery.MediaLibrary
 import dev.gaens.ferry.delivery.SentFiles
 import dev.gaens.ferry.delivery.fileSize
@@ -27,10 +28,13 @@ import dev.gaens.ferry.share.loadThumbnail
 import java.util.UUID
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** The notifications of one fetch job, all under the job's own id. */
-class Notifications(private val context: Context, private val job: UUID) {
+/** The notifications of one fetch job, all under the job's own id. [link] is what it fetches. */
+class Notifications(private val context: Context, private val job: UUID, private val link: String = "") {
     val id = job.hashCode()
     private val manager = channels(context)
+
+    /** The text of a failure, some of which name the site. */
+    fun reason(res: Int): String = context.getString(res, Site.of(link)?.label.orEmpty())
 
     /** The picture for a notification; null when it does not come soon, because no notification should wait long for it. */
     suspend fun picture(url: String?): Bitmap? = url?.let { withTimeoutOrNull(3_000) { loadThumbnail(context, it) } }
@@ -112,7 +116,7 @@ class Notifications(private val context: Context, private val job: UUID) {
 
     private fun failures(fetched: Int, failed: Int, reasons: List<Int>): String? =
         if (failed == 0) null
-        else (listOf(context.getString(R.string.some_failed, failed, fetched + failed)) + reasons.map(context::getString)).joinToString(" ")
+        else (listOf(context.getString(R.string.some_failed, failed, fetched + failed)) + reasons.map(::reason)).joinToString(" ")
 
     /** The first of [lines] shows at once, the others when the notification is unfolded. */
     private fun result(title: String, lines: List<String>, icon: Int, picture: Bitmap?, channel: String = RESULT) = NotificationCompat.Builder(context, channel)

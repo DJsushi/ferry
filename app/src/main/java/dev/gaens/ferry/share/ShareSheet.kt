@@ -118,7 +118,7 @@ sealed interface SheetState {
      */
     data class Fetching(val item: MediaItem?, val percent: Int?, val count: Int = 1) : SheetState
     /** The post needs an account, and the user decides whether Ferry may use it. */
-    data class Login(val ask: Ask) : SheetState
+    data class Login(val ask: Ask, val site: Site) : SheetState
     data object Closed : SheetState
 }
 
@@ -153,7 +153,7 @@ fun ShareSheet(
             onDispose { onScreen(false) }
         }
         Fade(it, key = { state -> state is SheetState.Login }, resize = true) { state ->
-            if (state is SheetState.Login) LoginContent(state.ask, onSignIn, onTry, onDismiss)
+            if (state is SheetState.Login) LoginContent(state.ask, state.site, onSignIn, onTry, onDismiss)
             else SheetContent(action, state, onConfirm, onCancel, onChange = { changed = true })
         }
     }
@@ -168,7 +168,7 @@ fun ShareSheet(
 
 /** The question before an account is used, in place of the choices. */
 @Composable
-fun LoginContent(ask: Ask, onSignIn: () -> Unit, onTry: (dontAsk: Boolean) -> Unit, onCancel: () -> Unit, site: String = Site.INSTAGRAM.label) {
+fun LoginContent(ask: Ask, site: Site, onSignIn: () -> Unit, onTry: (dontAsk: Boolean) -> Unit, onCancel: () -> Unit) {
     var dontAsk by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
         // With large text this part scrolls, and the buttons stay in reach.
@@ -176,9 +176,9 @@ fun LoginContent(ask: Ask, onSignIn: () -> Unit, onTry: (dontAsk: Boolean) -> Un
             Text(
                 when (ask) {
                     Ask.SIGN_IN -> stringResource(R.string.needs_sign_in)
-                    Ask.SIGNED_OUT -> stringResource(R.string.signed_out_of)
-                    Ask.TRY -> stringResource(R.string.try_title, site)
-                    Ask.PAUSED -> stringResource(R.string.site_wants_you)
+                    Ask.SIGNED_OUT -> stringResource(R.string.signed_out_of, site.label)
+                    Ask.TRY -> stringResource(R.string.try_title, site.label)
+                    Ask.PAUSED -> stringResource(R.string.site_wants_you, site.label)
                 },
                 Modifier.semantics { heading(); liveRegion = LiveRegionMode.Polite }, // it may take the place of the progress bar
                 style = MaterialTheme.typography.titleLarge,
@@ -186,16 +186,16 @@ fun LoginContent(ask: Ask, onSignIn: () -> Unit, onTry: (dontAsk: Boolean) -> Un
             val texts = when (ask) {
                 Ask.SIGN_IN -> listOf(R.string.sign_in_text)
                 Ask.SIGNED_OUT -> listOf(R.string.sign_in_again_text)
-                Ask.TRY -> listOf(R.string.try_text, R.string.try_risk)
+                Ask.TRY -> listOf(R.string.try_text, if (site == Site.X) R.string.try_risk_x else R.string.try_risk)
                 Ask.PAUSED -> listOf(R.string.paused_text)
             }
-            texts.forEach { Text(stringResource(it, site), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            texts.forEach { Text(stringResource(it, site.label), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             if (ask == Ask.TRY) Row(
                 Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = dontAsk, role = Role.Checkbox, onValueChange = { dontAsk = it }),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Checkbox(checked = dontAsk, onCheckedChange = null)
-                Text(stringResource(R.string.dont_ask_again, site), Modifier.padding(start = 16.dp), style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(R.string.dont_ask_again, site.label), Modifier.padding(start = 16.dp), style = MaterialTheme.typography.bodyLarge)
             }
         }
         Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -203,7 +203,7 @@ fun LoginContent(ask: Ask, onSignIn: () -> Unit, onTry: (dontAsk: Boolean) -> Un
             Button({ if (ask == Ask.TRY) onTry(dontAsk) else onSignIn() }, Modifier.weight(1f)) {
                 Text(when (ask) {
                     Ask.TRY -> stringResource(R.string.try_it)
-                    Ask.PAUSED -> stringResource(R.string.open_site, site)
+                    Ask.PAUSED -> stringResource(R.string.open_site, site.label)
                     Ask.SIGN_IN, Ask.SIGNED_OUT -> stringResource(R.string.sign_in_button)
                 })
             }
@@ -211,9 +211,9 @@ fun LoginContent(ask: Ask, onSignIn: () -> Unit, onTry: (dontAsk: Boolean) -> Un
     }
 }
 
-@Preview(widthDp = 360) @Composable private fun TryPreview() = FerryTheme { LoginContent(Ask.TRY, {}, {}, {}) }
+@Preview(widthDp = 360) @Composable private fun TryPreview() = FerryTheme { LoginContent(Ask.TRY, Site.X, {}, {}, {}) }
 
-@Preview(widthDp = 360, fontScale = 2f) @Composable private fun SignInPreview() = FerryTheme { LoginContent(Ask.SIGN_IN, {}, {}, {}) }
+@Preview(widthDp = 360, fontScale = 2f) @Composable private fun SignInPreview() = FerryTheme { LoginContent(Ask.SIGN_IN, Site.INSTAGRAM, {}, {}, {}) }
 
 /** The sheet's body, apart from the sheet itself so that previews and tests can show it. [onChange] hears of picks and changed choices. */
 @Composable

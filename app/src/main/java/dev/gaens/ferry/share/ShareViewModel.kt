@@ -20,7 +20,6 @@ import dev.gaens.ferry.resolve.LoginNeeded
 import dev.gaens.ferry.resolve.MediaItem
 import dev.gaens.ferry.resolve.ReadLinks
 import dev.gaens.ferry.resolve.ShareFailure
-import dev.gaens.ferry.resolve.instagram.InstagramPage
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -34,9 +33,6 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
-/** The only site that Ferry can use an account of. */
-private val site = Site.INSTAGRAM
 
 /** How a share ends in the activity: the sheet closes and this happens. */
 sealed interface ShareEnd {
@@ -81,6 +77,9 @@ class ShareViewModel(
     private var unread: Choice? = null
     /** Whether this share may still open its one page with the account. */
     private var page = false
+    val url: String get() = link.url
+    /** The site whose account can read the link; null where Ferry uses none. */
+    private val site: Site? get() = Site.of(url)
     private val fetching get() = state.value as? SheetState.Fetching
     /** Names the share in a notification: the post or item once known, its site before that. */
     val title: String get() = fetching?.let { (if (it.count > 1) it.item?.post else null) ?: it.item?.info?.title } ?: link.site
@@ -93,7 +92,7 @@ class ShareViewModel(
         this.action = action
         reading = viewModelScope.launch {
             if (ask && accounts != null) return@launch needAccount(accounts)
-            page = accounts != null && InstagramPage.covers(link.url) && withContext(Dispatchers.IO) { !accounts.asks(site) }
+            page = accounts != null && site?.let { withContext(Dispatchers.IO) { !accounts.asks(it) } } == true
             val default = defaults.get(link.site, action)
             if (default != null && action == ShareAction.SAVE && link.holdsOne) {
                 end.value = ShareEnd.Save(FetchRequest(action, default, link.url, page = page)) // the job reads the link
@@ -152,6 +151,7 @@ class ShareViewModel(
      */
     private suspend fun needAccount(accounts: Accounts, refused: LoginNeeded? = null) {
         unread = null
+        val site = site ?: return fail(refused ?: ShareFailure(R.string.login_required))
         val ask = withContext(Dispatchers.IO) {
             when {
                 !accounts.signedIn(site) -> if (refused?.messageRes == R.string.signed_out_of) Ask.SIGNED_OUT else Ask.SIGN_IN
@@ -160,7 +160,7 @@ class ShareViewModel(
                 else -> Ask.TRY
             }
         }
-        if (ask == null) readWithAccount(accounts) else state.value = SheetState.Login(ask)
+        if (ask == null) readWithAccount(accounts) else state.value = SheetState.Login(ask, site)
     }
 
     /** The user is back from the sign-in page, or from anywhere else. */
@@ -173,7 +173,8 @@ class ShareViewModel(
 
     /** The user's yes to [Ask.TRY], for this share. With [dontAsk] it counts for the next ones too. */
     fun useAccount(dontAsk: Boolean) {
-        if (state.value != SheetState.Login(Ask.TRY) || accounts == null) return
+        val site = (state.value as? SheetState.Login)?.takeIf { it.ask == Ask.TRY }?.site ?: return
+        if (accounts == null) return
         state.value = SheetState.Loading
         page = true
         reading = viewModelScope.launch {

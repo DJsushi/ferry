@@ -89,7 +89,7 @@ class ShareAccountTest {
         assertTrue(what, condition())
     }
 
-    private fun ShareViewModel.awaitAsk(ask: Ask) = await("$ask, not ${state.value} or ${end.value}") { state.value == SheetState.Login(ask) }
+    private fun ShareViewModel.awaitAsk(ask: Ask) = await("$ask, not ${state.value} or ${end.value}") { state.value == SheetState.Login(ask, Site.INSTAGRAM) }
     private fun ShareViewModel.awaitReady() = await("ready, not ${state.value} or ${end.value}") { state.value is SheetState.Ready }
     private fun ShareViewModel.awaitEnd(expected: ShareEnd) = await("$expected, not ${end.value}") { end.value == expected }
 

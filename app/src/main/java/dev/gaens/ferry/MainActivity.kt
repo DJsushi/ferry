@@ -76,12 +76,12 @@ class MainActivity : ComponentActivity() {
                     LaunchedEffect(Unit) { model.checkEngine() }
                     // Also after coming back from the sign-in page.
                     LifecycleStartEffect(Unit) { model.checkAccount(); onStopOrDispose {} }
-                    val account by model.account.collectAsState()
+                    val accounts by model.accountStatus.collectAsState()
                     SettingsScreen(
                         defaults, engine, limits, model::change, model::remove, model::updateEngine,
                         onLimits = { lifecycleScope.launch { recent.setLimits(it) } },
                         animations = motion.enabled, onAnimations = { motion.enabled = it },
-                        account = account, onSignIn = { SignInActivity.open(this, it) }, onSignOut = model::signOut, onAsks = model::setAsks,
+                        accounts = accounts, onSignIn = { SignInActivity.open(this, it) }, onSignOut = model::signOut, onAsks = model::setAsks,
                     )
                 },
             )

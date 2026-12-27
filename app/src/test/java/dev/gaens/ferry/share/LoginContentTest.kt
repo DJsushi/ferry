@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.gaens.ferry.account.Site
 import dev.gaens.ferry.ui.theme.FerryTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -26,8 +27,8 @@ class LoginContentTest {
     private var state by mutableStateOf<SheetState>(SheetState.Loading)
     private val events = mutableListOf<String>()
 
-    private fun show(ask: Ask) {
-        state = SheetState.Login(ask)
+    private fun show(ask: Ask, site: Site = Site.INSTAGRAM) {
+        state = SheetState.Login(ask, site)
         compose.setContent {
             FerryTheme {
                 ShareSheet(
@@ -72,11 +73,29 @@ class LoginContentTest {
             Triple(Ask.SIGNED_OUT, "You've been signed out of Instagram", "Sign in"),
             Triple(Ask.PAUSED, "Instagram wants your attention", "Open Instagram"),
         )) {
-            state = SheetState.Login(ask)
+            state = SheetState.Login(ask, Site.INSTAGRAM)
             compose.onNodeWithText(title).assertExists()
             compose.onNodeWithText("Don't ask again for Instagram").assertDoesNotExist()
             compose.onNode(androidx.compose.ui.test.hasText(button) and hasClickAction()).performClick()
         }
         assertEquals(List(3) { "sign in" }, events)
+    }
+
+    @Test fun `the question for X names what X has done to other accounts`() {
+        show(Ask.TRY, Site.X)
+        compose.onNodeWithText("Try with your X account?").assertExists()
+        for (part in listOf("X can see that the app Ferry opens it", "has suspended accounts that were only used for reading in other apps", "Use a second account")) {
+            compose.onNodeWithText(part, substring = true).assertExists()
+        }
+        compose.onNodeWithText("Don't ask again for X").assertExists()
+        compose.onAllNodesWithText("Instagram", substring = true).assertCountEquals(0)
+    }
+
+    @Test fun `signed out of X or paused, the texts name X`() {
+        show(Ask.SIGNED_OUT, Site.X)
+        compose.onNodeWithText("You've been signed out of X").assertExists()
+        state = SheetState.Login(Ask.PAUSED, Site.X)
+        compose.onNodeWithText("X wants your attention").assertExists()
+        compose.onNodeWithText("Open X").assertExists()
     }
 }

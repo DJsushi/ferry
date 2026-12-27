@@ -63,7 +63,7 @@ data class EngineStatus(val version: String? = null, val newer: Boolean = false,
 /** Ferry's login on [site], and whether it [asks] before using it. */
 data class AccountStatus(val site: Site, val signedIn: Boolean, val asks: Boolean = true, val paused: Boolean = false)
 
-/** A null [defaults] means they are still being read, and so with the [account]. */
+/** A null [defaults] means they are still being read, and so with the [accounts]. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
@@ -76,7 +76,7 @@ fun SettingsScreen(
     onLimits: (Limits) -> Unit,
     animations: Boolean,
     onAnimations: (Boolean) -> Unit,
-    account: AccountStatus? = null,
+    accounts: List<AccountStatus>? = null,
     onSignIn: (Site) -> Unit = {},
     onSignOut: (Site) -> Unit = {},
     onAsks: (Site, Boolean) -> Unit = { _, _ -> },
@@ -109,27 +109,29 @@ fun SettingsScreen(
                 Limit(R.string.keep_for, Limits.DAYS, limits.days, ::period) { onLimits(limits.copy(days = it)) }
                 Limit(R.string.space, Limits.MEGABYTES, limits.megabytes, ::space) { onLimits(limits.copy(megabytes = it)) }
             } }
-            if (account != null) item(key = "accounts") { Column(moving()) {
-                val site = account.site
+            if (accounts != null) item(key = "accounts") { Column(moving()) {
                 Header(stringResource(R.string.accounts))
-                ListItem(
-                    headlineContent = { Text(site.label) },
-                    supportingContent = {
-                        Text(when {
-                            !account.signedIn -> stringResource(R.string.signed_out_how)
-                            account.paused -> stringResource(R.string.account_paused, site.label)
-                            else -> stringResource(R.string.signed_in)
-                        })
-                    },
-                    trailingContent = if (account.signedIn) { { TextButton({ leaving = site }) { Text(stringResource(R.string.sign_out)) } } } else null,
-                    modifier = if (account.signedIn && !account.paused) Modifier
-                    else Modifier.clickable(onClickLabel = stringResource(if (account.signedIn) R.string.look_at_it else R.string.sign_in)) { onSignIn(site) },
-                )
-                if (account.signedIn) ListItem(
-                    headlineContent = { Text(stringResource(R.string.ask_first)) },
-                    trailingContent = { Switch(account.asks, onCheckedChange = null) },
-                    modifier = Modifier.toggleable(account.asks, role = Role.Switch) { onAsks(site, it) },
-                )
+                accounts.forEach { account ->
+                    val site = account.site
+                    ListItem(
+                        headlineContent = { Text(site.label) },
+                        supportingContent = {
+                            Text(when {
+                                !account.signedIn -> stringResource(R.string.signed_out_how)
+                                account.paused -> stringResource(R.string.account_paused, site.label)
+                                else -> stringResource(R.string.signed_in)
+                            })
+                        },
+                        trailingContent = if (account.signedIn) { { TextButton({ leaving = site }) { Text(stringResource(R.string.sign_out)) } } } else null,
+                        modifier = if (account.signedIn && !account.paused) Modifier
+                        else Modifier.clickable(onClickLabel = stringResource(if (account.signedIn) R.string.look_at_it else R.string.sign_in)) { onSignIn(site) },
+                    )
+                    if (account.signedIn) ListItem(
+                        headlineContent = { Text(stringResource(R.string.ask_first)) },
+                        trailingContent = { Switch(account.asks, onCheckedChange = null) },
+                        modifier = Modifier.toggleable(account.asks, role = Role.Switch) { onAsks(site, it) },
+                    )
+                }
             } }
             item(key = "look") { Column(moving()) {
                 Header(stringResource(R.string.appearance))
@@ -246,7 +248,7 @@ private val previewDefaults = listOf(
     ScreenPreview(previewDefaults, EngineStatus("2026.12.12", message = R.string.update_current))
 
 @Preview(widthDp = 360, heightDp = 800) @Composable private fun PausedPreview() =
-    FerryTheme { SettingsScreen(emptyList(), EngineStatus(), Limits(), {}, {}, {}, {}, true, {}, AccountStatus(Site.INSTAGRAM, signedIn = true, paused = true)) }
+    FerryTheme { SettingsScreen(emptyList(), EngineStatus(), Limits(), {}, {}, {}, {}, true, {}, listOf(AccountStatus(Site.INSTAGRAM, signedIn = true, paused = true), AccountStatus(Site.X, signedIn = false))) }
 
 @Preview(widthDp = 360, heightDp = 400) @Composable private fun EmptyPreview() = ScreenPreview(emptyList(), EngineStatus())
 

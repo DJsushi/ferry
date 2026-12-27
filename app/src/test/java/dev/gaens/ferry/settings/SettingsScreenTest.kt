@@ -45,7 +45,8 @@ class SettingsScreenTest {
     private var updates = 0
     private var animations by mutableStateOf(true)
 
-    private var account by mutableStateOf<AccountStatus?>(null)
+    private var accounts by mutableStateOf<List<AccountStatus>?>(null)
+    private val account get() = accounts?.first()
     private val opened = mutableListOf<Site>()
     private val signedOut = mutableListOf<Site>()
 
@@ -58,7 +59,7 @@ class SettingsScreenTest {
                 onUpdate = { updates++ },
                 onLimits = { limits = it },
                 animations = animations, onAnimations = { animations = it },
-                account = account, onSignIn = { opened += it }, onSignOut = { signedOut += it }, onAsks = { _, asks -> account = account?.copy(asks = asks) },
+                accounts = accounts, onSignIn = { opened += it }, onSignOut = { signedOut += it }, onAsks = { site, asks -> accounts = accounts?.map { if (it.site == site) it.copy(asks = asks) else it } },
             )
         }
     }
@@ -118,8 +119,8 @@ class SettingsScreenTest {
         assertEquals(true, animations)
     }
 
-    private fun showAccount(status: AccountStatus) {
-        account = status
+    private fun showAccount(vararg status: AccountStatus) {
+        accounts = status.toList()
         defaults = emptyList()
         show()
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Appearance"))
@@ -160,6 +161,23 @@ class SettingsScreenTest {
         compose.onNodeWithText("Sign out").assertExists()
         compose.onNodeWithText("Paused", substring = true).performClick()
         assertEquals(listOf(Site.INSTAGRAM), opened)
+    }
+
+    @Test fun `each site has its own login`() {
+        showAccount(AccountStatus(Site.INSTAGRAM, signedIn = true), AccountStatus(Site.X, signedIn = false))
+        compose.onAllNodesWithText("Accounts").assertCountEquals(1)
+        compose.onNodeWithText("Ask before using the account").performClick()
+        assertEquals(listOf(false, true), accounts!!.map { it.asks })
+        compose.onNodeWithText("Not signed in", substring = true).performClick()
+        assertEquals(listOf(Site.X), opened)
+    }
+
+    @Test fun `signing out names the site`() {
+        showAccount(AccountStatus(Site.INSTAGRAM, signedIn = false), AccountStatus(Site.X, signedIn = true))
+        compose.onNodeWithText("Sign out").performClick()
+        compose.onNodeWithText("Sign out of X?").assertExists()
+        compose.onNode(hasText("Sign out") and hasAnyAncestor(isDialog())).performClick()
+        assertEquals(listOf(Site.X), signedOut)
     }
 
     @Test fun `update now is off unless there is a newer engine`() {

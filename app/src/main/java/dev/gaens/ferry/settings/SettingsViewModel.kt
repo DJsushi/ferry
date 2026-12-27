@@ -25,7 +25,7 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     val engine = MutableStateFlow(EngineStatus())
     private val accounts = Accounts.of(app)
     /** Null until it is known. */
-    val account = MutableStateFlow<AccountStatus?>(null)
+    val accountStatus = MutableStateFlow<List<AccountStatus>?>(null)
 
     fun checkAccount() = changeAccount {}
 
@@ -36,9 +36,9 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     /** Off the main thread, because the first look at the cookies loads the WebView. */
     private fun changeAccount(change: () -> Unit) {
         viewModelScope.launch {
-            account.value = withContext(Dispatchers.IO) {
+            accountStatus.value = withContext(Dispatchers.IO) {
                 change()
-                Site.INSTAGRAM.let { AccountStatus(it, accounts.signedIn(it), accounts.asks(it), accounts.paused(it)) }
+                Site.entries.map { AccountStatus(it, accounts.signedIn(it), accounts.asks(it), accounts.paused(it)) }
             }
         }
     }

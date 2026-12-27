@@ -6,11 +6,22 @@ import android.util.Log
 import android.webkit.CookieManager
 import android.webkit.WebStorage
 import androidx.core.content.edit
+import dev.gaens.ferry.resolve.instagram.InstagramPage
+import dev.gaens.ferry.resolve.x.XPage
 
 /** A site that Ferry can use an account of. [login] is the path of its login page; [session] is the cookie that a login leaves; [hosts] are all that its login page may put cookies on. */
 enum class Site(val label: String, val page: String, val login: String, val session: String, val hosts: List<String>) {
     INSTAGRAM("Instagram", "https://www.instagram.com/", "accounts/login/", "sessionid", listOf("www.instagram.com", "instagram.com", "www.facebook.com", "m.facebook.com", "facebook.com")),
-    X("X", "https://x.com/", "i/flow/login", "auth_token", listOf("x.com", "twitter.com")),
+    X("X", "https://x.com/", "i/flow/login", "auth_token", listOf("x.com", "twitter.com"));
+
+    companion object {
+        /** The site whose account can read the post at [url]; null where Ferry uses none. */
+        fun of(url: String): Site? = when {
+            InstagramPage.covers(url) -> INSTAGRAM
+            XPage.covers(url) -> X
+            else -> null
+        }
+    }
 }
 
 /**

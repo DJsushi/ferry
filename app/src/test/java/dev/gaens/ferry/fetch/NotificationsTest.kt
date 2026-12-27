@@ -40,6 +40,12 @@ class NotificationsTest {
     private val app = ApplicationProvider.getApplicationContext<Application>()
     private val notifications = Notifications(app, UUID.randomUUID())
 
+    @Test fun `a reason names the site of the link`() {
+        fun reason(link: String) = Notifications(app, UUID.randomUUID(), link).reason(R.string.site_wants_you)
+        assertEquals("X wants your attention", reason("https://twitter.com/NASA/status/1"))
+        assertEquals("Instagram wants your attention", reason("https://www.instagram.com/p/A/"))
+    }
+
     /** Its files have the size and name in their address; `FileProvider` keeps the folder of the first test. */
     class Files : ContentProvider() {
         override fun onCreate() = true
