@@ -18,3 +18,9 @@
 ## 4. Integration
 
 - [x] 4.1 Run the full test suite, look at the help screen in the minified release build, and check the size of the APKs
+
+## Follow-ups
+
+- 3.1: on GitHub "YouTube Music" broke away from its icon in the narrow column. The table now has a column for the icons; look at it again after the next push.
+- X's icon next to the name "X" reads as "X X", in the README and on the help screen. Suggested: the name "X (Twitter)" in both. The README test takes the names
+  from `SupportedApp`, so one change covers both.
