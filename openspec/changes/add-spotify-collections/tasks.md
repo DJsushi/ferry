@@ -35,3 +35,10 @@
 - [ ] 5.2 On the emulator, save 50 songs of a playlist with more than 100, some from past the 100th; note in `design.md` how many matched, how long it took, and whether Spotify or YouTube Music refused requests
 - [ ] 5.3 Send three songs of an artist, and cancel a save halfway; verify one share menu with three files, and that finished songs stay
 - [ ] 5.4 Repeat 5.1 in the minified release build, run the full test suite, and check the size of the APKs
+
+## Follow-ups
+
+- 2.2: the track number of an original file (not MP3) is not read back yet. On 2026-12-27 YouTube answered the app on the emulator with "Sign in to confirm
+  you're not a bot" for every music track after the first two downloads, also for plain YouTube Music links; other videos and the same tracks on a computer worked.
+  Try again later. Ferry then says "This content is private or needs a login", which is the wrong reason.
+- Albums with several discs: Spotify's page counts the track number within the disc and does not tell the disc, so a music app mixes the discs.
