@@ -11,11 +11,15 @@
 - [ ] 2.1 Turn the songs into listed items and match each at its download; verify tests of `FetchWorker` written first: nine of ten saved when one has no match with the reason told, and a song fetched before is not fetched again
 - [ ] 2.2 Read the track number from the song's page and write it as a tag; verify unit tests written first for the page and the engine's input, and read the tags of a downloaded MP3 and an original file
 
-## 3. The sheet
+## 3. The sheet and the list
 
-- [ ] 3.1 Add "Pick all" and "Pick none"; verify UI tests written first: all, none, the button's number, both views, not for a single item
-- [ ] 3.2 Say "The first 100 of 150" when songs are missing; verify a UI test written first
-- [ ] 3.3 Look at the sheet on the emulator at 360 dp with the largest text, in light and dark
+- [ ] 3.1 Move the list from the sheet to a screen of its own, with the artist where it is known; verify UI tests: opens with the keyboard closed, picks kept by back, "Done" and a rotation. Tell the user first which existing tests of the list change
+- [ ] 3.2 Write the search as plain Kotlin that returns the found items and the matched parts; verify unit tests written first: accents, artist, two words, typos within and beyond the limits, exact finds first, matched parts with accents, no find
+- [ ] 3.3 Add the search field and the highlighting; verify UI tests written first: filtering, clearing, hidden picks still counted, "nothing found", rows read out as normal text
+- [ ] 3.4 Add "Pick all", "Pick none" and "Pick these 8"; verify UI tests written first: all, none, during a search, the button's number, not for a single item
+- [ ] 3.5 Load a song's cover when it comes on screen; verify unit tests written first with a saved answer and a failing one, and on the emulator that neither opening a list of 150 nor flinging through it asks for all covers
+- [ ] 3.6 Say "The first 100 of 150" when songs are missing; verify a UI test written first
+- [ ] 3.7 Look at the sheet and the list on the emulator at 360 x 640 dp, with the keyboard, with normal and the largest text, in light and dark; also with a YouTube playlist
 
 ## 4. Texts
 
