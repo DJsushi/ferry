@@ -22,7 +22,9 @@ video or audio. Spotify tracks are matched to YouTube Music.
 - Reminder: from 2027-01-10 on, remind the user to add the release key to Bitwarden. Delete this line once they have.
 - Planned, each as a change of its own: sign-in for X, then Reddit, then Instagram stories (the user asked for stories again on
   2026-12-27). What is known about them is in the `add-site-sign-in` change, `proposal.md` and `research.md`.
-- Idea of the user, not planned yet (2026-12-27): automated tests against the real sites, to notice when one breaks.
+- To do later, the user wants it (2026-12-27): automated daily tests against the real sites, to notice when one breaks. Suggested:
+  one public link per site and case, without an account; run them on GitHub first and see which sites refuse its servers, as the
+  user has no computer that is always on. Posts that need a login: one test account, by hand before a release, no burner accounts.
 - Commits: Conventional Commits, branch `master`. End their messages with the Claude co-author line from
   `.claude/settings.json`; the user wants it in this repository.
 - Pure-Kotlin logic (parsing, scoring, fallback, file names, engine arguments, error mapping) is
