@@ -9,7 +9,10 @@
 ## 2. Check
 
 - [x] 2.1 Run the full test suite without changing an existing expectation, and measure the APKs
-- [ ] 2.2 With the released version's data: install over it on the emulator and verify that the recent list and the settings are still there
+- [x] 2.2 With the released version's data: install over it on the emulator and verify that the recent list and the settings are still there
 - [ ] 2.3 On a phone: save a song from an artist's page, then its album from the other edition's link; verify in the log and the music library that the song is there once
 
 ## Follow-ups
+
+- 2.3 is open: YouTube refuses the emulator ("Sign in to confirm you're not a bot"), so no Spotify song could be downloaded there. The check of the update (2.2) therefore
+  had a saved video and a sent track from other sites in the list, no song from Spotify. That songs saved by an older version stay readable is covered by a unit test.
