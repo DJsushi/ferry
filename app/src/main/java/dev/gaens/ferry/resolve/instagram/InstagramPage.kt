@@ -2,25 +2,20 @@ package dev.gaens.ferry.resolve.instagram
 
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
+import dev.gaens.ferry.resolve.Answer
+import dev.gaens.ferry.resolve.PageScripts
+import dev.gaens.ferry.resolve.Seen
 import javax.xml.parsers.DocumentBuilderFactory
 import org.w3c.dom.Element
 
 /** Reads the photos and videos of a post from the data that Instagram's own page holds. */
 object InstagramPage {
-    /** Where the page ended, its data scripts, whether the login was still there, and the answer's status. */
-    data class Seen(val path: String, val scripts: List<String>, val signedIn: Boolean, val status: Int = 200)
-
-    sealed interface Answer {
-        /** One line of JSON per item, as yt-dlp prints them. */
-        data class Post(val lines: String) : Answer
-        data object SignedOut : Answer
-        /** Instagram leads to the owner's profile instead. */
-        data object CannotSee : Answer
-        /** The post's address, but not its data: Instagram changed the page. */
-        data object Unreadable : Answer
-        /** Any other page, such as a warning. The account must rest. */
-        data object Trouble : Answer
-    }
+    /** The page's data comes with its source. */
+    val SCRIPTS = PageScripts(
+        look = """({ path: location.pathname, there: [...document.querySelectorAll('script[type="application/json"]')].some(s => s.textContent.includes('"image_versions2"')) })""",
+        read = """({ path: location.pathname, scripts: [...document.querySelectorAll('script[type="application/json"]')].map(s => s.textContent) })""",
+        settledMs = 3_000,
+    )
 
     private val JSON = ObjectMapper()
     private val POST = Regex("""^https?://(?:www\.|m\.)?(?:instagram\.com|instagr\.am)/(?:(?!share/)[^/?#]+/)?(p|tv|reels?)/([A-Za-z0-9_-]+)(?=[/?#]|$)""", RegexOption.IGNORE_CASE)
@@ -50,7 +45,7 @@ object InstagramPage {
             seen.path.startsWith("/accounts/login") || !seen.signedIn -> Answer.SignedOut
             POST_PATH.find(seen.path)?.let { short(it.groupValues[1]) } == id ->
                 seen.scripts.firstNotNullOfOrNull { media(it, id) }?.let { Answer.Post(lines(it, url, id, agent)) } ?: Answer.Unreadable
-            // Only the page's own data tells a profile from a warning at an address of one word.
+            // Instagram leads to the owner's profile where the account cannot see the post. Only the page's own data tells a profile from a warning at an address of one word.
             profile != null && seen.scripts.any { "\"username\":\"$profile\"" in it.replace("\": \"", "\":\"") } -> Answer.CannotSee
             else -> Answer.Trouble
         }

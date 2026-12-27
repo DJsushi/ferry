@@ -11,7 +11,6 @@ import dev.gaens.ferry.engine.EngineError
 import dev.gaens.ferry.engine.fastYouTube
 import dev.gaens.ferry.media.MediaInfo
 import dev.gaens.ferry.resolve.instagram.InstagramPage
-import dev.gaens.ferry.resolve.instagram.InstagramWebView
 import dev.gaens.ferry.resolve.reddit.Reddit
 import dev.gaens.ferry.resolve.reddit.RedditWebView
 import dev.gaens.ferry.resolve.soundcloud.SoundCloudSet
@@ -129,7 +128,7 @@ object Resolver {
      */
     suspend fun withAccount(
         context: Context, link: SharedLink,
-        open: suspend (url: String, signedIn: () -> Boolean) -> InstagramPage.Seen = { url, signedIn -> InstagramWebView.open(context, url, signedIn) },
+        open: suspend (url: String, signedIn: () -> Boolean) -> Seen = { url, signedIn -> SignedInPage.open(context, url, InstagramPage.SCRIPTS, signedIn) },
     ): List<MediaItem> = withContext(Dispatchers.IO) {
         if (!InstagramPage.covers(link.url)) throw ShareFailure(R.string.login_required)
         val accounts = Accounts.of(context)
@@ -138,23 +137,23 @@ object Resolver {
             if (!accounts.signedIn(site)) throw LoginNeeded()
             if (accounts.paused(site)) throw LoginNeeded(R.string.site_wants_you)
             val seen = open(InstagramPage.address(link.url)) { accounts.signedIn(site) }
-            val answer = InstagramPage.read(link.url, seen, InstagramWebView.agent(context))
+            val answer = InstagramPage.read(link.url, seen, SignedInPage.agent(context))
             Log.i("FerryShare", "read with the account: ${answer.javaClass.simpleName}")
             when (answer) {
-                is InstagramPage.Answer.Post -> {
+                is Answer.Post -> {
                     Readings.of(context).put(link.url, answer.lines)
                     Listing.parse(answer.lines, link.url, link.site).map { it.copy(account = true) }
                 }
-                InstagramPage.Answer.SignedOut -> {
+                Answer.SignedOut -> {
                     accounts.signOut(site)
                     throw LoginNeeded(R.string.signed_out_of)
                 }
-                InstagramPage.Answer.Trouble -> {
+                Answer.Trouble -> {
                     accounts.pause(site)
                     throw LoginNeeded(R.string.site_wants_you)
                 }
-                InstagramPage.Answer.CannotSee -> throw ShareFailure(R.string.account_cannot_see)
-                InstagramPage.Answer.Unreadable -> throw ShareFailure(R.string.page_unreadable)
+                Answer.CannotSee -> throw ShareFailure(R.string.account_cannot_see)
+                Answer.Unreadable -> throw ShareFailure(R.string.page_unreadable)
             }
         }
     }

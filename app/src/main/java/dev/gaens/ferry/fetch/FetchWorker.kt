@@ -31,8 +31,8 @@ import dev.gaens.ferry.resolve.ReadLinks
 import dev.gaens.ferry.resolve.Readings
 import dev.gaens.ferry.resolve.Resolver
 import dev.gaens.ferry.resolve.ShareFailure
+import dev.gaens.ferry.resolve.SignedInPage
 import dev.gaens.ferry.resolve.at
-import dev.gaens.ferry.resolve.instagram.InstagramWebView
 import dev.gaens.ferry.share.ShareAction
 import dev.gaens.ferry.share.ShareActivity
 import dev.gaens.ferry.share.SharedLink
@@ -274,7 +274,7 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
     }
 
     /** The files of a post read with the account are asked for as by the browser that read it. */
-    private fun agent(account: Boolean) = if (account) InstagramWebView.agent(applicationContext) else null
+    private fun agent(account: Boolean) = if (account) SignedInPage.agent(applicationContext) else null
 
     private fun empty(dir: File) {
         dir.deleteRecursively() // left over from a failed run

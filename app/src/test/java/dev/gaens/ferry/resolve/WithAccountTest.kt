@@ -9,7 +9,6 @@ import dev.gaens.ferry.R
 import dev.gaens.ferry.account.Accounts
 import dev.gaens.ferry.account.Site
 import dev.gaens.ferry.engine.EngineError
-import dev.gaens.ferry.resolve.instagram.InstagramPage.Seen
 import dev.gaens.ferry.share.SharedLink
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.async

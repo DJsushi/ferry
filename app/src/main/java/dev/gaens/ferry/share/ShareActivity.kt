@@ -36,8 +36,8 @@ import dev.gaens.ferry.fetch.Quiet
 import dev.gaens.ferry.recent.RecentDownloads
 import dev.gaens.ferry.resolve.ReadLinks
 import dev.gaens.ferry.resolve.Resolver
+import dev.gaens.ferry.resolve.SignedInPage
 import dev.gaens.ferry.resolve.StreamSizes
-import dev.gaens.ferry.resolve.instagram.InstagramWebView
 import dev.gaens.ferry.ui.Motion
 import dev.gaens.ferry.ui.setContent
 import kotlinx.coroutines.Job
@@ -60,7 +60,7 @@ class ShareActivity : ComponentActivity() {
                 ShareViewModel(
                     SiteDefaults.of(applicationContext), { id, request -> Fetches.send(applicationContext, id, request) },
                     // The addresses of a post read with the account go to no other browser.
-                    { if (it.account) StreamSizes.ask(it.info, InstagramWebView.agent(applicationContext)) else StreamSizes.ask(it.info) },
+                    { if (it.account) StreamSizes.ask(it.info, SignedInPage.agent(applicationContext)) else StreamSizes.ask(it.info) },
                     RecentDownloads.of(applicationContext)::choices, ReadLinks.of(applicationContext), Resolver::canonical,
                     Accounts.of(applicationContext), { Resolver.withAccount(applicationContext, it) },
                 ) { Resolver.resolve(applicationContext, it) }

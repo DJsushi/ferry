@@ -7,8 +7,10 @@ import dev.gaens.ferry.media.Format
 import dev.gaens.ferry.media.MediaType
 import dev.gaens.ferry.media.Quality
 import dev.gaens.ferry.media.SizeEstimate
+import dev.gaens.ferry.resolve.Answer
 import dev.gaens.ferry.resolve.Listing
 import dev.gaens.ferry.resolve.MediaItem
+import dev.gaens.ferry.resolve.Seen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -24,12 +26,12 @@ class InstagramPageTest {
 
     private fun page(name: String): JsonNode = json.readTree(javaClass.getResource("/instagram/$name.json")!!)
 
-    private fun read(name: String, url: String, path: String? = null, signedIn: Boolean = true, status: Int = 200): InstagramPage.Answer {
+    private fun read(name: String, url: String, path: String? = null, signedIn: Boolean = true, status: Int = 200): Answer {
         val page = page(name)
-        return InstagramPage.read(url, InstagramPage.Seen(path ?: page["path"].asText(), page["scripts"].map { it.asText() }, signedIn, status), "Agent")
+        return InstagramPage.read(url, Seen(path ?: page["path"].asText(), page["scripts"].map { it.asText() }, signedIn, status), "Agent")
     }
 
-    private fun lines(name: String, url: String) = (read(name, url) as InstagramPage.Answer.Post).lines
+    private fun lines(name: String, url: String) = (read(name, url) as Answer.Post).lines
     private fun items(name: String, url: String): List<MediaItem> = Listing.parse(lines(name, url), url, "instagram.com")
 
     @Test fun `only posts and reels can be read with the account`() {
@@ -99,41 +101,41 @@ class InstagramPageTest {
 
     @Test fun `the long link of a private post leads to the same post`() {
         val long = "https://www.instagram.com/p/DhTIvitkavQ" + "a".repeat(28) + "/"
-        assertTrue(read("mixed-signed-in", long) is InstagramPage.Answer.Post)
-        assertTrue(read("mixed-signed-in", long, path = "/p/DhTIvitkavQ" + "a".repeat(28) + "/") is InstagramPage.Answer.Post)
+        assertTrue(read("mixed-signed-in", long) is Answer.Post)
+        assertTrue(read("mixed-signed-in", long, path = "/p/DhTIvitkavQ" + "a".repeat(28) + "/") is Answer.Post)
     }
 
     @Test fun `another post on the page does not count`() {
-        assertEquals(InstagramPage.Answer.Unreadable, read("mixed-signed-in", "https://www.instagram.com/p/Dgf-7IPEmVl/", path = "/p/Dgf-7IPEmVl/"))
+        assertEquals(Answer.Unreadable, read("mixed-signed-in", "https://www.instagram.com/p/Dgf-7IPEmVl/", path = "/p/Dgf-7IPEmVl/"))
     }
 
     @Test fun `the login page or a missing login means signed out`() {
         val url = "https://www.instagram.com/p/DhTIvitkavQ/"
-        assertEquals(InstagramPage.Answer.SignedOut, read("profile", url, path = "/accounts/login/"))
-        assertEquals(InstagramPage.Answer.SignedOut, read("profile", url, path = "/p/DhTIvitkavQ/", signedIn = false))
+        assertEquals(Answer.SignedOut, read("profile", url, path = "/accounts/login/"))
+        assertEquals(Answer.SignedOut, read("profile", url, path = "/p/DhTIvitkavQ/", signedIn = false))
     }
 
     @Test fun `the owner's profile means that the account cannot see the post`() {
-        assertEquals(InstagramPage.Answer.CannotSee, read("profile", "https://www.instagram.com/p/DhTIvitkavQ/"))
+        assertEquals(Answer.CannotSee, read("profile", "https://www.instagram.com/p/DhTIvitkavQ/"))
     }
 
     @Test fun `any other page is trouble, also one with a single word that is no profile`() {
         for (path in listOf("/challenge/", "/challenge/action/x/", "/accounts/suspended/", "/", "/consent/", "/natgeo/reels/")) {
-            assertEquals(path, InstagramPage.Answer.Trouble, read("profile", "https://www.instagram.com/p/DhTIvitkavQ/", path = path))
+            assertEquals(path, Answer.Trouble, read("profile", "https://www.instagram.com/p/DhTIvitkavQ/", path = path))
         }
     }
 
     @Test fun `an answer that says too many requests is trouble, whatever the page`() {
-        assertEquals(InstagramPage.Answer.Trouble, read("mixed-signed-in", "https://www.instagram.com/p/DhTIvitkavQ/", status = 429))
+        assertEquals(Answer.Trouble, read("mixed-signed-in", "https://www.instagram.com/p/DhTIvitkavQ/", status = 429))
     }
 
     @Test fun `the post without its data means that the page has changed`() {
-        assertEquals(InstagramPage.Answer.Unreadable, read("profile", "https://www.instagram.com/p/DhTIvitkavQ/", path = "/p/DhTIvitkavQ/"))
+        assertEquals(Answer.Unreadable, read("profile", "https://www.instagram.com/p/DhTIvitkavQ/", path = "/p/DhTIvitkavQ/"))
     }
 
     @Test fun `data that is no json is no reason to fail`() {
-        val seen = InstagramPage.Seen("/p/DhTIvitkavQ/", listOf("{\"code\":\"DhTIvitkavQ\"", ""), true, 200)
-        assertEquals(InstagramPage.Answer.Unreadable, InstagramPage.read("https://www.instagram.com/p/DhTIvitkavQ/", seen, "Agent"))
+        val seen = Seen("/p/DhTIvitkavQ/", listOf("{\"code\":\"DhTIvitkavQ\"", ""), true, 200)
+        assertEquals(Answer.Unreadable, InstagramPage.read("https://www.instagram.com/p/DhTIvitkavQ/", seen, "Agent"))
     }
 
     @Test fun `ids come from the number as yt-dlp makes them`() {

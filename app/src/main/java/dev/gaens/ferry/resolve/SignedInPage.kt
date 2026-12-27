@@ -1,4 +1,4 @@
-package dev.gaens.ferry.resolve.instagram
+package dev.gaens.ferry.resolve
 
 import android.annotation.SuppressLint
 import android.content.Context
@@ -15,7 +15,6 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import com.fasterxml.jackson.databind.ObjectMapper
 import dev.gaens.ferry.R
-import dev.gaens.ferry.resolve.ShareFailure
 import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -23,25 +22,43 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
+/** Where the page ended, the data it held, whether the login was still there, and the answer's status. */
+data class Seen(val path: String, val scripts: List<String>, val signedIn: Boolean, val status: Int = 200)
+
+/** What a site showed to the signed-in user in place of, or as, the post. */
+sealed interface Answer {
+    /** One line of JSON per item, as yt-dlp prints them. */
+    data class Post(val lines: String) : Answer
+    data object SignedOut : Answer
+    data object CannotSee : Answer
+    /** The post's address, but not its data: the site changed the page. */
+    data object Unreadable : Answer
+    /** Any other page, such as a warning. The account must rest. */
+    data object Trouble : Answer
+}
+
+/**
+ * How to get the data out of a site's page. [look] gives an object with the page's `path` and whether the data is `there`, and
+ * runs until it is; [read] gives one with `path` and the data as a list of `scripts`. A page without the data is the last one
+ * when nothing loaded for [settledMs].
+ */
+class PageScripts(val look: String, val read: String, val settledMs: Long)
+
 /**
  * Opens a page as a visitor of the site would, only not on the screen, with the login that the sign-in page left. Ferry asks
  * for nothing but the page: what the page itself loads is the site's doing.
  */
-object InstagramWebView {
+object SignedInPage {
     private val json = ObjectMapper()
     private const val TIMEOUT_MS = 25_000L
     private const val POLL_MS = 300L
-    /** Time without a new load after which a page without the post is the last one. */
-    private const val SETTLED_MS = 3_000L
-    private const val LOOK = """({ path: location.pathname, there: [...document.querySelectorAll('script[type="application/json"]')].some(s => s.textContent.includes('"image_versions2"')) })"""
-    private const val READ = """({ path: location.pathname, scripts: [...document.querySelectorAll('script[type="application/json"]')].map(s => s.textContent) })"""
 
     /** The user agent that every WebView of this app sends. */
     fun agent(context: Context): String = WebSettings.getDefaultUserAgent(context)
 
     /** [signedIn] tells, once the page is there, whether the site still has the login. */
     @SuppressLint("SetJavaScriptEnabled")
-    suspend fun open(context: Context, url: String, signedIn: () -> Boolean): InstagramPage.Seen = withContext(Dispatchers.Main) {
+    suspend fun open(context: Context, url: String, scripts: PageScripts, signedIn: () -> Boolean): Seen = withContext(Dispatchers.Main) {
         var loadedAt: Long? = null // null while a page loads
         var status = 200
         var failed = false
@@ -70,11 +87,11 @@ object InstagramWebView {
                     delay(POLL_MS)
                     if (failed) throw ShareFailure(R.string.no_network)
                     val loaded = loadedAt ?: continue
-                    if (json.readTree(web.evaluate(LOOK)).path("there").asBoolean() || SystemClock.elapsedRealtime() - loaded > SETTLED_MS) break
+                    if (json.readTree(web.evaluate(scripts.look)).path("there").asBoolean() || SystemClock.elapsedRealtime() - loaded > scripts.settledMs) break
                 }
-                json.readTree(web.evaluate(READ))
+                json.readTree(web.evaluate(scripts.read))
             } ?: throw ShareFailure(R.string.page_too_slow)
-            InstagramPage.Seen(seen.path("path").asText(), seen.path("scripts").map { it.asText() }, withContext(Dispatchers.IO) { signedIn() }, status)
+            Seen(seen.path("path").asText(), seen.path("scripts").map { it.asText() }, withContext(Dispatchers.IO) { signedIn() }, status)
         } finally {
             web.destroy()
         }

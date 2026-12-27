@@ -38,7 +38,7 @@ import dev.gaens.ferry.resolve.MediaItem
 import dev.gaens.ferry.resolve.ReadLinks
 import dev.gaens.ferry.resolve.Readings
 import dev.gaens.ferry.resolve.ShareFailure
-import dev.gaens.ferry.resolve.instagram.InstagramWebView
+import dev.gaens.ferry.resolve.SignedInPage
 import dev.gaens.ferry.share.ShareAction
 import java.io.File
 import java.io.IOException
@@ -360,7 +360,7 @@ class FetchWorkerTest {
         assertEquals(Result.success(), privateJob(all(page = false)).doWork())
         assertEquals(listOf("Clip 1", "Clip 2", "Clip 3"), listed().map { it.title })
         assertEquals(listOf("https://new/1", "https://new/2"), calls.toList())
-        assertEquals(listOf(InstagramWebView.agent(app)), server.agents.toList())
+        assertEquals(listOf(SignedInPage.agent(app)), server.agents.toList())
         assertEquals(0 to 0, reads to pages)
     }
 
