@@ -13,7 +13,7 @@ Nothing in group 2 or later starts before group 1 is done. Checks with a login u
 
 - [x] 2.1 Build X links from the name and number of the post; verify unit tests written first: `s` and `t`, `twitter.com`, `mobile.`, `/photo/1`, `/i/status/`, and links that are no post
 - [x] 2.2 Add X to the sites with its login page, cookie and hosts; verify tests written first: signing out of one site leaves the other signed in, and a pause or tick box counts for one site only
-- [ ] 2.3 Show both sites in the settings and give every text the site's name; verify UI tests for both, and a look at 360 dp width with large text
+- [x] 2.3 Show both sites in the settings and give every text the site's name; verify UI tests for both, and a look at 360 dp width with large text
 
 ## 3. Read with the account
 
@@ -25,9 +25,9 @@ Nothing in group 2 or later starts before group 1 is done. Checks with a login u
 
 ## 4. Integration
 
-- [ ] 4.1 Load a public post on the emulator through the whole way without a login; verify one page load, a normal window size, no sound, and no request that X's page does not make itself
+- [x] 4.1 Load a public post on the emulator through the whole way without a login; verify one page load, a normal window size, no sound, and no request that X's page does not make itself
 - [ ] 4.2 On the user's phone with a second account, save one protected post with the minified release build and share it again; verify the files, that one page was opened in all, and that no cookie is in the log or outside the WebView's folder
-- [ ] 4.3 Change the help screen and `README.md`; run the full test suite, update over the released version, and check the size of the APKs
+- [x] 4.3 Change the help screen and `README.md`; run the full test suite, update over the released version, and check the size of the APKs
 
 ## 5. Follow-ups
 

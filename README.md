@@ -69,17 +69,17 @@ can send them again without another download.
 |---|---|
 | YouTube, YouTube Music | Videos, songs and playlists, as video or audio |
 | Instagram | Photos, videos and posts with several of them. Private ones after signing in, see below |
-| X | Photos, videos and posts with several of them |
+| X | Photos, videos and posts with several of them. Private and sensitive ones after signing in, see below |
 | Reddit | Videos hosted by Reddit |
 | TikTok | Videos. Photo posts do not work |
 | Facebook | Public videos and reels |
 | SoundCloud | Tracks and sets. Where SoundCloud only offers a preview of a track, Ferry says so |
 | Spotify | Single tracks. Ferry finds the same song on YouTube Music and downloads it from there |
 
-Ferry gets what everyone can see. For Instagram posts and reels that only your account can see, you can sign in on
-Instagram's own page inside Ferry. The login stays in Ferry's private storage on your phone, and Ferry uses it only for
-posts that it can't read without it, after asking you. Instagram can see that the app Ferry opens the post, and may
-restrict or ban the account, so a second account is safer.
+Ferry gets what everyone can see. For Instagram posts and reels and for X posts that need a login, you can sign in on the
+site's own page inside Ferry. The login stays in Ferry's private storage on your phone, and Ferry uses it only for
+posts that it can't read without it, after asking you. The site can see that the app Ferry opens the post, and may
+restrict or ban the account. X has suspended accounts that were only used for reading in other apps. Use a second account.
 
 When a site changes, downloads from it may stop working for a while. Ferry updates yt-dlp by itself once a day, without an app update.
 

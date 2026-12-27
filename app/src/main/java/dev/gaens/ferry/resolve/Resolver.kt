@@ -136,7 +136,7 @@ object Resolver {
         turn.withLock {
             if (!accounts.signedIn(site)) throw LoginNeeded()
             if (accounts.paused(site)) throw LoginNeeded(R.string.site_wants_you)
-            val address = when (site) { Site.INSTAGRAM -> InstagramPage.address(link.url); Site.X -> XPage.address(link.url)!! }
+            val address = when (site) { Site.INSTAGRAM -> InstagramPage.address(link.url); Site.X -> XPage.address(link.url) }
             val seen = open(address) { accounts.signedIn(site) }
             val agent = SignedInPage.agent(context)
             val answer = when (site) { Site.INSTAGRAM -> InstagramPage.read(link.url, seen, agent); Site.X -> XPage.read(link.url, seen, agent) }

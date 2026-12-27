@@ -143,7 +143,7 @@
     <string name="quiet_blocks_all">The mode that is on now blocks all apps. Change in Android settings.</string>
     <string name="open_settings">open Android settings</string>
     <string name="private_title">Private posts</string>
-    <string name="private_text">They only work on Instagram, and only after you sign in: in Ferry\'s settings, or when Ferry offers it for a post. From other sites Ferry gets what everyone can see.</string>
+    <string name="private_text">They only work on Instagram and X, and only after you sign in: in Ferry\'s settings, or when Ferry offers it for a post. From other sites Ferry gets what everyone can see.</string>
     <string name="spotify_title">Spotify</string>
     <string name="spotify_text">Ferry finds the same song on YouTube Music and downloads it from there. Albums and playlists don\'t work yet.</string>
     <string name="close">Close</string>
