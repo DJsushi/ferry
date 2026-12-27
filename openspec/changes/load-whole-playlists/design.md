@@ -1,0 +1,93 @@
+# Design
+
+## Context
+
+See proposal.md for the motivation. This change builds on `add-spotify-collections`.
+
+Today `Resolver.resolve` answers once, with all items. The engine prints one line per item, but Ferry reads them only when it has ended. `ReadLinks` keeps the items
+of a link; the sheet shows them at once on the next share and replaces them when the second reading is done. The job gets the hashes of the picked ids,
+as its input is limited to 10 KB, and finds the items in `ReadLinks`.
+
+Measured on 2026-12-27 on a computer, not on a phone:
+
+| What | Result |
+|---|---|
+| YouTube playlist, 1,000 of 5,954 videos, with `--lazy-playlist` | First 100 after 1.5 s, 500 after 3.2 s, 1,000 after 5.4 s. Each line has the total, `playlist_count` |
+| YouTube playlist, 3,000 videos | 14 s |
+| Spotify, the ids of four playlists with 10,000 songs | All 9,900 past the first 100 in one request, 0.4 s, 1.5 MB. With a smaller `length` in parts |
+| Spotify, details of 400 songs, eight at a time | 7.5 s, none refused. For 9,900 songs that would be about three minutes; not tried |
+
+A download of 50 songs on a phone took 20 minutes and 215 MB as MP3, so 100 songs take about 40 minutes and 440 MB. Android lets a background download
+run for six hours a day.
+
+## Goals / Non-Goals
+
+**Goals:** every song of a playlist can be picked; a single download stays short enough for Android, YouTube and the phone's storage.
+
+**Non-Goals:** downloads of more than 100 items that go on by themselves; picking a range by numbers; loading whole TikTok profiles (see below); a check for free
+storage before a download.
+
+## Decisions
+
+### All items to pick from, 100 to download
+The user chose this over a higher limit for both. Loading a list is cheap, downloading is not: 500 songs would take about three and a half hours and 1,000 more than Android
+allows. With 100, no download has to go on in parts, and at most 100 can fail at once.
+*Alternative:* 500 for both. More than most playlists hold, but longer ones stay out of reach, and one download runs for hours.
+
+### 10,000 as the end of a list
+A Spotify playlist holds at most 10,000 songs. YouTube channels and mixes can be longer or endless, so there has to be an end. It is one constant.
+
+### Items come in parts
+A reading reports what it has so far, and the sheet adds it at the end, at most once a second. The engine runs once with `--lazy-playlist`, which prints each page of
+a playlist as soon as it is there. One run is needed for that: asking for 101 to 200 in a second run would read the first 100 again. Spotify's embed page gives the first 100
+songs, then all ids come in one request and the details in parts of 100. For SoundCloud each part gets its details before it is shown, as those rows have no titles otherwise.
+A link with one item, a post and an album answer once, as today.
+
+"Download" stops the loading, as it already stops the second reading of a link. What is loaded is stored before the job starts, because the job looks for the picks there.
+Stored parts of a playlist do no harm: the next share reads the link again anyway.
+*Alternative:* load more when the user scrolls to the end. The search and "Pick next 100" would then know only a part of the playlist.
+
+### A known playlist stays whole while it is read again
+The items of the last time stay until the new reading is complete, and are then replaced at once. Otherwise a list of 2,000 would shrink to 100 and grow again. If
+the reading breaks off, the old list stays. For Spotify the ids come first, in one request, and the details of known songs are taken from the last time.
+
+### TikTok profiles stay at 300
+A profile is no playlist: the engine reads each video of it with all its formats, about 30 to a request, so a large profile would mean hundreds of requests in a row.
+TikTok's limit stays as it is.
+
+### One rule for "Pick all" and "Pick next 100"
+If the items fit into the limit together with the picks, the button picks all of them, as today. If not, it picks as many of the not yet downloaded ones as still fit. A search
+follows the same rule with what it found. The label always says the number that will be picked, so nobody has to know the rule.
+
+For a save only saved files count as downloaded. Otherwise songs that were once sent to a chat would silently be missing in the music library. The note "Already
+downloaded" stays as it is: there it is about not needing the network. For a send both count.
+
+Ferry remembers downloads for as long as the list of downloads does, one week by default. After that "Pick next 100" starts at the top again. Saved files are then
+downloaded a second time.
+*Alternative:* remember the ids of saved items for good. A list of its own with its own clean-up; worth it only if working through a playlist takes people longer than a week.
+
+### Remember what was chosen, not only what came out
+A YouTube playlist tells no qualities. If 1080p is chosen and a video has 720p at most, the record says 720p, and the sheet could not tell that this video is
+done: it would be offered again each time. So a record also keeps the choice it was asked with, as an optional field. Records of older versions lack it and are compared
+by what came out, as today. Older versions ignore the field.
+
+### 100 is enforced where picks change
+Taps, drags and the button go through one function in the sheet that keeps to the limit, so that no way around it is left. A drag fills up from the row where it began, also
+upwards. The message is a snackbar, which screen readers announce; during a drag it comes once.
+
+### Work that grows with the list
+With 300 items nobody notices what is done for all items on each change. With 10,000 it counts: looking up each item's downloads one by one, telling titles
+apart, and preparing the search. The downloads are read once for all items, the other two are done off the main thread or only for the new part. The tasks measure it.
+
+## Risks / Trade-offs
+
+- [The limit takes something away from people who download 300 items at once] → "Pick next 100" makes the parts easy; the release notes say it, and the version becomes 0.2.0.
+- [Spotify refuses thousands of requests for details] → what came so far stays, with "The first 700 of 2,000". The first task measures a playlist of 10,000 before anything is built.
+- [Loading is much slower on a phone] → the sheet can be used from the first items on. Measured in the tasks.
+- [Scrolling or typing stutters with 10,000 rows] → measured on the emulator, at 1,000, 5,000 and 10,000.
+- [The engine library might not hand over lines while it runs] → it does so for the progress of downloads; the second task checks it for lists.
+- [Songs added at the top of a playlist shift the parts] → the button goes by what is downloaded, not by position.
+
+## Migration Plan
+
+`add-spotify-collections` is archived first. The commit that brings the limit is marked `feat!:` with a `BREAKING CHANGE:` line. Nothing stored has to be converted.
