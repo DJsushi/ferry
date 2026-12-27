@@ -13,7 +13,7 @@ android {
         applicationId = "dev.gaens.ferry"
         minSdk = 24
         targetSdk = 37
-        val version = "0.0.2" // x-release-please-version
+        val version = "0.1.0" // x-release-please-version
         versionName = version
         // 1.2.3 is 10203, so every release counts as newer than the ones before it.
         versionCode = version.split(".").fold(0) { code, part -> code * 100 + part.toInt() }
