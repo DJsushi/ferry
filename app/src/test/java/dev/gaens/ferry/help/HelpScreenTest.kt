@@ -71,13 +71,14 @@ class HelpScreenTest {
         compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription)).assertCountEquals(1)
     }
 
-    @Test fun `each icon stands next to the name, however long the text below is`() {
+    @Test fun `each icon stands between the name and the first line below, however long the text is`() {
         show()
         val icons = compose.onAllNodesWithTag("icon", useUnmergedTree = true)
         SupportedApp.entries.forEachIndexed { i, app ->
             val name = compose.onNode(hasTextExactly(app.label), useUnmergedTree = true).getUnclippedBoundsInRoot()
             val icon = icons[i].getUnclippedBoundsInRoot()
-            assertEquals(app.label, (name.top + name.bottom).value / 2, (icon.top + icon.bottom).value / 2, 1f)
+            // The name is 24 dp high and a line of the text 20 dp.
+            assertEquals(app.label, name.top.value + 22, (icon.top + icon.bottom).value / 2, 1f)
         }
     }
 

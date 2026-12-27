@@ -144,16 +144,17 @@ private fun Section(@StringRes title: Int) = Text(
 
 /** Not a [ListItem]: that centres the icon in a short row and puts it at the top of a long one. */
 @Composable
-private fun AppRow(app: SupportedApp) = Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(horizontal = 16.dp, vertical = 12.dp)) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+private fun AppRow(app: SupportedApp) = Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(horizontal = 16.dp, vertical = 12.dp)) {
+    val (name, works) = MaterialTheme.typography.bodyLarge to MaterialTheme.typography.bodyMedium
+    // As high as the name and one line of the text, so that the icon stands between them in every row.
+    Box(Modifier.height(with(LocalDensity.current) { name.lineHeight.toDp() + works.lineHeight.toDp() }), Alignment.Center) {
         // Black or white like the logos themselves, never in a colour of the theme.
         Icon(painterResource(app.icon), contentDescription = null, Modifier.testTag("icon"), tint = if (isSystemInDarkTheme()) Color.White else Color.Black)
-        Text(app.label, Modifier.padding(start = 16.dp), style = MaterialTheme.typography.bodyLarge)
     }
-    Text(
-        stringResource(app.works), Modifier.padding(start = 40.dp),
-        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+    Column(Modifier.padding(start = 16.dp)) {
+        Text(app.label, style = name)
+        Text(stringResource(app.works), style = works, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 }
 
 @Composable
