@@ -23,10 +23,9 @@ account can see, one it cannot, and one sensitive post. If X refuses the sign-in
 posts, the work stops there and the user decides.
 
 ### Read what the page has loaded
-Ferry opens the post's address in the hidden signed-in WebView and lets the page do its work. Then a script looks through the React data
-attached to the posts on the page for the one with the shared id, and returns its photos and videos. It only reads, once the page is
-finished, and sends nothing. It searches for the names of the data (`media_entities2`, `video_info`), not for a path, so that moved
-parts of the page do not break it. The WebView is closed as soon as the post is found.
+Ferry opens the post's address in the hidden signed-in WebView and lets the page do its work. Then a script reads the store in which X's page
+keeps what it has loaded, takes the record with the shared post's number, and returns its photos and videos. It only reads and sends
+nothing. The post is found by its number, so quoted posts and answers on the page are left out. The WebView is closed as soon as the post is found.
 *Alternative:* yt-dlp with the login's cookies. An engine update could repair it, but it is the pattern of the reports.
 *Alternative:* wrapping the page's `fetch` to see the answers. More complete, but it changes the page before it runs, and X can notice that.
 *Alternative:* reading the addresses of the pictures and noting the video lists that the page requests. It changes nothing either, but finds only what

@@ -43,10 +43,16 @@ protected accounts there are **public posts with sensitive content**, which X sh
 
 - A post's page answers with an empty shell of 17 KB. The post is not in the page's source, unlike Instagram.
 - The page then fetches the post by itself (`TweetResultByRestId`, `TweetDetail`) and shows it, in a window of 411 by 914.
-- **The page's memory holds the post.** The React data attached to the post's `article` has a `tweet` with `media_entities2`: every
-  photo and video in the post's order, with `media_url_https`. A video has `video_info.variants`: plain MP4 files
-  with bitrate, and the `m3u8` list. Read with `evaluateJavascript` after loading, which sends nothing and changes nothing on the page.
-- Without that, photos could still be found as pictures on the page; a video there is only a `blob:` address.
+- **The page's memory holds the post.** X's page keeps all it has loaded in one store (Relay). It is reached from the page's React
+  data: a `memoizedProps` with an `environment` that has `getStore()`, found after 8 steps from the root. The record with the shared
+  `rest_id` is a `Tweet`; its `media_entities2` leads to every photo and video in the post's order, with `id_str`, `type`, `media_url_https`,
+  `original_info` (size), and for videos `video_info.variants`. Read with `evaluateJavascript` after loading, which sends nothing and
+  changes nothing on the page.
+- Tried with one video and two photos, and with four videos: all found with the same sizes as yt-dlp, also those off the screen, 2 to 4 seconds
+  after the start with one page load.
+- The data attached to a single part of the page is not enough: each part holds only what it shows, some without the videos.
+- **A sensitive post is a `TweetTombstone` with a `BlurredMediaTombstone`**, so it can be told apart for certain. A post that does not exist has
+  no `Tweet` at all, and the page says "deleted". The address stays that of the post in both cases.
 - The page also requested the `m3u8` lists itself, because the video starts to play. A WebView can see those addresses in
   `shouldInterceptRequest`. This would be a second way to the videos, but only of those on the screen.
 - The plain MP4 files have the same sizes as the best streams of the `m3u8` list (compared with yt-dlp for four public videos), so
@@ -56,7 +62,8 @@ protected accounts there are **public posts with sensitive content**, which X sh
 
 ## Without a login: X sometimes refuses
 
-For about two minutes X answered yt-dlp on the computer with 403 for every public post, then it worked again without a change. So
+Twice, after a series of tests, X answered yt-dlp on the computer with 403 for every public post. The first time it worked again after
+about two minutes without a change. Probably X limits a connection that asks for many guest passes; this was not tested. So
 "cannot be read without a login" and "refused for a moment" must stay two things: a 403 must not lead to the account.
 
 ## Shared links
@@ -72,4 +79,4 @@ every share. With an account that would cost another page each time, the mistake
 - What a protected post shows to an account that does not follow its owner, and a sensitive one to an account without a stated age.
 - What a warning, a locked and a suspended account look like.
 - Whether files of protected posts load without the login.
-- Whether several videos in one post are all in the memory; tried was one video with two photos.
+- A GIF, and a post that quotes another one with media.
