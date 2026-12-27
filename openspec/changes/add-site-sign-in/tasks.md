@@ -7,7 +7,7 @@ open as few posts as possible.
 
 - [x] 1.1 Ask the user about "Proposed, not yet confirmed" in `design.md`; verify that the heading is changed to confirmed decisions, or that the design and the specs follow the answer
 - [x] 1.2 Build a throwaway page into a test copy of Ferry (`dev.gaens.ferry.dragtest`), not into the repository. The user signs in there and opens one private post their account can see and one it cannot; verify that the sign-in ends with `sessionid`, that the first page holds the photos and videos, and that a photo and a video of it download without cookies. Note what the second page shows. If any of it fails, stop and tell the user
-- [ ] 1.3 Compare the qualities and the sound of `video_versions` with yt-dlp's for two public videos, without a login; verify that the result is in `research.md`, and ask the user if something is missing
+- [x] 1.3 Compare the qualities and the sound of `video_versions` with yt-dlp's for two public videos, without a login; verify that the result is in `research.md`, and ask the user if something is missing
 - [ ] 1.4 Save fixtures in `app/src/test/resources/instagram/`: public posts as they are, and from 1.2 only the structure of the pages; verify that no name, caption, id, address, token or cookie of a private post or of the account is in them
 
 ## 2. Login
@@ -19,8 +19,8 @@ open as few posts as possible.
 
 ## 3. Read with the account
 
-- [ ] 3.1 Turn the page's data into yt-dlp's lines; verify unit tests written first from the fixtures of 1.4: one photo, one video, several of both, and the same ids as yt-dlp gives
-- [ ] 3.2 Tell apart the post, signed out, an account that cannot see the post, a changed page and "paused" from the page's last address and data; verify unit tests written first, with an unknown address as "paused"
+- [ ] 3.1 Turn the page's data into yt-dlp's lines; verify unit tests written first from the fixtures of 1.4: one photo, one video, several of both, the qualities of the manifest, and the same ids as yt-dlp gives
+- [ ] 3.2 Tell apart the post, signed out, the owner's profile, a changed page and "paused" from the page's last address and data; verify unit tests written first, with an unknown address and a one-word address that is no profile as "paused"
 - [ ] 3.3 Load the page in a hidden WebView, one at a time and with a time limit; verify on the emulator with a local page that each load asks for it once, that the page sees a normal window size, and that `instagram://` is refused; and with a public post, without a login, that its items are found
 - [ ] 3.4 Give `Resolver` a way to read posts and reels with the account, and mark the items it returns; verify tests: no page for other sites, for stories, without a yes, or while paused
 - [ ] 3.5 Teach `ShareViewModel` the offer, the question, the yes for one share, the tick box and the pause; verify a test written first for each scenario of "First without the account", "Offer to sign in", "Warning before the account is used", "Turn the warning off" and "Stop at the first sign of trouble", and for "Read with the account before"

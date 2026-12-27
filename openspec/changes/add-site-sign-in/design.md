@@ -45,6 +45,10 @@ Three details, confirmed the same day:
 - Ferry's warning says that the app's name is visible, and recommends a second account.
 - A test with a real login comes before everything else. If it fails, the work stops there.
 
+The same day, after the tests of tasks 1.2 and 1.3:
+- The owner's profile means "your account can't see this post" and does not pause the account.
+- Ferry reads the manifest too, so that private videos come in the same qualities as public ones.
+
 ## Decisions
 
 ### The post's own page is the only thing the account opens
@@ -61,7 +65,8 @@ but it is the pattern of the ban reports.
 ### The page's data takes yt-dlp's form
 The reader turns each photo and video into the line of JSON that yt-dlp prints for it, with the same ids. `Listing`,
 `Readings` and the download code then work as they do today, and files from earlier downloads are found again.
-Qualities come from `video_versions`; see Open Questions.
+Qualities come from `video_versions` and from `video_dash_manifest`, as in yt-dlp: the best ones are only in the manifest
+(measured, see `research.md`). The manifest is part of the page, so this needs no further request.
 
 ### Files are downloaded without the login
 Their addresses are on Instagram's file servers and carry their own signature. yt-dlp gets the kept reading
@@ -78,8 +83,9 @@ opened one at a time, also when several jobs wait.
 ### Anything but the post pauses the account
 Only the post's own address with the post's data counts as success. Everything else is told apart by where the page ended:
 - Instagram's login page: signed out. Ferry deletes the login and offers to sign in again.
-- The post's address without its data: the account cannot see the post, or Instagram changed its page. How to tell these
-  two apart is unknown until task 1.2.
+- The owner's profile (`/<account>/`): the account cannot see the post. Instagram leads there, as task 1.2 showed. It counts only
+  if the page's own data names that account; otherwise the address is one of the others below.
+- The post's address without its data: Instagram changed its page, and Ferry says that it could not read it.
 - Any other address, such as a challenge: **paused**. Ferry uses the account no more, turns the warning back on and offers to
   open Instagram's page in the sign-in page. Once the user has opened it, the account may be used again, after the warning.
 
@@ -143,8 +149,5 @@ version leaves unused cookies behind.
 
 ## Open Questions
 
-- Whether the page holds the post's data when signed in, and under which name. Task 1.2.
-- What the page looks like when the account cannot see the post. Task 1.2.
-- Whether files of a private post download without the login. If not, this design has to change: ask the user. Task 1.2.
-- Whether `video_versions` offers the same qualities and sound as yt-dlp does today. If not, read `video_dash_manifest`
-  too, or accept the difference; the user decides. Task 1.3.
+- What Instagram shows a signed-in account for a post that was removed. Not tried. Until someone sees it, a page that fits
+  none of the cases above pauses the account, which is the safe side.

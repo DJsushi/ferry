@@ -63,11 +63,15 @@ that a login is needed. It SHALL NOT use the account for a link that can be read
 ### Requirement: Read the post's own page
 With the account, Ferry SHALL only open the shared post's normal page, as Instagram shows it to a signed-in visitor, and
 take the photos and videos from what that page holds. It SHALL open at most one such page per share and one at a time,
-and SHALL NOT try again by itself. It SHALL NOT pose as Instagram's app or as another browser.
+and SHALL NOT try again by itself. It SHALL offer the qualities that the page holds, as for a public post. It SHALL NOT pose as Instagram's app or as another browser.
 
 #### Scenario: Post with several videos
 - **WHEN** the user agrees to use the account for a post with five videos and saves all of them
 - **THEN** the post's page was opened once, and Ferry itself requested nothing else through the account
+
+#### Scenario: Best quality
+- **WHEN** the page offers a video as a file of 720x960 and in its manifest as 1080x1440
+- **THEN** the sheet offers 1080p, and the download has picture and sound
 
 #### Scenario: Page does not load
 - **WHEN** the page has not loaded in time
@@ -82,7 +86,7 @@ and SHALL NOT try again by itself. It SHALL NOT pose as Instagram's app or as an
 - **THEN** the job ends without opening the page, and Ferry says that the link has to be shared again
 
 ### Requirement: Stop at the first sign of trouble
-When the account leads to any page other than the post or the login, such as a warning or a request to confirm something,
+When the account leads to any page other than the post, its owner's profile or the login, such as a warning or a request to confirm something,
 Ferry SHALL pause the account: it SHALL NOT use it again, SHALL turn the warning for that site back on, and SHALL
 offer to show Instagram's page. The settings SHALL show that the account is paused. The pause SHALL end once the user has
 opened that page from Ferry.
@@ -166,8 +170,8 @@ When the try with the account fails, Ferry SHALL say why: the account cannot see
 Ferry could not read Instagram's page, or the usual reason such as no network. For an invalid login it SHALL offer to sign in again.
 
 #### Scenario: Account does not follow the owner
-- **WHEN** the user chooses "Try" for a post of a private account that their account does not follow
-- **THEN** Ferry says that the account can't see this post, and that the user may not follow this person or the post was removed
+- **WHEN** the user chooses "Try" for a post of a private account that their account does not follow, and Instagram shows the owner's profile
+- **THEN** Ferry says that the account can't see this post, and that the user may not follow this person or the post was removed, and does not pause the account
 
 #### Scenario: Login expired
 - **WHEN** Instagram no longer accepts the stored login
