@@ -9,7 +9,7 @@
 
 - [x] 2.1 Put the apps and their hosts into one list; verify tests written first: every host belongs to an app, and the same links as before are supported
 - [x] 2.2 Show the section "Supported apps" with icon, name, what works and the closing sentence, and drop the Spotify row; verify UI tests written first: nine rows, TikTok's and Spotify's limits, nothing new to press, icons not read out
-- [ ] 2.3 Look at it on the emulator at 360 dp with the largest text, in light and dark
+- [x] 2.3 Look at it on the emulator at 360 dp with the largest text, in light and dark
 
 ## 3. README
 
@@ -17,4 +17,4 @@
 
 ## 4. Integration
 
-- [ ] 4.1 Run the full test suite, look at the help screen in the minified release build, and check the size of the APKs
+- [x] 4.1 Run the full test suite, look at the help screen in the minified release build, and check the size of the APKs
