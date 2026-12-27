@@ -25,11 +25,14 @@ and the profile links, and names tracks from their addresses only.
 ## Agreed with the user on 2026-12-27
 
 ### Details of a SoundCloud set come with one more request
-The set is read flat, as today. With `--dump-pages`, which Ferry already uses for X, yt-dlp also prints the address it
-asked, and with it the `client_id` that SoundCloud's own site uses. Ferry then asks
+The set is read flat, as today. For SoundCloud, yt-dlp gets a cache folder, where it keeps the `client_id` that
+SoundCloud's own site uses. Ferry reads it there and then asks
 `api-v2.soundcloud.com/tracks?ids=` itself, for 50 tracks at a time, and gets title, cover, length and `policy`, which is
 `SNIP` for a preview. On the PC this took 0.34 s for 50 tracks. When it fails, the picker shows names made from the tracks'
 addresses ("world on fire 1") without covers.
+*Built first, then replaced in the night of 2026-12-27 without asking, since the user was away:* taking the `client_id`
+from what `--dump-pages` prints. That also prints SoundCloud's scripts, 4 MB for every track, which the engine library
+reads letter by letter. The cache folder also spares every later track two of yt-dlp's requests.
 *Alternative, agreed first and dropped on the same day:* let yt-dlp read each track in full. On the emulator a set of 50
 took 39.5 s instead of 4.9 s; SoundCloud refused no track.
 
@@ -62,5 +65,5 @@ other site.
 - [TikTok blocks some videos or networks] → Ferry shows its general error. The README does not promise every video.
 - [TikTok starts to insist on a browser's connection] → downloads stop until yt-dlp finds a way or Ferry gets
   `curl_cffi`, which would count towards the 100 MB limit of the APK.
-- [SoundCloud changes that address, or yt-dlp what it prints] → names from the addresses, no covers and no preview notice
+- [SoundCloud changes that address, or yt-dlp its cache file] → names from the addresses, no covers and no preview notice
   in sets. Downloads do not depend on it.

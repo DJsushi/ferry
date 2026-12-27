@@ -29,6 +29,11 @@
 - [x] 5.2 Share short links as the three apps make them (real ones from public yt-dlp issues, as the user agreed), a TikTok photo post, a Facebook video that needs a login, and a TikTok profile with a save default; verify the messages and the picker from the specs
 - [x] 5.3 Repeat the saves from 5.1 in the minified release build; verify the same result
 
+## 6. Found while checking
+
+- [x] 6.1 Offer a Facebook video without codecs and height as a video; verify a test written first with the real answer for a `fb.watch` link, and on the emulator that it is saved as a video
+- [x] 6.2 Take the `client_id` from yt-dlp's cache instead of its printed pages; verify the tests of 2.2, and on the emulator that a set still has covers and that a single track is read faster
+
 ## Follow-ups
 
 - A short link counts as a site of its own, as `youtu.be` always did: a choice remembered for `vm.tiktok.com` or

@@ -34,6 +34,10 @@ views and reactions that Facebook puts there.
 - **WHEN** a video is named "Best views | Alps"
 - **THEN** the title stays as it is
 
+#### Scenario: Video without technical details
+- **WHEN** Facebook does not tell the codecs and the size of a video
+- **THEN** the sheet still offers it as a video
+
 #### Scenario: Video for friends only
 - **WHEN** a link to a Facebook video that needs a login is shared
 - **THEN** Ferry reports that the content is private or needs a login

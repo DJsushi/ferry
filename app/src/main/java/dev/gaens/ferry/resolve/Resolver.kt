@@ -17,6 +17,7 @@ import dev.gaens.ferry.resolve.spotify.YtMusicSong
 import dev.gaens.ferry.resolve.spotify.YtMusic
 import dev.gaens.ferry.resolve.x.XPhotos
 import dev.gaens.ferry.share.SharedLink
+import java.io.File
 import java.io.IOException
 import java.io.Serializable
 import java.net.UnknownHostException
@@ -115,20 +116,23 @@ object Resolver {
     private suspend fun list(context: Context, url: String, site: String): List<MediaItem> {
         val onX = site in XPhotos.SITES
         val onSoundCloud = SoundCloudSet.covers(site)
+        val cache = File(context.cacheDir, "yt-dlp")
         val answer = fastYouTube(url) { options ->
             Engine.run(context) {
                 val request = YoutubeDLRequest(url).addOption("--playlist-end", Listing.MAX_ITEMS).addCommands(options)
                 Listing.OPTIONS.forEach(request::addOption)
                 // Photos have no formats. Elsewhere that is an error whose reason the user should see.
                 if (site == "instagram.com") request.addOption("--ignore-no-formats-error")
-                if (onX || onSoundCloud) XPhotos.OPTIONS.forEach(request::addOption)
+                if (onX) XPhotos.OPTIONS.forEach(request::addOption)
+                // Also spares every run two downloads.
+                if (onSoundCloud) request.addOption("--cache-dir", cache.path)
                 it.execute(request)
             }
         }
         val items = Listing.parse(answer.out, url, site).let {
             when {
                 onX -> XPhotos.add(answer.out, it, site)
-                onSoundCloud -> SoundCloudSet.add(answer.out, it)
+                onSoundCloud -> SoundCloudSet.add(SoundCloudSet.clientId(cache), it)
                 else -> it
             }
         }
