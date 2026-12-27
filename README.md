@@ -73,6 +73,7 @@ can send them again without another download.
 | Reddit | Videos hosted by Reddit |
 | TikTok | Videos. Photo posts do not work |
 | Facebook | Public videos and reels |
+| SoundCloud | Tracks and sets. Where SoundCloud only offers a preview of a track, Ferry says so |
 | Spotify | Single tracks. Ferry finds the same song on YouTube Music and downloads it from there |
 
 Other sites that [yt-dlp](https://github.com/yt-dlp/yt-dlp) reads may work too, but are not tested.

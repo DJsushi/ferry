@@ -55,6 +55,10 @@ itself.
 - **WHEN** a set with six tracks is shared
 - **THEN** the picker shows six covers with lengths, and each tile has its track's title for a screen reader
 
+#### Scenario: No details from SoundCloud
+- **WHEN** SoundCloud does not answer the question for a set's details
+- **THEN** the picker still shows every track, with names made from the tracks' addresses
+
 #### Scenario: Track downloaded before
 - **WHEN** a track was saved from its own link and then its set is shared
 - **THEN** that track counts as already downloaded

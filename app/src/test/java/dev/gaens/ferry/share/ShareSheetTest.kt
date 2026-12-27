@@ -188,6 +188,38 @@ class ShareSheetTest {
         assertEquals(1, readings(emptySet()))
     }
 
+    private val preview = rickItem.copy(id = "soundcloud 1", spotify = null, match = null, info = rickItem.info.copy(site = "soundcloud.com", hasVideo = false, preview = true))
+    private val full = preview.copy(id = "soundcloud 2", info = preview.info.copy(title = "Whole song", preview = false))
+
+    @Test fun `a preview is named one, and can be downloaded`() {
+        showSheet(ShareViewModel(defaults) { listOf(preview) }.apply { start(spotifyLink, ShareAction.SAVE) })
+        compose.onNodeWithText("Only a preview of this track is available.").assertExists()
+        compose.onNodeWithText("Download").assertIsEnabled()
+    }
+
+    @Test fun `previews among the picked tracks are counted`() {
+        showSheet(ShareViewModel(defaults) { listOf(full, preview) }.apply { start(spotifyLink, ShareAction.SAVE) })
+        compose.onNodeWithText("previews", substring = true).assertDoesNotExist()
+        compose.onNodeWithContentDescription("Never Gonna", substring = true).performClick()
+        compose.onNodeWithText("Only previews are available of 1 of the 2 picked tracks.").assertExists()
+    }
+
+    @Test fun `a default does not hide that there is only a preview`() {
+        val stored = Choice(MediaType.AUDIO, Quality.Best, Format.ORIGINAL)
+        for (action in ShareAction.entries) {
+            runBlocking { defaults.set(SiteDefault(spotifyLink.site, action, stored)) }
+            // Not a Spotify link, whose saves with a default never open the sheet.
+            val link = spotifyLink.copy(url = "https://soundcloud.com/a/b", kind = SharedLink.Kind.Other)
+            val links = ReadLinks(File(folder.root, "previews $action"))
+            repeat(2) { // the second time Ferry knows the link
+                val model = ShareViewModel(defaults, links = links) { listOf(preview) }.apply { start(link, action) }
+                await { model.state.value is SheetState.Ready || model.end.value != null }
+                assertEquals(stored, (model.state.value as SheetState.Ready).offer.initial)
+                assertNull(model.end.value)
+            }
+        }
+    }
+
     @Test fun `the button works before its size is known`() {
         val answer = CompletableDeferred<MediaInfo>()
         val unsized = sizedItem.copy(info = sizedItem.info.copy(streams = emptyList()))

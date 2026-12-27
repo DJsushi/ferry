@@ -33,14 +33,16 @@ object Listing {
     private fun item(json: JsonNode, url: String, site: String): MediaItem {
         val pictures = json["thumbnails"]?.mapNotNull { it.text("url") }.orEmpty()
         val index = json["playlist_index"]?.asInt(1) ?: 1
-        if (json.text("_type") == "url") {
+        if (json.text("_type") in listOf("url", "url_transparent")) {
             val key = json.text("ie_key").orEmpty()
+            val own = json.text("url") ?: url
             val info = MediaInfo(
-                title = json.text("title").orEmpty(), thumbnail = json.text("thumbnail") ?: pictures.lastOrNull(), site = site,
+                // SoundCloud's sets come without titles, but a track's address holds its name.
+                title = json.text("title") ?: own.substringBefore('?').substringAfterLast('/').replace('-', ' ').takeIf { key == "Soundcloud" }.orEmpty(),
+                thumbnail = json.text("thumbnail") ?: pictures.lastOrNull(), site = site,
                 hasVideo = AUDIO_SITES.none { key.startsWith(it) }, heights = Options.HEIGHTS.toSet(), audioCodec = null, videoCodec = null,
                 duration = json["duration"]?.asInt()?.takeIf { it > 0 },
             )
-            val own = json.text("url") ?: url
             return MediaItem(own, info, id = json.text("id")?.let { "${key.lowercase()} $it" } ?: own, post = json.text("playlist_title"), listed = true)
         }
         val video = JSON.treeToValue(json, VideoInfo::class.java)

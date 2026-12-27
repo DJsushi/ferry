@@ -190,8 +190,10 @@ fun SheetContent(
                 Appear(choosing && hasChoices) {
                     Column(Modifier.padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { ChoiceRows(ready.offer, current) { if (it != current) onChange(); choice = it } }
                 }
+                val previews = picked.count { it.info.preview }
                 val notice = when {
                     picked.isNotEmpty() && picked.all { Options.fit(current, it.info) in ready.downloaded[it.id].orEmpty() } -> R.string.already_downloaded
+                    previews > 0 -> if (picked.size == 1) R.string.preview_only else R.string.preview_some
                     picked.any { !it.info.photo && Options.losesQuality(it.info, current) } -> R.string.quality_loss_mp3
                     else -> null
                 }
@@ -199,7 +201,7 @@ fun SheetContent(
                 if (notice != null) lastNotice = notice
                 Appear(choosing && notice != null) {
                     Text(
-                        stringResource(lastNotice),
+                        stringResource(lastNotice, previews, picked.size),
                         Modifier.padding(top = 8.dp),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

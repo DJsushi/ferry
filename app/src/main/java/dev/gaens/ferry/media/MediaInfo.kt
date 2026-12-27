@@ -37,6 +37,8 @@ data class MediaInfo(
     val streams: List<Stream> = emptyList(),
     /** A photo; its only stream is the picture. */
     val photo: Boolean = false,
+    /** Only a part of a SoundCloud track, which it keeps for its own subscribers. */
+    val preview: Boolean = false,
 ) : Serializable {
     companion object {
         fun from(info: VideoInfo, site: String): MediaInfo {
@@ -68,6 +70,7 @@ data class MediaInfo(
                         url = it.url,
                     )
                 },
+                preview = info.extractor == "soundcloud" && formats.isNotEmpty() && formats.all { it.formatId?.endsWith("_preview") == true },
             )
         }
 

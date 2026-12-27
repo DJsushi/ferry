@@ -86,8 +86,7 @@ class ShareViewModel(
             state.value = if (default != null && action == ShareAction.SEND) SheetState.Fetching(null, null) else SheetState.Loading
             val address = canonical(link)
             val known = links?.let { withContext(Dispatchers.IO) { it.get(address.url) } }
-            // A default skips the choices only where there is nothing to pick.
-            val shown = known != null && (default == null || known.size > 1)
+            val shown = known != null && (default == null || asks(known))
             if (known != null && shown) show(ready(known, default))
             if (known != null && !shown) {
                 val item = known.single()
@@ -108,7 +107,7 @@ class ShareViewModel(
                 return@launch
             }
             keep(address, items)
-            if (!shown && default != null && items.size == 1) {
+            if (!shown && default != null && !asks(items)) {
                 unread = null
                 return@launch fetch(items, items, default)
             }
@@ -120,6 +119,9 @@ class ShareViewModel(
             state.update { if (it is SheetState.Ready) ready else it }
         }
     }
+
+    /** A default skips the choices only where there is nothing to pick and nothing to know first. */
+    private fun asks(items: List<MediaItem>) = items.size > 1 || items.any { it.info.preview }
 
     private fun show(ready: SheetState.Ready) {
         unread = null // the user picks now

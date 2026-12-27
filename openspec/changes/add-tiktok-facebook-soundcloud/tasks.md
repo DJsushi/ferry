@@ -3,15 +3,15 @@
 ## 1. Measure first
 
 - [x] 1.1 Measure on the emulator how long a SoundCloud set of about 50 tracks takes when read in full, and whether SoundCloud refuses any; verify that both numbers are in `design.md`
-- [ ] 1.2 Tell the user the numbers from 1.1 if a set of 50 takes longer than 20 seconds or tracks are missing, and ask whether reading in full stays; verify that `design.md` has the answer
+- [x] 1.2 Tell the user the numbers from 1.1 if a set of 50 takes longer than 20 seconds or tracks are missing, and ask whether reading in full stays; verify that `design.md` has the answer
 
 ## 2. SoundCloud
 
-- [ ] 2.1 Save real answers of yt-dlp for a set with full tracks and previews and for a single preview as shortened fixtures; verify that failing tests in `ListingTest` cover titles, covers, lengths, own addresses, ids as for single tracks, and the preview flag
-- [ ] 2.2 Read sets in full and give each track its own address; verify that the tests for sets from 2.1 pass
-- [ ] 2.3 Set the preview flag; verify that its tests from 2.1 pass, with one that a full track of 30 seconds is no preview
-- [ ] 2.4 Show the preview notice in the sheet, and open the sheet for a preview in spite of a default; verify unit tests written first in the tests of `ShareViewModel`, and a screenshot of both notices at 360 dp width
-- [ ] 2.5 Name SoundCloud in the README; verify that the line mentions tracks, sets and previews
+- [x] 2.1 Save real answers for a set with full tracks and previews, for its details, and for a single preview as shortened fixtures; verify that failing tests cover titles, covers, lengths, own addresses, ids as for single tracks, and the preview flag
+- [x] 2.2 Give each track of a set its own address and ask SoundCloud for the details; verify that the tests for sets from 2.1 pass, with more than 50 tracks, with an answer that lacks a track, and without an answer
+- [x] 2.3 Set the preview flag; verify that its tests from 2.1 pass, with one that a full track of 30 seconds is no preview
+- [x] 2.4 Show the preview notice in the sheet, and open the sheet for a preview in spite of a default; verify unit tests written first in the tests of `ShareViewModel`, and a screenshot of both notices at 360 dp width
+- [x] 2.5 Name SoundCloud in the README; verify that the line mentions tracks, sets and previews
 
 ## 3. Facebook
 
@@ -26,5 +26,5 @@
 ## 5. Integration
 
 - [ ] 5.1 On the API 37 emulator, save a TikTok video, a Facebook reel and two tracks of a SoundCloud set, and send one of each; verify that the files play and have the right names
-- [ ] 5.2 Share short links as the three apps make them (ask the user for real ones), a TikTok photo post, a Facebook video that needs a login, and a TikTok profile with a save default; verify the messages and the picker from the specs
+- [ ] 5.2 Share short links as the three apps make them (real ones from public yt-dlp issues, as the user agreed), a TikTok photo post, a Facebook video that needs a login, and a TikTok profile with a save default; verify the messages and the picker from the specs
 - [ ] 5.3 Repeat the saves from 5.1 in the minified release build; verify the same result

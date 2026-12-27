@@ -10,6 +10,7 @@ import dev.gaens.ferry.engine.fastYouTube
 import dev.gaens.ferry.media.MediaInfo
 import dev.gaens.ferry.resolve.reddit.Reddit
 import dev.gaens.ferry.resolve.reddit.RedditWebView
+import dev.gaens.ferry.resolve.soundcloud.SoundCloudSet
 import dev.gaens.ferry.resolve.spotify.Match
 import dev.gaens.ferry.resolve.spotify.SpotifyTrack
 import dev.gaens.ferry.resolve.spotify.YtMusicSong
@@ -113,17 +114,24 @@ object Resolver {
 
     private suspend fun list(context: Context, url: String, site: String): List<MediaItem> {
         val onX = site in XPhotos.SITES
+        val onSoundCloud = SoundCloudSet.covers(site)
         val answer = fastYouTube(url) { options ->
             Engine.run(context) {
                 val request = YoutubeDLRequest(url).addOption("--playlist-end", Listing.MAX_ITEMS).addCommands(options)
                 Listing.OPTIONS.forEach(request::addOption)
                 // Photos have no formats. Elsewhere that is an error whose reason the user should see.
                 if (site == "instagram.com") request.addOption("--ignore-no-formats-error")
-                if (onX) XPhotos.OPTIONS.forEach(request::addOption)
+                if (onX || onSoundCloud) XPhotos.OPTIONS.forEach(request::addOption)
                 it.execute(request)
             }
         }
-        val items = Listing.parse(answer.out, url, site).let { if (onX) XPhotos.add(answer.out, it, site) else it }
+        val items = Listing.parse(answer.out, url, site).let {
+            when {
+                onX -> XPhotos.add(answer.out, it, site)
+                onSoundCloud -> SoundCloudSet.add(answer.out, it)
+                else -> it
+            }
+        }
         if (items.isEmpty()) throw ShareFailure(EngineError.from(answer.err).messageRes)
         // A playlist of one: read it like any other video.
         return items.singleOrNull()?.takeIf { it.listed && it.url != url }?.let { list(context, it.url, site) } ?: items

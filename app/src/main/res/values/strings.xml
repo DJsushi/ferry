@@ -27,6 +27,8 @@
     <string name="quality_bitrate_spoken">%d kbps</string>
     <string name="format_original">Original</string>
     <string name="quality_loss_mp3">Converting to MP3 loses some quality. “Original” keeps it.</string>
+    <string name="preview_only">Only a preview of this track is available.</string>
+    <string name="preview_some">Only previews are available of %1$d of the %2$d picked tracks.</string>
     <string name="remember_for_site">Remember for this site</string>
     <string name="action_download">Download</string>
     <string name="action_send">Send</string>

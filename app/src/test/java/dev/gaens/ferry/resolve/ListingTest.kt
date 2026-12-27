@@ -9,6 +9,7 @@ import dev.gaens.ferry.media.Options
 import dev.gaens.ferry.media.Quality
 import dev.gaens.ferry.resolve.x.XPhotos
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -58,6 +59,14 @@ class ListingTest {
         assertEquals(848, items[1].info.duration)
         assertEquals("Data Analysis with Dr Mike Pound", items[1].post)
         assertEquals(1, items[1].index)
+    }
+
+    @Test fun `a soundcloud preview is known by its formats, not by its length`() {
+        fun preview(out: String) = Listing.parse(out, POST, "soundcloud.com").single().info.preview
+        assertTrue(preview(out("soundcloud_preview")))
+        assertFalse(preview(out("soundcloud_track")))
+        assertFalse(preview((YoutubeDL.objectMapper.readTree(out("soundcloud_track")) as ObjectNode).put("duration", 30.0).toString()))
+        assertFalse(preview((YoutubeDL.objectMapper.readTree(out("soundcloud_preview")) as ObjectNode).put("extractor", "other").toString()))
     }
 
     @Test fun `a facebook title comes without the numbers in front`() {
