@@ -16,14 +16,14 @@ its title, artists and length, in Spotify's order, up to 300. Entries that are n
 
 #### Scenario: Artist
 - **WHEN** a link to an artist is shared
-- **THEN** the sheet offers the artist's most played songs, under the artist's name
+- **THEN** the sheet offers the artist's most played songs, under the artist's name, and says that these are the most played
 
 #### Scenario: Private playlist or personal mix
 - **WHEN** a link to a playlist is shared that Spotify does not show to everyone
 - **THEN** Ferry says that it could not read it and that it may be private, and fetches nothing
 
 ### Requirement: Part of a playlist
-When Ferry offers fewer songs than a Spotify playlist has, the sheet SHALL say how many of how many it shows.
+When Ferry offers fewer songs than a Spotify playlist has, the sheet and the list SHALL say how many of how many they show.
 
 #### Scenario: Longer than the limit
 - **WHEN** a link to a playlist with 500 songs is shared
@@ -35,7 +35,7 @@ When Ferry offers fewer songs than a Spotify playlist has, the sheet SHALL say h
 
 ### Requirement: Match at the download
 For a song picked from a Spotify album, playlist or artist, Ferry SHALL look for the matching YouTube Music song when it is that song's turn, by the same rules
-as for a single track. A song without a confident match SHALL be left out without stopping the others.
+as for a single track. The sheet SHALL say beforehand that the songs come from YouTube Music and that some may be missing. A song without a confident match SHALL be left out without stopping the others.
 
 #### Scenario: One song without a match
 - **WHEN** ten songs of an album are saved and YouTube Music has no good match for one

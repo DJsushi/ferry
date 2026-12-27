@@ -10,16 +10,20 @@
 
 - [ ] 2.1 Turn the songs into listed items and match each at its download; verify tests of `FetchWorker` written first: nine of ten saved when one has no match with the reason told, and a song fetched before is not fetched again
 - [ ] 2.2 Read the track number from the song's page and write it as a tag; verify unit tests written first for the page and the engine's input, and read the tags of a downloaded MP3 and an original file
+- [ ] 2.3 Name the first three missing items in the notification; verify unit tests written first: one, three and five missing, items without a name, and very long titles
 
 ## 3. The sheet and the list
 
-- [ ] 3.1 Move the list from the sheet to a screen of its own, with the artist where it is known; verify UI tests: opens with the keyboard closed, picks kept by back, "Done" and a rotation. Tell the user first which existing tests of the list change
-- [ ] 3.2 Write the search as plain Kotlin that returns the found items and the matched parts; verify unit tests written first: accents, artist, two words, typos within and beyond the limits, exact finds first, matched parts with accents, no find
-- [ ] 3.3 Add the search field and the highlighting; verify UI tests written first: filtering, clearing, hidden picks still counted, "nothing found", rows read out as normal text
-- [ ] 3.4 Add "Pick all", "Pick none" and "Pick these 8"; verify UI tests written first: all, none, during a search, the button's number, not for a single item
-- [ ] 3.5 Load a song's cover when it comes on screen; verify unit tests written first with a saved answer and a failing one, and on the emulator that neither opening a list of 150 nor flinging through it asks for all covers
-- [ ] 3.6 Say "The first 100 of 150" when songs are missing; verify a UI test written first
-- [ ] 3.7 Look at the sheet and the list on the emulator at 360 x 640 dp, with the keyboard, with normal and the largest text, in light and dark; also with a YouTube playlist
+- [ ] 3.1 Tell the user which existing tests of the picker have to change, and wait for a yes
+- [ ] 3.2 Move the list from the sheet to a screen of its own, over the sheet, with the artist where it is known and "Show all" from two songs on; verify UI tests written first: which links offer it, picks kept by back, "Done" and a rotation, mixed posts name the kind
+- [ ] 3.3 Move the list in and out with the back gesture, and draw behind the system bars; verify on the emulators with API 28 and 37, in light and dark, that the sheet stays beneath and the status bar can be read
+- [ ] 3.4 Open with nothing picked where there is a list; verify UI tests written first for a playlist, an album with four songs and a post with five photos
+- [ ] 3.5 Write the search as plain Kotlin that returns the found items and the matched parts; verify unit tests written first: accents, artist, two words, typos within and beyond the limits, no typos beside exact finds ("love" and "Live"), matched parts with accents, no find
+- [ ] 3.6 Add the search field and the highlighting; verify UI tests written first: filtering, clearing, back clears first, hidden picks still counted, a label that says "Search", finds and "nothing found" announced, no field for items without names
+- [ ] 3.7 Add "Pick all", "Pick none", "Pick these 8" and "Undo"; verify UI tests written first: all, none, during a search, nothing found, undo after picking by hand, the button's number, not for a single item
+- [ ] 3.8 Load a song's cover when it comes on screen; verify unit tests written first with a saved answer and a failing one, and on the emulator that neither opening a list of 150 nor flinging through it asks for all covers
+- [ ] 3.9 Say "The first 100 of 150" in the sheet and the list, that an artist's songs are the most played, and that songs come from YouTube Music; verify UI tests written first
+- [ ] 3.10 Look at the sheet and the list on the emulator at 360 x 640 dp, with the keyboard, with normal and the largest text, in light and dark, and in landscape; also with a YouTube playlist, a post with ten photos, and TalkBack or, if it is not there, the tree it reads
 
 ## 4. Texts
 

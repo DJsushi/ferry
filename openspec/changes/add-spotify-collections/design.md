@@ -46,7 +46,7 @@ The song keeps the id `spotify <id>`, so that one fetched before, also by itself
 *Alternative:* search for the picked songs before the download starts and show the matches. The user could check them, but has to wait.
 
 ### Covers when a song comes on screen
-The embed page has no cover for each song. The songs of an album share the album's, which is known. For playlists and artists the cover's address is asked for
+This goes for the thumbnails in the sheet and for the list. The embed page has no cover for each song. The songs of an album share the album's, which is known. For playlists and artists the cover's address is asked for
 only when the song has stayed on screen for a moment, so that neither opening a list of 300 nor flinging through it causes 300 requests. Until then, and if it
 fails, the row keeps its plain box. Ferry uses the address made for link previews, which needs no token.
 *Alternative:* `spclient` answers faster, but is undocumented, and covers should not depend on it.
@@ -64,19 +64,38 @@ Tried on 2026-12-27 as a mock-up with 150 songs, on the emulator and by the user
 The user chose the own screen. It lies over the sheet in the same activity, so it opens at once and shares the picks. It replaces today's list for all sites.
 It opens with the keyboard closed; a tap on the field opens it, and scrolling closes it. Back and "Done" both keep the picks. The mock-up
 had no covers and rows of 56 dp. Covers of 40 dp instead of today's 56 dp fit into that height; only titles that need two lines make a row higher. Not tried yet.
+Items without names of their own, such as the photos of a post, keep pictures of 56 dp and get no search field, as the picture is all that tells them apart.
+
+The sheet stays where it is and the list moves over it, with `backSwipe` from `RecentScreen` for the back gesture. In the mock-up the sheet closed first, and
+the app behind showed for a moment. `ShareActivity` has to call `enableEdgeToEdge` like the other activities, or the status bar's icons may be white on white.
+
+"Show all" is offered from two items on when all are audio. The thumbnails of an album all show the same cover, so without the list its songs could only be told
+apart by their length.
 *Alternative:* search inside the sheet. The quality choices would have to vanish with the keyboard, and with large text no list is left.
 
 ### Search that forgives typos, word by word
 Text is compared without case, accents and punctuation, as `Match.normalize` does. Each typed word has to be found in the title or the artist: inside a word, or
-at the start of one with one typo from four letters on, two from eight on. A typo is a wrong, missing, extra or swapped letter. Exact finds come first,
-otherwise the order stays. The found part is shown bold and in the primary colour; with a typo that is the part of the word which was compared.
+at the start of one with one typo from four letters on, two from eight on. A typo is a wrong, missing, extra or swapped letter. Songs with typos are only
+shown when no song matches exactly: "love" is one letter away from "live", "move" and "over", and "Pick these 8" would pick those too, mostly unseen.
+The order of the list stays. The found part is shown bold and in the primary colour; with a typo that is the part of the word which was compared.
 *Alternative:* letters in the right order with any gaps, as in code editors. In titles it finds far too much: "mira" would match "Midnight Parade".
+The number of finds is announced to screen readers once typing pauses. Back and the arrow first clear the search, then leave the list.
 *Alternative:* a library. Not for one small function.
 
-### "Pick all" next to the main button
-A text button beside "Download" in the sheet and beside "Done" on the list's screen, as in the mock-up. With large text the two stand below each other. It turns
-into "Pick none" when all are picked, and during a search into "Pick these 8" or "Unpick these 8". It is offered from two items on, on every site.
-The first item alone stays picked when the sheet opens, so that nobody downloads 300 songs by accident.
+### "Pick all"
+A text button. On the list's screen it stands beside "Done", as in the mock-up; with large text the two stand below each other. In the sheet it stands beside
+"Show all", on a line of its own below the title. Beside "Download 150 - about 505 MB" there is too little room at 360 dp: a tap on "Pick all" would break
+the line and could move "Download" under the finger. It turns into "Pick none" when all are picked, and during a search into "Pick these 8" or "Unpick these 8". It is offered from two items on, on every site.
+Each use offers "Undo" in a snackbar, as removing files does, because it can wipe out many picks made by hand.
+
+### Nothing picked where there is a list
+Today the first item is picked when the sheet opens. With a search this pick is out of sight: whoever looks for an artist and presses "Pick these 30" would get
+31 songs. So where "Show all" is offered, nothing is picked at first, also for playlists of other sites. Short posts keep the first pick.
+*Alternative:* drop the first pick only when "Pick all" is used. Harder to foresee for the user.
+
+### Checked by an independent review
+On 2026-12-27 a reviewer checked this plan and the mock-up against Material 3, Android's guidance and WCAG 2.2. Its findings are part of the decisions above. Left
+out: a filter that shows only the picks, and a largest width of the list on tablets.
 
 ### Podcasts get their own message
 Shows and episodes are told apart from the address, before anything is asked from the network: "Podcasts aren't supported".
@@ -86,7 +105,8 @@ Shows and episodes are told apart from the address, before anything is asked fro
 - [Spotify changes the embed page] → a test with saved pages covers the reading; users see that Ferry could not read the link. Single songs do not use this page.
 - [The two `spclient` addresses are undocumented and may close] → only songs past the 100th are lost, and the sheet says so.
 - [Spotify or YouTube Music slow Ferry down after many songs] → songs are fetched one after another, so requests are spread out. Checked with 50 songs in the tasks.
-- [The search finds songs that the user did not mean] → exact finds stand on top; the limits for typos are covered by tests.
+- [The search finds songs that the user did not mean] → typos only count when nothing matches exactly; the limits are covered by tests.
+- ["Download" is disabled at first and seems broken] → "Pick all" and "Show all" stand right below the count of picks; looked at in the tasks.
 - [Spotify slows down requests for covers] → rows keep their plain box; nothing else depends on it.
 - [A wrong match goes unnoticed in a long list] → the same strict rules as today: rather no song than a doubtful one.
 - [Each song's page is about 320 KB before compression] → small against the song itself.

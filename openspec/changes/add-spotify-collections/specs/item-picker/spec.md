@@ -2,14 +2,39 @@
 
 ## MODIFIED Requirements
 
+### Requirement: Pick one or more
+The user SHALL be able to pick any number of items, photos and videos mixed. Where the sheet offers "Show all", no item SHALL be
+picked when it opens; otherwise the first item SHALL be picked. The action button SHALL say how many are picked, and SHALL be
+disabled when none are.
+
+#### Scenario: Two of five
+- **WHEN** the user picks the first and third of five items
+- **THEN** the button reads "Send 2" and only those two are fetched
+
+#### Scenario: Nothing picked
+- **WHEN** the user unpicks the last picked item
+- **THEN** the button is disabled
+
+#### Scenario: Post with five photos opens
+- **WHEN** a post with five photos is shared
+- **THEN** the first one is picked
+
+#### Scenario: Playlist opens
+- **WHEN** a playlist with 80 videos is shared
+- **THEN** none is picked and the button is disabled
+
 ### Requirement: Show all as a list
-For links with seven or more items, the sheet SHALL offer "Show all", which opens a screen with all items as a list, each with
-title, length, thumbnail and, where Ferry knows it, artist. "Done" and going back SHALL lead back to the sheet.
-Picks SHALL be kept in both directions.
+For links with seven or more items, and for links with two or more items that are all audio, the sheet SHALL offer "Show all". It opens a
+screen with all items as a list, each with title, length, thumbnail and, where Ferry knows it, artist. In a link that mixes photos and videos
+each row SHALL say which it is. "Done" and going back SHALL lead back to the sheet. Picks SHALL be kept in both directions.
 
 #### Scenario: Six items
-- **WHEN** a post with six items is shared
+- **WHEN** a post with six photos is shared
 - **THEN** the sheet shows the thumbnails without "Show all"
+
+#### Scenario: Album with four songs
+- **WHEN** an album with four songs is shared
+- **THEN** the sheet offers "Show all", and the list shows their titles
 
 #### Scenario: Long playlist
 - **WHEN** a playlist with 80 videos is shared and the user presses "Show all"
@@ -21,18 +46,19 @@ Picks SHALL be kept in both directions.
 
 #### Scenario: Back to the sheet
 - **WHEN** the user picks three items in the list and presses "Done" or goes back
-- **THEN** the sheet shows with these picks and the choices made before
+- **THEN** the list moves away and shows the sheet beneath it, with these picks and the choices made before
 
 #### Scenario: Covers of a Spotify playlist
-- **WHEN** the list of a Spotify playlist is shown
-- **THEN** each song on screen gets the cover of its own album, and a song whose cover cannot be loaded keeps a plain box
+- **WHEN** songs of a Spotify playlist are on screen, in the sheet or in the list
+- **THEN** each gets the cover of its own album, and a song whose cover cannot be loaded keeps a plain box
 
 ## ADDED Requirements
 
 ### Requirement: Search in the list
-The list SHALL have a search field that keeps only the items whose title or artist matches every typed word.
-It SHALL ignore case and accents and forgive small typos.
-Items that match exactly SHALL come first. The matched part SHALL be highlighted. Searching SHALL NOT change any pick or use the network.
+The list SHALL have a search field that keeps only the items whose title or artist matches every typed word, ignoring case and accents.
+When no item matches exactly, it SHALL show those that match with small typos. The matched part SHALL be highlighted. A screen reader SHALL
+hear how many were found. Searching SHALL NOT change any pick, and SHALL NOT need the network, though covers may load. Where the items have
+no names of their own, there SHALL be no search field.
 
 #### Scenario: Artist with an accent
 - **WHEN** the user types "beyonce" in a playlist with songs by Beyoncé
@@ -41,6 +67,10 @@ Items that match exactly SHALL come first. The matched part SHALL be highlighted
 #### Scenario: Typo
 - **WHEN** the user types "midnigth"
 - **THEN** "Midnight Parade" is found, with "Midnight" highlighted
+
+#### Scenario: Similar word
+- **WHEN** the user types "love" in a playlist with "Love Letters" and "Live Forever"
+- **THEN** only "Love Letters" is listed
 
 #### Scenario: Title and artist together
 - **WHEN** the user types "tide mira"
@@ -54,13 +84,26 @@ Items that match exactly SHALL come first. The matched part SHALL be highlighted
 - **WHEN** the list opens
 - **THEN** the keyboard stays closed until the user taps the search field, and closes when the user scrolls the list
 
+#### Scenario: Back during a search
+- **WHEN** the search field holds text, the keyboard is closed, and the user goes back
+- **THEN** the search is cleared and the whole list shows; going back again leads to the sheet
+
+#### Scenario: Rotation during a search
+- **WHEN** the user turns the phone during a search
+- **THEN** the typed text, the picks and the place in the list are kept
+
 #### Scenario: Nothing found
-- **WHEN** no item matches
-- **THEN** the list says so, and there is nothing to pick
+- **WHEN** no item matches, even with typos
+- **THEN** the list says so, a screen reader hears it, and nothing is offered to pick
+
+#### Scenario: Photos without names
+- **WHEN** the list shows a post with ten photos
+- **THEN** there is no search field
 
 ### Requirement: Pick all
 When a link holds several items, the sheet SHALL offer "Pick all", which picks every item. When all are picked, it SHALL offer "Pick none" in its place.
-Both SHALL be there in the sheet and in the list, and work with a screen reader. During a search they SHALL only pick or unpick the items found, and say how many.
+Both SHALL be there in the sheet and in the list, and work with a screen reader. During a search they SHALL only pick or unpick the items found, and say
+how many. After each of these Ferry SHALL offer "Undo" for a short time, which brings back the picks from before.
 
 #### Scenario: Whole album
 - **WHEN** an album with twelve songs is shared and the user presses "Pick all"
@@ -70,9 +113,17 @@ Both SHALL be there in the sheet and in the list, and work with a screen reader.
 - **WHEN** a search in a playlist finds eight songs and the user presses "Pick these 8"
 - **THEN** these eight are picked in addition to the earlier picks
 
+#### Scenario: Nothing else comes along
+- **WHEN** a playlist was just opened and the user searches and presses "Pick these 8"
+- **THEN** exactly eight songs are picked
+
 #### Scenario: Start over
 - **WHEN** all items are picked and the user presses "Pick none"
 - **THEN** no item is picked and the action button is disabled
+
+#### Scenario: Undo
+- **WHEN** the user picked 31 songs by hand, presses "Pick all" and then "Undo"
+- **THEN** these 31 are picked again
 
 #### Scenario: Single video
 - **WHEN** a link with one video is shared
