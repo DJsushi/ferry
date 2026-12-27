@@ -11,7 +11,7 @@ Nothing in group 2 or later starts before group 1 is done. Checks with a login u
 
 ## 2. Links and login
 
-- [ ] 2.1 Build X links from the name and number of the post; verify unit tests written first: `s` and `t`, `twitter.com`, `mobile.`, `/photo/1`, `/i/status/`, and links that are no post
+- [x] 2.1 Build X links from the name and number of the post; verify unit tests written first: `s` and `t`, `twitter.com`, `mobile.`, `/photo/1`, `/i/status/`, and links that are no post
 - [ ] 2.2 Add X to the sites with its login page, cookie and hosts; verify tests written first: signing out of one site leaves the other signed in, and a pause or tick box counts for one site only
 - [ ] 2.3 Show both sites in the settings and give every text the site's name; verify UI tests for both, and a look at 360 dp width with large text
 

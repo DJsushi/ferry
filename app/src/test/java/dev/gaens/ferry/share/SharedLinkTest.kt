@@ -92,6 +92,14 @@ class SharedLinkTest {
         assertEquals("https://www.instagram.com/s/abc?story_media_id=1", clean("https://www.instagram.com/s/abc?story_media_id=1").url)
     }
 
+    // X's app adds these two at every share, with another value of t each time.
+    @Test fun `an X post is the same link at every share`() {
+        for (url in listOf("https://x.com/NASA/status/1?s=46&t=aB_-1", "https://x.com/NASA/status/1?s=46&t=zZ9", "https://twitter.com/NASA/status/1/photo/1")) {
+            assertEquals("https://x.com/NASA/status/1", parse(url).withoutTracking().url)
+        }
+        assertEquals("https://x.com/i/spaces/1?s=20", parse("https://x.com/i/spaces/1?s=20").withoutTracking().url)
+    }
+
     @Test fun `links known to hold one item`() {
         for (url in listOf(
             "https://www.youtube.com/watch?v=a&list=b", "https://youtu.be/a", "https://m.youtube.com/watch?app=x&v=a", "https://youtube.com/shorts/a",
