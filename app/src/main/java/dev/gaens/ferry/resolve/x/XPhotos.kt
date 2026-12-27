@@ -21,9 +21,7 @@ object XPhotos {
         val media = post.at("/legacy/extended_entities/media").toList()
         if (media.none { it.isPhoto() }) return items
         val author = post.at("/core/user_results/result/legacy/name").asText().ifEmpty { post.at("/core/user_results/result/core/name").asText() }
-        // The text ends with links to the photos.
-        val text = post.at("/legacy/full_text").asText().replace(LINK, "").replace(SPACE, " ").trim()
-        val title = listOf(author, text).filter { it.isNotEmpty() }.joinToString(" - ").ifEmpty { site }
+        val title = title(author, post.at("/legacy/full_text").asText(), site)
         // Without a video in the post yt-dlp follows a link in its text, which is not what was shared.
         val videos = items.filter { it.id.startsWith("twitter ") }
             .map { it.copy(info = it.info.copy(title = title), post = title) }.toMutableList() // yt-dlp's own title differs a little
@@ -37,6 +35,10 @@ object XPhotos {
             }
         } + videos
     }
+
+    /** Without the links to its photos, with which the text of a post ends. */
+    internal fun title(author: String, text: String, site: String) =
+        listOf(author, text.replace(LINK, "").replace(SPACE, " ").trim()).filter { it.isNotEmpty() }.joinToString(" - ").ifEmpty { site }
 
     private fun post(out: String): JsonNode? = out.lineSequence()
         .filter { it.isNotEmpty() && it[0] != '[' && it[0] != '{' }

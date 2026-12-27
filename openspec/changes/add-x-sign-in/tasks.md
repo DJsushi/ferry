@@ -18,8 +18,8 @@ Nothing in group 2 or later starts before group 1 is done. Checks with a login u
 ## 3. Read with the account
 
 - [ ] 3.1 Move the hidden page and its answers out of `resolve/instagram` without changing behaviour; verify that all existing tests pass unchanged
-- [ ] 3.2 Turn the page's data into yt-dlp's lines; verify unit tests written first from the fixtures: photos, video, GIF, mixed posts, qualities, and the same ids as yt-dlp gives
-- [ ] 3.3 Tell apart the post, signed out, "can't see it" and everything else; verify unit tests written first, with an unknown page and the post's address without the post as "paused"
+- [x] 3.2 Turn the page's data into yt-dlp's lines; verify unit tests written first from the fixtures: photos, video, GIF, mixed posts, qualities, and the same ids as yt-dlp gives
+- [x] 3.3 Tell apart the post, signed out, "can't see it" and everything else; verify unit tests written first, with an unknown page and the post's address without the post as "paused"
 - [ ] 3.4 Offer the account where yt-dlp says that a login is needed, and only there; verify tests written first with yt-dlp's real messages for protected, sensitive, removed and refused (403)
 - [ ] 3.5 Use the site of the link in the sheet, the job and the notification, with the question for X; verify the scenarios of `site-sign-in` as tests for X, and that the tests for Instagram still pass
 

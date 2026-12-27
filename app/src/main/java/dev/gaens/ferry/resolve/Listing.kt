@@ -18,6 +18,8 @@ object Listing {
     /** Sites with sound only, for items whose formats are not known yet. */
     private val AUDIO_SITES = listOf("Soundcloud", "Bandcamp", "Audiomack", "Mixcloud")
 
+    private val PHOTO_SITES = listOf("Instagram", "twitter")
+
     /** "Videos by @someone | " before what a caption is about. */
     private val CREDIT = Regex("""^\w+ by @[^|]*\|\s*(?=\S)""")
 
@@ -49,9 +51,10 @@ object Listing {
         val id = itemId(url, video).let { if (it == url && index > 1) "$url $index" else it }
         val info = MediaInfo.from(video, site).let { if (video.extractor == "facebook") it.copy(title = it.title.replace(COUNTS, "")) else it }
         val post = postName(json)
-        // Instagram's photos come as videos without formats; the last picture is the photo itself.
-        if (video.extractor == "Instagram" && info.streams.isEmpty() && pictures.isNotEmpty()) {
-            return photo(id, pictures.last(), info.thumbnail, info.title.replaceFirst("Video by", "Photo by"), site, post)
+        // Photos come as videos without formats, on Instagram and from X's page; the last picture is the photo itself.
+        if (video.extractor in PHOTO_SITES && info.streams.isEmpty() && pictures.isNotEmpty()) {
+            val title = if (video.extractor == "Instagram") info.title.replaceFirst("Video by", "Photo by") else info.title
+            return photo(id, pictures.last(), info.thumbnail, title, site, post)
         }
         return MediaItem(url, info, id = id, index = index, post = post)
     }
