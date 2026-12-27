@@ -1,9 +1,11 @@
 package dev.gaens.ferry
 
 import android.app.Application
+import dev.gaens.ferry.engine.PrepareWorker
 import dev.gaens.ferry.engine.UpdateWorker
 import dev.gaens.ferry.recent.RecentDownloads
 import dev.gaens.ferry.resolve.ReadLinks
+import dev.gaens.ferry.resolve.Readings
 import java.io.File
 import kotlin.concurrent.thread
 import kotlinx.coroutines.flow.first
@@ -18,7 +20,9 @@ class FerryApp : Application() {
             runBlocking {
                 val recent = RecentDownloads.of(this@FerryApp)
                 recent.clean()
+                Readings.of(this@FerryApp).deleteOld()
                 ReadLinks.of(this@FerryApp).deleteOlderThan(System.currentTimeMillis() - recent.limits.first().days * 24 * 3_600_000L)
+                PrepareWorker.startIfNeeded(this@FerryApp)
             }
         }
     }

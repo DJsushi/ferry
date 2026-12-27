@@ -2,6 +2,7 @@ package dev.gaens.ferry.fetch
 
 import androidx.work.Data
 import androidx.work.workDataOf
+import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
 import dev.gaens.ferry.media.Choice
 import dev.gaens.ferry.media.Options
@@ -28,12 +29,19 @@ data class FetchTarget(
     val index: Int = 1,
 ) {
     /**
-     * Input for `--load-info-json`: yt-dlp reads the URL as usual, then lets these fields win. The
-     * `meta_` fields are the ones its tagger prefers.
+     * Input for `--load-info-json`. With [kept], what yt-dlp told when it read the item, it downloads
+     * from that; otherwise it reads the URL as usual. Either way these fields win. The `meta_` fields
+     * are the ones its tagger prefers.
      */
-    fun infoJson(): String = ObjectMapper().writeValueAsString(buildMap {
-        put("_type", "url_transparent")
-        put("url", url)
+    fun infoJson(kept: JsonNode? = null): String = ObjectMapper().writeValueAsString(buildMap {
+        if (kept == null) {
+            put("_type", "url_transparent")
+            put("url", url)
+        } else {
+            kept.fields().forEach { (name, value) -> put(name, value) }
+            // With this address yt-dlp would read the page again by itself after a failure, without the title and tags below.
+            (remove("webpage_url") as JsonNode?)?.let { put("meta_purl", it); put("meta_comment", it) }
+        }
         put("title", title)
         put("meta_title", title)
         artist?.let { put("meta_artist", it) }

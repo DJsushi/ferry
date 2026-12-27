@@ -16,7 +16,9 @@ import java.util.concurrent.TimeUnit
 class UpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         try {
-            Log.i(TAG, "updated=${Engine.update(applicationContext)}")
+            val updated = Engine.update(applicationContext)
+            Log.i(TAG, "updated=$updated")
+            if (updated) Log.i(TAG, "prepared=${Engine.prepare(applicationContext)}")
         } catch (e: ShareFailure) {
             Log.w(TAG, "update failed", e) // no retry: the next daily check is soon enough
         }

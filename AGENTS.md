@@ -11,6 +11,8 @@ video or audio. Spotify tracks are matched to YouTube Music.
   No clean-architecture layers or DI framework: an interface only where a test needs a seam.
 - Build: `./gradlew :app:assembleDebug`. Package `dev.gaens.ferry`, minSdk 24, targetSdk 37.
 - Every APK must stay under 100 MB; re-measure after any engine library bump.
+- After an engine library bump also check on a fresh installation that Ferry still compiles its engine (`engine/EngineFile`):
+  `adb logcat -s FerryEngine FerryUpdate` must say `prepared=true`. If it fails, links work but are slow.
 - Released since 0.0.1: an update must keep the settings and the recent list that older versions stored.
 - Releases: release-please keeps a release pull request open from the commits on `master`; merging it
   tags, builds, signs and publishes (`.github/workflows/release.yml`). Merge it only when the user says so. The version

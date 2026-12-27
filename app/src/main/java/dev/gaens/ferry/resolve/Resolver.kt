@@ -119,7 +119,7 @@ object Resolver {
         val cache = File(context.cacheDir, "yt-dlp")
         val answer = fastYouTube(url) { options ->
             Engine.run(context) {
-                val request = YoutubeDLRequest(url).addOption("--playlist-end", Listing.MAX_ITEMS).addCommands(options)
+                val request = YoutubeDLRequest(url).addOption("--playlist-end", Listing.MAX_ITEMS).addCommands(options + Engine.READERS)
                 Listing.OPTIONS.forEach(request::addOption)
                 // Photos have no formats. Elsewhere that is an error whose reason the user should see.
                 if (site == "instagram.com") request.addOption("--ignore-no-formats-error")
@@ -129,6 +129,7 @@ object Resolver {
                 it.execute(request)
             }
         }
+        Readings.of(context).put(url, answer.out)
         val items = Listing.parse(answer.out, url, site).let {
             when {
                 onX -> XPhotos.add(answer.out, it, site)

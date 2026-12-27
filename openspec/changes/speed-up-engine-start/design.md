@@ -32,8 +32,6 @@ compiled form. The engine then takes 8.4 MB instead of 3.0 MB.
 - *Compiled code only:* 5.4 MB. When Ferry brings another Python version, the engine no longer starts. Tested: with the
   sources in the zip it does start, at today's speed.
 
-## Proposed, not yet confirmed by the user
-
 ### Compiled when the engine is new, not on a schedule
 When Ferry starts, it looks whether the engine is prepared, which takes one look into the file. If not, it starts one
 background job that compiles. That covers a new installation and a Ferry update. After an engine update, the job that
@@ -47,7 +45,8 @@ links of Facebook and SoundCloud and reads Reddit's videos. YouTube showed no cl
 
 ### The download gets the whole reading
 Ferry keeps the JSON of each item beside the link's kept reading in the cache and puts title and tags into it before the
-download. It is used for up to one hour after reading. After that, or when a download with it fails, Ferry reads the link
+download. It takes the page's address out, because with it yt-dlp would answer a failure by reading that page itself,
+without the title and tags. It is used for up to one hour after reading. After that, or when a download with it fails, Ferry reads the link
 again as today. Tracks of a YouTube playlist have no such JSON, because the sheet only lists them.
 *Alternative:* always try the kept JSON, however old. Addresses expire after hours, so old ones would mostly cost a
 failed try first.
@@ -66,19 +65,34 @@ deleted and the old one stays.
 
 ### Prepared is read from the file itself
 The zip counts as prepared when it holds compiled code that starts with the mark of the installed Python version. No
-stored flag can then disagree with the file after the library replaced it.
+stored flag can then disagree with the file after the library replaced it. Ferry takes that mark from the code Python
+compiled for itself beside its own library when it first ran.
 
 ### Compiled code is not checked against its source
 It is written as "unchecked", because source and compiled code only ever change together.
 
 ### Ferry starts Python by itself for the script
-The library can only run yt-dlp. Ferry needs the same program and three environment values that the library sets
-(`LD_LIBRARY_PATH`, `PYTHONHOME`, `TMPDIR`).
+The library can only run yt-dlp. Ferry needs the same program and four environment values that the library sets
+(`LD_LIBRARY_PATH`, `PYTHONHOME`, `HOME`, `TMPDIR`).
+
+### Measured on the emulator on 2026-12-27
+Medians, debug builds, Ferry closed before each try. Reading is from sharing the link to the finished sheet, or to the
+message for the photo post, which Ferry cannot save. Downloading is from the tap to the file.
+
+| | before | after |
+|---|---|---|
+| Read a TikTok photo post (3 tries) | 12.4 s | 1.9 s |
+| Read a TikTok video (3 tries) | 5.5 s | 2.9 s |
+| Read a YouTube video (3 tries) | 6.9 s | 4.8 s |
+| Download that TikTok video (2 tries) | 3.9 s | 1.7 s |
+| Download that YouTube video (2 tries) | 5.1 s | 2.0 s |
+
+Compiling took about 4 seconds after a fresh installation, and longer while links were running.
 
 ## Risks / Trade-offs
 
-- [yt-dlp renames a reader] → links of that site fail after an engine update. A test asks the bundled yt-dlp for one link
-  of each site; patterns such as `facebook.*` cover new readers of the same site.
+- [yt-dlp renames a reader] → links of that site fail after an engine update. A unit test holds the
+  readers' names of today, but does not notice new ones; patterns such as `facebook.*` cover new readers of the same site.
 - [A download fails for another reason, such as a full storage] → it is tried once more in vain, which costs time only.
 - [The library changes its folders or Python's place] → preparing fails, links go on at today's speed. Task 3.3 checks this
   after each library bump by a line in `AGENTS.md`.

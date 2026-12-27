@@ -13,16 +13,27 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.FileProvider
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.work.CoroutineWorker
 import androidx.work.ListenableWorker.Result
 import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.testing.WorkManagerTestInitHelper
+import com.fasterxml.jackson.databind.JsonNode
+import com.fasterxml.jackson.databind.ObjectMapper
+import dev.gaens.ferry.R
 import dev.gaens.ferry.delivery.SentFiles
+import dev.gaens.ferry.media.Choice
+import dev.gaens.ferry.media.Format
+import dev.gaens.ferry.media.MediaInfo
+import dev.gaens.ferry.media.MediaType
 import dev.gaens.ferry.media.Options
+import dev.gaens.ferry.media.Quality
 import dev.gaens.ferry.recent.Download
 import dev.gaens.ferry.recent.RecentDownloads
 import dev.gaens.ferry.resolve.Listing
 import dev.gaens.ferry.resolve.MediaItem
 import dev.gaens.ferry.resolve.ReadLinks
+import dev.gaens.ferry.resolve.Readings
+import dev.gaens.ferry.resolve.ShareFailure
 import dev.gaens.ferry.share.ShareAction
 import java.io.File
 import java.io.IOException
@@ -33,6 +44,8 @@ import java.util.concurrent.CountDownLatch
 import kotlin.concurrent.thread
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -45,7 +58,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 
-/** Whole jobs with photos, which need no engine: the link was read before, and the pictures come from a small server. */
+/** Whole jobs without the engine: the link was read before, photos come from a small server, and videos from a stand-in for yt-dlp. */
 @RunWith(AndroidJUnit4::class)
 class FetchWorkerTest {
     private val app = ApplicationProvider.getApplicationContext<Application>()
@@ -140,7 +153,10 @@ class FetchWorkerTest {
         ReadLinks.of(app).put(link, items)
     }
 
+    private val engine = FetchWorker.ytDlp
+
     @After fun tearDown() {
+        FetchWorker.ytDlp = engine
         server.close()
         forgetFolders()
     }
@@ -231,5 +247,54 @@ class FetchWorkerTest {
         cancelDuring("1", worker(ShareAction.SAVE))
         cancelDuring("2", worker(ShareAction.SEND))
         assertEquals(emptyList<String>(), told())
+    }
+
+    private val video = MediaItem(link, MediaInfo("Video", null, "x.com", true, setOf(720), null, null), id = "$post v", index = 2)
+
+    /** Runs a save of [video] with [ytDlp], which gets the info JSON of each call and writes the file when it returns. */
+    private fun saveVideo(ytDlp: suspend (JsonNode) -> Unit): CoroutineWorker {
+        FetchWorker.ytDlp = { _, args, _ ->
+            val info = File(args[args.indexOf("--load-info-json") + 1])
+            ytDlp(ObjectMapper().readTree(info))
+            File(info.parentFile, "media.mp4").writeText("abc")
+        }
+        val request = FetchRequest(ShareAction.SAVE, Choice(MediaType.VIDEO, Quality.Best, Format.MP4), link, FetchTarget.of(video))
+        return TestListenableWorkerBuilder<FetchWorker>(app).setInputData(request.toData()).build()
+    }
+
+    private fun keepReading() = Readings.of(app).put(link, """{"_type": "video", "playlist_index": 2, "formats": [{"url": "https://media"}]}""")
+
+    @Test fun `a video is downloaded from what the sheet read`() = runBlocking {
+        keepReading()
+        val calls = mutableListOf<JsonNode>()
+        assertEquals(Result.success(), saveVideo { info -> calls.add(info) }.doWork())
+        assertEquals(listOf("https://media"), calls.map { it.at("/formats/0/url").asText() })
+        assertEquals("Video", calls.single()["title"].asText())
+    }
+
+    @Test fun `when that no longer works, the link is read again`() = runBlocking {
+        keepReading()
+        val calls = mutableListOf<String>()
+        assertEquals(Result.success(), saveVideo { calls += it["_type"].asText(); if (calls.size == 1) throw ShareFailure(R.string.fetch_failed) }.doWork())
+        assertEquals(listOf("video", "url_transparent"), calls)
+        assertEquals(listOf("Video"), listed().map { it.title })
+    }
+
+    @Test fun `without an earlier reading the link is read once`() = runBlocking {
+        val calls = mutableListOf<String>()
+        saveVideo { calls += it["_type"].asText() }.doWork()
+        assertEquals(listOf("url_transparent"), calls)
+    }
+
+    @Test fun `a cancel is no reason to read the link again`() = runBlocking {
+        keepReading()
+        var calls = 0
+        val begun = CompletableDeferred<Unit>()
+        val worker = saveVideo { calls++; begun.complete(Unit); awaitCancellation() }
+        val job = launch(Dispatchers.Default) { worker.doWork() }
+        begun.await()
+        job.cancelAndJoin()
+        assertEquals(1, calls)
+        assertEquals(emptyList<Download>(), listed())
     }
 }

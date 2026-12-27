@@ -8,6 +8,7 @@ import dev.gaens.ferry.R
 import dev.gaens.ferry.defaults.SiteDefault
 import dev.gaens.ferry.defaults.SiteDefaults
 import dev.gaens.ferry.engine.Engine
+import dev.gaens.ferry.engine.PrepareWorker
 import dev.gaens.ferry.resolve.ShareFailure
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,7 +42,7 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         engine.update { it.copy(updating = true, message = null) }
         var newer = false
         val message = try {
-            if (Engine.update(getApplication())) R.string.update_installed else R.string.update_current
+            if (Engine.update(getApplication())) R.string.update_installed.also { PrepareWorker.start(getApplication()) } else R.string.update_current
         } catch (e: ShareFailure) {
             Log.w("FerryUpdate", "update failed", e)
             newer = true

@@ -10,6 +10,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import com.fasterxml.jackson.databind.JsonNode
 import com.yausername.youtubedl_android.YoutubeDLRequest
 import dev.gaens.ferry.R
 import dev.gaens.ferry.delivery.MediaLibrary
@@ -26,6 +27,7 @@ import dev.gaens.ferry.recent.Download
 import dev.gaens.ferry.recent.RecentDownloads
 import dev.gaens.ferry.resolve.MediaItem
 import dev.gaens.ferry.resolve.ReadLinks
+import dev.gaens.ferry.resolve.Readings
 import dev.gaens.ferry.resolve.Resolver
 import dev.gaens.ferry.resolve.ShareFailure
 import dev.gaens.ferry.share.ShareAction
@@ -164,7 +166,9 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         }
         Log.i(TAG, "$action ${pick.target.id}: fetch")
         val dir = File(dir, "$number")
-        val file = if (pick.choice.type == MediaType.PHOTO) photo(pick.target, link, dir) else fastYouTube(pick.target.url) { fetch(pick, dir, it, progress) }
+        val file = if (pick.choice.type == MediaType.PHOTO) photo(pick.target, link, dir) else {
+            fromKept(pick, dir, progress) ?: fastYouTube(pick.target.url) { fetch(pick, dir, it, null, progress) }
+        }
         val artist = if (pick.choice.type != MediaType.AUDIO) null else pick.target.artist ?: File(dir, "artist").takeIf { it.exists() }?.readText()
         return Fetched(pick.target, pick.choice, null, file, artist)
     }
@@ -175,16 +179,26 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         return Fetched(pick.target, pick.choice, known, File(SentFiles.dir(applicationContext), known.location))
     }
 
-    private suspend fun fetch(pick: Pick, dir: File, youTubeOptions: List<String>, progress: (Int?) -> Unit): File {
+    /** Downloads what the sheet's reading found; null when there is none or its addresses no longer work, and the link has to be read again. */
+    private suspend fun fromKept(pick: Pick, dir: File, progress: (Int?) -> Unit): File? {
+        val kept = withContext(Dispatchers.IO) { Readings.of(applicationContext).get(pick.target.url, pick.target.index) } ?: return null
+        return try {
+            fetch(pick, dir, emptyList(), kept, progress)
+        } catch (e: ShareFailure) {
+            Log.w(TAG, "${pick.target.id}: the earlier reading failed, reading again", e)
+            progress(null)
+            null
+        }
+    }
+
+    private suspend fun fetch(pick: Pick, dir: File, youTubeOptions: List<String>, kept: JsonNode?, progress: (Int?) -> Unit): File {
         empty(dir)
-        val info = File(dir, "info.json").apply { writeText(pick.target.infoJson()) }
+        val info = File(dir, "info.json").apply { writeText(pick.target.infoJson(kept)) }
         val reader = ProgressReader()
         val args = listOf("--load-info-json", info.path, "--no-playlist", "--playlist-items", "${pick.target.index}", "-o", "$dir/media.%(ext)s",
             "--print-to-file", "%(artist|)s", "$dir/artist") +
-            youTubeOptions + EngineArgs.of(pick.choice)
-        Engine.run(applicationContext) {
-            it.execute(YoutubeDLRequest(emptyList<String>()).addCommands(args)) { _, _, line -> progress(reader.percent(line)) }
-        }
+            youTubeOptions + Engine.READERS + EngineArgs.of(pick.choice)
+        ytDlp(applicationContext, args) { progress(reader.percent(it)) }
         return dir.listFiles()?.singleOrNull { it.name.startsWith("media.") } ?: throw ShareFailure(R.string.fetch_failed)
     }
 
@@ -280,6 +294,11 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
 
     companion object {
         private const val TAG = "FerryFetch"
+        /** The seam that lets tests run whole jobs without the engine. */
+        internal var ytDlp: suspend (Context, args: List<String>, onLine: (String) -> Unit) -> Unit = { context, args, onLine ->
+            Engine.run(context) { it.execute(YoutubeDLRequest(emptyList<String>()).addCommands(args)) { _, _, line -> onLine(line) } }
+        }
+
         /** Progress data: 0-100, or -1 while there is nothing to count. */
         const val PERCENT = "percent"
         /** Output data of a failed job: the string resource with the reason. */
