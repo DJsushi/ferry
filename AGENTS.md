@@ -18,6 +18,10 @@ video or audio. Spotify tracks are matched to YouTube Music.
   tags, builds, signs and publishes (`.github/workflows/release.yml`). Merge it only when the user says so. The version
   lives in `app/build.gradle.kts` and is changed only by release-please. `feat:` and `fix:` subjects
   become the public changelog, so word them for users.
+- Version numbers: before 1.0.0 a breaking change raises the middle number (0.1.0 to 0.2.0), features and fixes the last one
+  (0.1.0 to 0.1.1). From 1.0.0 on it is plain SemVer: breaking raises the first number, a feature the middle one, a fix the last
+  one. Breaking is what takes something away from users or makes an update lose data; mark it `feat!:` or `fix!:`. release-please
+  counts by these marks (`release-please-config.json`), so look for unmarked breaking changes before merging a release.
 - The signing key is the user's: never ask for its password, never put the key into the repository.
 - Reminder: from 2027-01-10 on, remind the user to add the release key to Bitwarden. Delete this line once they have.
 - Planned, each as a change of its own: sign-in for X, then Reddit, then Instagram stories (the user asked for stories again on
