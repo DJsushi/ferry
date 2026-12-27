@@ -98,14 +98,14 @@ a browser that Instagram can see:
 
 On 2026-12-27 on the user's phone (Pixel 8 Pro, WebView is Vanadium 159, not Google's), with a throwaway page:
 - Instagram accepted the sign-in in the WebView; `sessionid` was there afterwards.
-- One post with one photo, opened in a hidden WebView: one page load, no warning, data there after 1.2 seconds.
+- One photo post of a private account, opened in a hidden WebView: one page load, no warning, data there after 1.2 seconds.
 - **Signed in, the data has another name:** `xdt_api__v1__media__shortcode__web_info.items` instead of
   `xig_polaris_media.if_not_gated_logged_out`. The fields inside (`pk`, `code`, `image_versions2`, `video_versions`,
   `video_dash_manifest`, `carousel_media`, `user`) are the same ones, and pictures now come with width and height.
 - The photo downloaded completely without cookies.
-- A reel with one video: the same place and the same speed, three `video_versions` of 720x1280 with width and height, sound, and a
+- A reel of a private account: the same place and the same speed, three `video_versions` of 720x1280 with width and height, sound, and a
   `video_dash_manifest`. Its video (8.6 MB) and its picture downloaded completely without cookies.
-- **A post that the account cannot see leads to the owner's profile** (`/<account>/`), which says that it is private. No warning.
+- **A post that the account cannot see leads to the owner's profile**, tried with the same reel after unfollowing its owner (`/<account>/`), which says that it is private. No warning.
   `design.md` would take that address for trouble and pause the account, so its rule has to change.
 - Three pages were opened in all, each once. Instagram showed no warning.
 - Not tried: a post with several items while signed in, a removed post, and a page with a real warning.

@@ -6,7 +6,7 @@ open as few posts as possible.
 ## 1. Find out whether it works
 
 - [x] 1.1 Ask the user about "Proposed, not yet confirmed" in `design.md`; verify that the heading is changed to confirmed decisions, or that the design and the specs follow the answer
-- [ ] 1.2 Build a throwaway page into a test copy of Ferry (`dev.gaens.ferry.dragtest`), not into the repository. The user signs in there and opens one private post their account can see and one it cannot; verify that the sign-in ends with `sessionid`, that the first page holds the photos and videos, and that a photo and a video of it download without cookies. Note what the second page shows. If any of it fails, stop and tell the user
+- [x] 1.2 Build a throwaway page into a test copy of Ferry (`dev.gaens.ferry.dragtest`), not into the repository. The user signs in there and opens one private post their account can see and one it cannot; verify that the sign-in ends with `sessionid`, that the first page holds the photos and videos, and that a photo and a video of it download without cookies. Note what the second page shows. If any of it fails, stop and tell the user
 - [ ] 1.3 Compare the qualities and the sound of `video_versions` with yt-dlp's for two public videos, without a login; verify that the result is in `research.md`, and ask the user if something is missing
 - [ ] 1.4 Save fixtures in `app/src/test/resources/instagram/`: public posts as they are, and from 1.2 only the structure of the pages; verify that no name, caption, id, address, token or cookie of a private post or of the account is in them
 
