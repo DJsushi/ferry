@@ -32,6 +32,9 @@ data class FetchTarget(
     /** Its place in the [album]. */
     val number: Int? = null,
 ) {
+    /** Which song a Spotify link led to: the same for two ids whose files would come out the same. Null for all other links. */
+    val song: String? get() = if (id.startsWith("spotify ")) listOf(url, title, artist, album, number).joinToString("\n") else null
+
     /**
      * Input for `--load-info-json`. With [kept], what yt-dlp told when it read the item, it downloads
      * from that; otherwise it reads the URL as usual. Either way these fields win. The `meta_` fields

@@ -9,6 +9,7 @@ import dev.gaens.ferry.resolve.Listing
 import dev.gaens.ferry.resolve.MediaItem
 import dev.gaens.ferry.share.ShareAction
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -35,6 +36,22 @@ class FetchRequestTest {
         val target = FetchTarget("https://music.youtube.com/watch?v=x", "Song", artist = "A", album = "B", year = 1987, number = 7)
         val request = FetchRequest(ShareAction.SAVE, Choice(MediaType.AUDIO, Quality.Best, Format.MP3), "https://open.spotify.com/track/x", target)
         assertEquals(request, FetchRequest.from(request.toData()))
+    }
+
+    @Test fun `a song is the same under two Spotify ids when all that is compared is equal`() {
+        val song = FetchTarget("https://music.youtube.com/watch?v=x", "Song", artist = "A, B", album = "C", year = 1987, id = "spotify 1", number = 7)
+        assertNotNull(song.song)
+        assertEquals(song.song, song.copy(id = "spotify 2", year = 1988, cover = "https://i.scdn.co/other").song)
+        val others = listOf(
+            song.copy(url = "https://music.youtube.com/watch?v=y"), song.copy(title = "Song (Live)"), song.copy(artist = "A"),
+            song.copy(album = "Best of C"), song.copy(album = null), song.copy(number = 8), song.copy(number = null),
+        )
+        assertEquals(others.size + 1, (others + song).map { it.song }.toSet().size)
+    }
+
+    @Test fun `only a link from Spotify tells which song it is`() {
+        assertNull(FetchTarget("https://music.youtube.com/watch?v=x", "Song", id = "youtube x").song)
+        assertNull(FetchTarget("https://example.com/a", "Video").song)
     }
 
     @Test fun `the size goes along where it is known`() {
