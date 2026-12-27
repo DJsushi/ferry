@@ -15,14 +15,14 @@
 ## 3. The sheet and the list
 
 - [x] 3.1 Tell the user which existing tests of the picker have to change, and wait for a yes
-- [ ] 3.2 Move the list from the sheet to a screen of its own, over the sheet, with the artist where it is known and "Show all" from two songs on; verify UI tests written first: which links offer it, picks kept by back, "Done" and a rotation, mixed posts name the kind
-- [ ] 3.3 Move the list in and out with the back gesture, and draw behind the system bars; verify on the emulators with API 28 and 37, in light and dark, that the sheet stays beneath and the status bar can be read
-- [ ] 3.4 Open with nothing picked where there is a list; verify UI tests written first for a playlist, an album with four songs and a post with five photos
+- [x] 3.2 Move the list from the sheet to a screen of its own, over the sheet, with the artist where it is known and "Show all" from two songs on; verify UI tests written first: which links offer it, picks kept by back, "Done" and a rotation, mixed posts name the kind
+- [x] 3.3 Move the list in and out with the back gesture, and draw behind the system bars; verify on the emulators with API 28 and 37, in light and dark, that the sheet stays beneath and the status bar can be read
+- [x] 3.4 Open with nothing picked where there is a list; verify UI tests written first for a playlist, an album with four songs and a post with five photos
 - [x] 3.5 Write the search as plain Kotlin that returns the found items and the matched parts; verify unit tests written first: accents, artist, two words, typos within and beyond the limits, no typos beside exact finds ("love" and "Live"), matched parts with accents, no find
-- [ ] 3.6 Add the search field and the highlighting; verify UI tests written first: filtering, clearing, back clears first, hidden picks still counted, a label that says "Search", finds and "nothing found" announced, no field for items without names
-- [ ] 3.7 Add "Pick all", "Pick none", "Pick these 8" and "Undo"; verify UI tests written first: all, none, during a search, nothing found, undo after picking by hand, the button's number, not for a single item
-- [ ] 3.8 Load a song's cover when it comes on screen; verify unit tests written first with a saved answer and a failing one, and on the emulator that neither opening a list of 150 nor flinging through it asks for all covers
-- [ ] 3.9 Say "The first 100 of 150" in the sheet and the list, that an artist's songs are the most played, and that songs come from YouTube Music; verify UI tests written first
+- [x] 3.6 Add the search field and the highlighting; verify UI tests written first: filtering, clearing, back clears first, hidden picks still counted, a label that says "Search", finds and "nothing found" announced, no field for items without names
+- [x] 3.7 Add "Pick all", "Pick none", "Pick these 8" and "Undo"; verify UI tests written first: all, none, during a search, nothing found, undo after picking by hand, the button's number, not for a single item
+- [x] 3.8 Load a song's cover when it comes on screen; verify unit tests written first with a saved answer and a failing one, and on the emulator that neither opening a list of 150 nor flinging through it asks for all covers
+- [x] 3.9 Say "The first 100 of 150" in the sheet and the list, that an artist's songs are the most played, and that songs come from YouTube Music; verify UI tests written first
 - [ ] 3.10 Look at the sheet and the list on the emulator at 360 x 640 dp, with the keyboard, with normal and the largest text, in light and dark, and in landscape; also with a YouTube playlist, a post with ten photos, and TalkBack or, if it is not there, the tree it reads
 
 ## 4. Texts
@@ -42,3 +42,4 @@
   you're not a bot" for every music track after the first two downloads, also for plain YouTube Music links; other videos and the same tracks on a computer worked.
   Try again later. Ferry then says "This content is private or needs a login", which is the wrong reason.
 - Albums with several discs: Spotify's page counts the track number within the disc and does not tell the disc, so a music app mixes the discs.
+- With the largest text the length on a small picture in the sheet breaks into two lines ("03:4" and "0"). It did so before this change.

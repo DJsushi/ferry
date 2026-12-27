@@ -1,19 +1,19 @@
 package dev.gaens.ferry.share
 
 import android.text.format.DateUtils
+import android.util.LruCache
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.toggleable
@@ -25,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,47 +37,50 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.gaens.ferry.R
 import dev.gaens.ferry.resolve.MediaItem
+import dev.gaens.ferry.resolve.spotify.SpotifyList
 import dev.gaens.ferry.resolve.tellApart
-import dev.gaens.ferry.ui.Fade
 import dev.gaens.ferry.ui.effects
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 /** From this many on, swiping through the strip is tedious. */
 private const val LIST_FROM = 7
 
-/** The items of a link that holds several, as a strip of thumbnails or, with [showAll], as a list. */
+/** Whether the sheet also offers [items] as a list: when there are many, and for songs, as an album's all show the same cover. */
+fun hasList(items: List<MediaItem>) = items.size >= LIST_FROM || items.size > 1 && items.none { it.info.photo || it.info.hasVideo }
+
+/** The items of a link that holds several, as a strip of thumbnails. */
 @Composable
-fun Picker(items: List<MediaItem>, picked: List<MediaItem>, showAll: Boolean, onShowAll: (Boolean) -> Unit, onToggle: (id: String) -> Unit) {
-    val ids = picked.map { it.id }.toSet()
+fun Picker(items: List<MediaItem>, picks: Collection<String>, onToggle: (id: String) -> Unit, onPick: (ids: List<String>, on: Boolean) -> Unit, onShowAll: () -> Unit) {
     val named = tellApart(items.map { it.info.title })
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Fade(showAll, resize = true) { all ->
-            if (all) LazyColumn(Modifier.heightIn(max = 320.dp)) {
-                itemsIndexed(items, key = { _, it -> it.id }) { i, item -> ListRow(item, name(item, named, i, items.size), item.id in ids) { onToggle(item.id) } }
-            } else LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                itemsIndexed(items, key = { _, it -> it.id }) { i, item -> Tile(item, name(item, named, i, items.size), item.id in ids) { onToggle(item.id) } }
-            }
+    Column {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            itemsIndexed(items, key = { _, it -> it.id }) { i, item -> Tile(item, name(item, named, i, items.size), item.id in picks) { onToggle(item.id) } }
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(items[0].post ?: items[0].info.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(
-                    stringResource(R.string.picked_count, items[0].info.site, picked.size, items.size),
-                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-            }
-            if (items.size >= LIST_FROM) {
-                TextButton(onClick = { onShowAll(!showAll) }) { Text(stringResource(if (showAll) R.string.show_less else R.string.show_all)) }
-            }
+        Text(items[0].post ?: items[0].info.title, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        val notes = listOfNotNull(
+            stringResource(R.string.picked_count, items[0].info.site, items.count { it.id in picks }, items.size), part(items)?.invoke(),
+            if (items[0].listed && items[0].info.site == "open.spotify.com") stringResource(R.string.from_youtube_music) else null,
+        )
+        notes.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+            PickAll(items, picks, searching = false, onPick)
+            if (hasList(items)) TextButton(onShowAll) { Text(stringResource(R.string.show_all)) }
         }
     }
 }
 
 @Composable
-private fun name(item: MediaItem, named: Boolean, i: Int, count: Int) =
+internal fun name(item: MediaItem, named: Boolean, i: Int, count: Int) =
     if (named && item.info.title.isNotEmpty()) item.info.title else stringResource(R.string.item_number, i + 1, count)
 
 /** "Video · 14:08" or "Photo" */
@@ -92,7 +96,7 @@ private fun length(item: MediaItem) = item.info.duration?.let { DateUtils.format
 private fun Tile(item: MediaItem, name: String, picked: Boolean, onToggle: () -> Unit) {
     val shape = MaterialTheme.shapes.small
     val colors = MaterialTheme.colorScheme
-    val spoken = "$name, ${kind(item)}"
+    val spoken = listOfNotNull(name, item.info.artist, kind(item)).joinToString()
     val mark by animateFloatAsState(if (picked) 1f else 0f, effects(), label = "picked")
     Box(
         Modifier.size(96.dp).clip(shape)
@@ -118,21 +122,45 @@ private fun Tile(item: MediaItem, name: String, picked: Boolean, onToggle: () ->
     }
 }
 
+/** A row of the list, with what a search found in it. Only rows of [mixed] posts say which kind they are. */
 @Composable
-private fun ListRow(item: MediaItem, name: String, picked: Boolean, onToggle: () -> Unit) = Row(
-    Modifier.fillMaxWidth().toggleable(value = picked, role = Role.Checkbox, onValueChange = { onToggle() }).padding(vertical = 8.dp),
+internal fun ListRow(item: MediaItem, name: String, hit: Search.Hit, named: Boolean, mixed: Boolean, picked: Boolean, onToggle: () -> Unit) = Row(
+    Modifier.fillMaxWidth().toggleable(value = picked, role = Role.Checkbox, onValueChange = { onToggle() }).padding(horizontal = 16.dp, vertical = 8.dp),
     horizontalArrangement = Arrangement.spacedBy(16.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
     Checkbox(checked = picked, onCheckedChange = null)
-    Thumbnail(item, Modifier.size(56.dp).clip(MaterialTheme.shapes.small))
+    // Without names the picture is all that tells the items apart.
+    Thumbnail(item, Modifier.size(if (named) 40.dp else 56.dp).clip(MaterialTheme.shapes.small))
     Column(Modifier.weight(1f)) {
-        Text(name, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Text(kind(item), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(marked(name, hit.title), style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        val artist = item.info.artist
+        val details = listOfNotNull(artist, if (mixed || artist == null && item.info.duration == null) kind(item) else length(item)).joinToString(" · ")
+        Text(marked(details, hit.artist), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun marked(text: String, parts: List<IntRange>): AnnotatedString {
+    val style = SpanStyle(MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+    return buildAnnotatedString {
+        append(text)
+        parts.forEach { addStyle(style, it.first, it.last + 1) }
     }
 }
 
 @Composable
 private fun Thumbnail(item: MediaItem, modifier: Modifier) = Box(modifier.background(MaterialTheme.colorScheme.surfaceVariant)) {
-    Picture(item.info.thumbnail?.let { rememberThumbnail(it) }, Modifier.fillMaxSize())
+    val address = item.info.thumbnail ?: if (item.listed && item.info.site == "open.spotify.com") rememberCover(item.url) else null
+    Picture(address?.let { rememberThumbnail(it) }, Modifier.fillMaxSize())
 }
+
+/** The address of a song's cover. It is asked for only when the song stays on screen, not while a long list flies by. */
+@Composable
+private fun rememberCover(song: String): String? = produceState(covers[song], song) {
+    if (value != null) return@produceState
+    delay(300)
+    value = withContext(Dispatchers.IO) { SpotifyList.cover(song) }?.also { covers.put(song, it) }
+}.value
+
+private val covers = LruCache<String, String>(1000)

@@ -125,7 +125,23 @@
     </plurals>
     <string name="item_number">%1$d of %2$d</string>
     <string name="show_all">Show all</string>
-    <string name="show_less">Show less</string>
+    <string name="pick_all">Pick all</string>
+    <string name="pick_none">Pick none</string>
+    <string name="pick_one">Pick this one</string>
+    <string name="unpick_one">Unpick this one</string>
+    <string name="pick_these">Pick these %d</string>
+    <string name="unpick_these">Unpick these %d</string>
+    <string name="picked_these">%d picked</string>
+    <string name="unpicked_these">%d unpicked</string>
+    <string name="done_count">Done · %d</string>
+    <string name="search_artist">Search title or artist</string>
+    <string name="search_title">Search title</string>
+    <string name="clear_search">Clear search</string>
+    <string name="found_count">%d found</string>
+    <string name="nothing_found">Nothing found</string>
+    <string name="first_of">The first %1$d of %2$d</string>
+    <string name="most_played">The artist\'s most played songs</string>
+    <string name="from_youtube_music">Songs come from YouTube Music. Some may be missing.</string>
     <string name="action_count">%1$s %2$d</string>
     <string name="type_photo">Photo</string>
     <string name="appearance">Appearance</string>

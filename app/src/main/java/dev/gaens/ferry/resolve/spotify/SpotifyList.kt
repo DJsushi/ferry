@@ -69,6 +69,14 @@ object SpotifyList {
         }
     }
 
+    /** The address of the cover of a [song], from what Spotify makes for link previews. Null on any failure: a cover is not worth a message. */
+    fun cover(song: String, ask: (address: String, token: String?) -> String? = ::get): String? = try {
+        ask("https://$SITE/oembed?url=$song", null)?.let { JSON.readTree(it).path("thumbnail_url").textValue() }
+    } catch (e: IOException) {
+        Log.i("FerrySpotify", "no cover for $song: $e")
+        null
+    }
+
     /** Null for an episode or a file from someone's computer. */
     private fun song(json: JsonNode): Song? {
         val id = trackId(json) ?: return null

@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -41,6 +40,10 @@ import androidx.compose.material3.ProgressIndicatorDefaults
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -51,6 +54,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -63,9 +67,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -78,7 +79,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import dev.gaens.ferry.R
 import dev.gaens.ferry.account.Site
@@ -105,6 +105,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
 
 /** What the sheet shows: still reading the link, the item with its offer, or a send under way. */
 sealed interface SheetState {
@@ -231,8 +232,26 @@ fun SheetContent(
     if (state is SheetState.Ready) last = state
     val ready = last
     // Keyed on the first item, so a rotation keeps the choice and the picks but a new link starts from its offer.
-    var picks by rememberSaveable(ready?.item?.id) { mutableStateOf(listOfNotNull(ready?.item?.id)) }
-    val toggle = { id: String -> picks = if (id in picks) picks - id else picks + id; onChange() }
+    var picks by rememberSaveable(ready?.item?.id) { mutableStateOf(if (ready == null || hasList(ready.items)) emptyList() else listOf(ready.item.id)) }
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val resources = LocalResources.current
+    val toggle = { id: String ->
+        snackbar.currentSnackbarData?.dismiss() // "Undo" would wipe out this pick
+        picks = if (id in picks) picks - id else picks + id
+        onChange()
+    }
+    val pick = { ids: List<String>, on: Boolean ->
+        val before = picks
+        picks = if (on) (picks + ids).distinct() else picks - ids.toSet()
+        onChange()
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            val message = resources.getString(if (on) R.string.picked_these else R.string.unpicked_these, ids.size)
+            if (snackbar.showSnackbar(message, resources.getString(R.string.undo), duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed) picks = before
+        }
+        Unit
+    }
     var showAll by rememberSaveable { mutableStateOf(false) }
     val picked = ready?.items?.filter { it.id in picks }.orEmpty()
     val several = ready != null && ready.items.size > 1
@@ -241,50 +260,51 @@ fun SheetContent(
 
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
         // On a small screen this part scrolls, and the button stays in reach.
-        Column(
-            Modifier.weight(1f, fill = false).then(if (showAll && several) Modifier.nestedScroll(KeepLeftovers) else Modifier).verticalScroll(rememberScrollState()),
-        ) {
-            Fade(several && state is SheetState.Ready, resize = true) { picking ->
-                if (picking && ready != null) Picker(ready.items, picked, showAll, onShowAll = { showAll = it }, toggle)
-                else Preview(state.item, thumbnail, (state as? SheetState.Fetching)?.count ?: 1)
-            }
-            Appear(state == SheetState.Loading) { LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp)) }
-            if (ready != null) {
-                val current = choice ?: ready.offer.initial
-                // Photos are fetched as they are.
-                val hasChoices = ready.offer.initial != Options.PHOTO && (picked.isEmpty() || picked.any { !it.info.photo })
-                val choosing = state is SheetState.Ready
-                Appear(choosing && hasChoices) {
-                    Column(Modifier.padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { ChoiceRows(ready.offer, current) { if (it != current) onChange(); choice = it } }
+        Box(Modifier.weight(1f, fill = false)) {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Fade(several && state is SheetState.Ready, resize = true) { picking ->
+                    if (picking && ready != null) Picker(ready.items, picks, toggle, pick, onShowAll = { showAll = true })
+                    else Preview(state.item, thumbnail, (state as? SheetState.Fetching)?.count ?: 1)
                 }
-                val previews = picked.count { it.info.preview }
-                val notice = when {
-                    picked.isNotEmpty() && picked.all { Options.fit(current, it.info) in ready.downloaded[it.id].orEmpty() } -> R.string.already_downloaded
-                    previews > 0 -> if (picked.size == 1) R.string.preview_only else R.string.preview_some
-                    picked.any { !it.info.photo && Options.losesQuality(it.info, current) } -> R.string.quality_loss_mp3
-                    else -> null
-                }
-                var lastNotice by remember { mutableIntStateOf(R.string.already_downloaded) }
-                if (notice != null) lastNotice = notice
-                Appear(choosing && notice != null) {
-                    Text(
-                        stringResource(lastNotice, previews, picked.size),
-                        Modifier.padding(top = 8.dp),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Appear(choosing && hasChoices) {
-                    Row(
-                        Modifier.padding(top = 8.dp).fillMaxWidth().heightIn(min = 48.dp)
-                            .toggleable(value = rememberChoice, role = Role.Checkbox, onValueChange = { rememberChoice = it; onChange() }),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Checkbox(checked = rememberChoice, onCheckedChange = null)
-                        Text(stringResource(R.string.remember_for_site), Modifier.padding(start = 16.dp), style = MaterialTheme.typography.bodyLarge)
+                Appear(state == SheetState.Loading) { LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp)) }
+                if (ready != null) {
+                    val current = choice ?: ready.offer.initial
+                    // Photos are fetched as they are.
+                    val hasChoices = ready.offer.initial != Options.PHOTO && (picked.isEmpty() || picked.any { !it.info.photo })
+                    val choosing = state is SheetState.Ready
+                    Appear(choosing && hasChoices) {
+                        Column(Modifier.padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { ChoiceRows(ready.offer, current) { if (it != current) onChange(); choice = it } }
+                    }
+                    val previews = picked.count { it.info.preview }
+                    val notice = when {
+                        picked.isNotEmpty() && picked.all { Options.fit(current, it.info) in ready.downloaded[it.id].orEmpty() } -> R.string.already_downloaded
+                        previews > 0 -> if (picked.size == 1) R.string.preview_only else R.string.preview_some
+                        picked.any { !it.info.photo && Options.losesQuality(it.info, current) } -> R.string.quality_loss_mp3
+                        else -> null
+                    }
+                    var lastNotice by remember { mutableIntStateOf(R.string.already_downloaded) }
+                    if (notice != null) lastNotice = notice
+                    Appear(choosing && notice != null) {
+                        Text(
+                            stringResource(lastNotice, previews, picked.size),
+                            Modifier.padding(top = 8.dp),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Appear(choosing && hasChoices) {
+                        Row(
+                            Modifier.padding(top = 8.dp).fillMaxWidth().heightIn(min = 48.dp)
+                                .toggleable(value = rememberChoice, role = Role.Checkbox, onValueChange = { rememberChoice = it; onChange() }),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Checkbox(checked = rememberChoice, onCheckedChange = null)
+                            Text(stringResource(R.string.remember_for_site), Modifier.padding(start = 16.dp), style = MaterialTheme.typography.bodyLarge)
+                        }
                     }
                 }
             }
+            if (!showAll) SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
         }
         Fade(state is SheetState.Fetching, Modifier.padding(top = 8.dp), resize = true) { fetching ->
             if (fetching) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -309,12 +329,7 @@ fun SheetContent(
             }
         }
     }
-}
-
-/** Keeps what is left of a scroll at the end of a list from dragging the sheet away. */
-private object KeepLeftovers : NestedScrollConnection {
-    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource) = available
-    override suspend fun onPostFling(consumed: Velocity, available: Velocity) = available
+    if (ready != null && several) ItemList(showAll && state is SheetState.Ready, ready.items, picks, snackbar, toggle, pick, onClose = { showAll = false })
 }
 
 @Composable
@@ -510,10 +525,8 @@ private fun previewItems(count: Int, title: (Int) -> String) = (1..count).map {
 
 @Preview(widthDp = 360, uiMode = UI_MODE_NIGHT_YES) @Composable private fun PickerDarkPreview() = PickerPreview()
 
-@Preview(widthDp = 360) @Composable private fun PickerListPreview() = FerryTheme {
-    val items = previewItems(9) { "Part $it of a series with quite a long title that needs two lines" }.items
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) { Column(Modifier.height(400.dp).padding(16.dp)) { Picker(items, items.take(2), true, {}, {}) } }
-}
+@Preview(widthDp = 360) @Composable private fun PickerListPreview() =
+    SheetPreview(ShareAction.SAVE, previewItems(9) { "Part $it of a series with quite a long title that needs two lines" })
 
 @Preview(widthDp = 360) @Composable private fun FetchingPreview() =
     SheetPreview(ShareAction.SEND, SheetState.Fetching(previewItem("reddit.com", "The insurance claim will be interesting", true, null).item, 42))

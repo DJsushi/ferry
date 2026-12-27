@@ -155,4 +155,17 @@ class SpotifyListTest {
         val id = Regex("spotify:track:(\\w+)").findAll(file("playlist.rest.json")).elementAt(n - 100).groupValues[1]
         return SpotifyList.hex(id)
     }
+
+    @Test fun `a song's cover comes from its link preview`() {
+        val song = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"
+        val cover = SpotifyList.cover(song) { address, _ -> file("song.oembed.json").takeIf { address == "https://open.spotify.com/oembed?url=$song" } }
+        assertEquals("https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e02255e131abc1410833be95673", cover)
+    }
+
+    @Test fun `a cover that cannot be had is none`() {
+        assertNull(SpotifyList.cover("x") { _, _ -> null })
+        assertNull(SpotifyList.cover("x") { _, _ -> throw IOException("429") })
+        assertNull(SpotifyList.cover("x") { _, _ -> "<html>" })
+        assertNull(SpotifyList.cover("x") { _, _ -> "{}" })
+    }
 }

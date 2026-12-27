@@ -201,6 +201,7 @@ class ShareSheetTest {
         showSheet(ShareViewModel(defaults) { listOf(full, preview) }.apply { start(spotifyLink, ShareAction.SAVE) })
         compose.onNodeWithText("previews", substring = true).assertDoesNotExist()
         compose.onNodeWithContentDescription("Never Gonna", substring = true).performClick()
+        compose.onNodeWithContentDescription("Whole song", substring = true).performClick()
         compose.onNodeWithText("Only previews are available of 1 of the 2 picked tracks.").assertExists()
     }
 
@@ -457,13 +458,13 @@ class ShareSheetTest {
         sharePost((1..80).map { video(it, "Part $it") })
         compose.onNodeWithContentDescription("Part 2, Video").performClick()
         compose.onNodeWithText("Show all").performClick()
-        compose.onNodeWithText("Part 1").assertIsOn()
+        compose.onNodeWithText("Part 1").assertIsOff()
         compose.onNodeWithText("Part 2").assertIsOn()
         compose.onNodeWithText("Part 3").assertIsOff().performClick()
-        compose.onNodeWithText("Send 3 - about 180 MB").assertIsEnabled()
-        compose.onNodeWithText("Show less").performClick()
+        compose.onNodeWithText("Done · 2").performClick()
+        compose.onNodeWithText("Send 2 - about 120 MB").assertIsEnabled()
         compose.onNodeWithContentDescription("Part 3, Video").assertIsOn()
-        compose.onNodeWithText("instagram.com · 3 of 80 picked").assertExists()
+        compose.onNodeWithText("instagram.com · 2 of 80 picked").assertExists()
     }
 
     private fun swipeAway() = compose.onNodeWithText("Post by someone").performTouchInput { swipeDown(startY = 0f, endY = 3000f) }
@@ -531,9 +532,7 @@ class ShareSheetTest {
         compose.waitForIdle()
         assertEquals(0, dismissed)
         compose.onNodeWithText("Part 1").assertIsDisplayed()
-        tapBeside()
-        compose.waitForIdle()
-        assertEquals(1, dismissed)
+        compose.onNodeWithText("Done").assertIsDisplayed()
     }
 
     @Test fun `already downloaded needs all picks`() {
