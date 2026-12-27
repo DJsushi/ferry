@@ -8,6 +8,10 @@
 
 ## 2. Integration
 
-- [ ] 2.1 On the emulator, share and paste a link to `https://example.com` in flight mode and one to a Vimeo video; verify that the message comes at once
-- [ ] 2.2 On the emulator, save from each supported site once; verify that all still work
-- [ ] 2.3 Install the released version, store a default for another site, then update to this build; verify that the settings and the recent list are unchanged
+- [x] 2.1 On the emulator, share and paste a link to `https://example.com` in flight mode and one to a Vimeo video; verify that the message comes at once
+- [x] 2.2 On the emulator, save from each supported site once; verify that all still work
+- [x] 2.3 Install the released version, store a default for another site, then update to this build; verify that the settings and the recent list are unchanged
+
+## Follow-ups
+
+- 2.3 was checked with version 0.0.2 built from its tag and signed with the debug key, not with the published APK.
