@@ -19,8 +19,8 @@ open as few posts as possible.
 
 ## 3. Read with the account
 
-- [ ] 3.1 Turn the page's data into yt-dlp's lines; verify unit tests written first from the fixtures of 1.4: one photo, one video, several of both, the qualities of the manifest, and the same ids as yt-dlp gives
-- [ ] 3.2 Tell apart the post, signed out, the owner's profile, a changed page and "paused" from the page's last address and data; verify unit tests written first, with an unknown address and a one-word address that is no profile as "paused"
+- [x] 3.1 Turn the page's data into yt-dlp's lines; verify unit tests written first from the fixtures of 1.4: one photo, one video, several of both, the qualities of the manifest, and the same ids as yt-dlp gives
+- [x] 3.2 Tell apart the post, signed out, the owner's profile, a changed page and "paused" from the page's last address and data; verify unit tests written first, with an unknown address and a one-word address that is no profile as "paused"
 - [ ] 3.3 Load the page in a hidden WebView, one at a time and with a time limit; verify on the emulator with a local page that each load asks for it once, that the page sees a normal window size, and that `instagram://` is refused; and with a public post, without a login, that its items are found
 - [ ] 3.4 Give `Resolver` a way to read posts and reels with the account, and mark the items it returns; verify tests: no page for other sites, for stories, without a yes, or while paused
 - [ ] 3.5 Teach `ShareViewModel` the offer, the question, the yes for one share, the tick box and the pause; verify a test written first for each scenario of "First without the account", "Offer to sign in", "Warning before the account is used", "Turn the warning off" and "Stop at the first sign of trouble", and for "Read with the account before"
