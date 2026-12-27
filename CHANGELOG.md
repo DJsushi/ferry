@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.1](https://github.com/DJsushi/ferry/compare/v0.1.0...v0.1.1) (2026-12-27)
+
+
+### Features
+
+* read X posts that need a login with your own account ([eba5f08](https://github.com/DJsushi/ferry/commit/eba5f08acead2d81a949aeb5f5660553c216eed2))
+
+
+### Bug Fixes
+
+* recognize an X post that was shared before ([1415c4f](https://github.com/DJsushi/ferry/commit/1415c4f8f1b88d632b6098408dc8b93982fb01b1))
+
 ## [0.1.0](https://github.com/DJsushi/ferry/compare/v0.0.2...v0.1.0) (2026-12-27)
 
 
