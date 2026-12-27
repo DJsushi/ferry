@@ -9,7 +9,7 @@
 ## 2. From the list to the file
 
 - [x] 2.1 Turn the songs into listed items and match each at its download; verify tests of `FetchWorker` written first: nine of ten saved when one has no match with the reason told, and a song fetched before is not fetched again
-- [ ] 2.2 Read the track number from the song's page and write it as a tag; verify unit tests written first for the page and the engine's input, and read the tags of a downloaded MP3 and an original file
+- [x] 2.2 Read the track number from the song's page and write it as a tag; verify unit tests written first for the page and the engine's input, and read the tags of a downloaded MP3 and an original file
 - [x] 2.3 Name the first three missing items in the notification; verify unit tests written first: one, three and five missing, items without a name, and very long titles
 - [x] 2.4 Ask Spotify's page and YouTube Music's search once more when no answer comes, with a message of its own; verify unit tests written first: the second try works, both fail, no network at all, and no second try for an answer that cannot be used
 
@@ -43,7 +43,7 @@
 
 ## Follow-ups
 
-- 2.2: the track number of an original file (not MP3) is not read back yet. On 2026-12-27 YouTube answered the app on the emulator with "Sign in to confirm
+- On 2026-12-27 YouTube answered the app on the emulator with "Sign in to confirm
   you're not a bot" for every music track after the first two downloads, also for plain YouTube Music links; other videos and the same tracks on a computer worked.
   Try again later. Ferry then says "This content is private or needs a login", which is the wrong reason.
 - Albums with several discs: Spotify's page counts the track number within the disc and does not tell the disc, so a music app mixes the discs.
@@ -56,3 +56,6 @@
 - On 2026-12-27 three songs of a playlist arrived on a phone, so YouTube's check does not hit every device. 5.1 to 5.4 are still open.
 - 5.2 ran on a phone instead of the emulator. One song of 50 was lost to a single timeout, and Ferry does not try such a song again. The notification says
   "Couldn't read the Spotify track", which sounds as if it could never work.
+- 2.2: a song saved as "Original" on a phone on 2026-12-27 became an Opus file with the track number that Spotify shows, the title, artist, album, year and cover.
+- 5.3: on a phone on 2026-12-27 a save of ten songs of an artist was stopped at the seventh. The six before it stayed, and sharing the link again fetched only
+  the other four. A send of seven songs was cancelled at the fifth and ended at once. Still open: a send that ends with one share menu with all files.
