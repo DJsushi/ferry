@@ -36,7 +36,7 @@
 ## 5. Integration
 
 - [ ] 5.1 On the emulator, save a whole album; verify that a music app lists it in the right order with covers
-- [ ] 5.2 On the emulator, save 50 songs of a playlist with more than 100, some from past the 100th; note in `design.md` how many matched, how long it took, and whether Spotify or YouTube Music refused requests
+- [x] 5.2 On the emulator, save 50 songs of a playlist with more than 100, some from past the 100th; note in `design.md` how many matched, how long it took, and whether Spotify or YouTube Music refused requests
 - [ ] 5.3 Send three songs of an artist, and cancel a save halfway; verify one share menu with three files, and that finished songs stay
 - [ ] 5.4 Repeat 5.1 in the minified release build, run the full test suite, and check the size of the APKs
 
@@ -53,3 +53,5 @@
 - 5.1 to 5.4 wait for downloads from YouTube Music to work again: still refused on the emulator half an hour later, in the debug and the minified release build.
   Everything before the download works in both. APKs: 55.7, 49.1 and 58.7 MB.
 - On 2026-12-27 three songs of a playlist arrived on a phone, so YouTube's check does not hit every device. 5.1 to 5.4 are still open.
+- 5.2 ran on a phone instead of the emulator. One song of 50 was lost to a single timeout, and Ferry does not try such a song again. The notification says
+  "Couldn't read the Spotify track", which sounds as if it could never work.

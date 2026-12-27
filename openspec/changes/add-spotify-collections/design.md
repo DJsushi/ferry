@@ -115,7 +115,9 @@ Shows and episodes are told apart from the address, before anything is asked fro
 
 - [Spotify changes the embed page] → a test with saved pages covers the reading; users see that Ferry could not read the link. Single songs do not use this page.
 - [The two `spclient` addresses are undocumented and may close] → only songs past the 100th are lost, and the sheet says so.
-- [Spotify or YouTube Music slow Ferry down after many songs] → songs are fetched one after another, so requests are spread out. Checked with 50 songs in the tasks.
+- [Spotify or YouTube Music slow Ferry down after many songs] → songs are fetched one after another, so requests are spread out. Checked on a phone on 2026-12-27 with
+  50 songs of a playlist of 500, 20 of them from past the 100th: 49 arrived in 20 minutes, 215 MB as MP3. Each song that was read had a match; the missing one
+  had no answer in time. A song took 18 seconds as a rule, two minutes at worst. YouTube refused 12 downloads at first (403), and each worked at the second try.
 - [The search finds songs that the user did not mean] → typos only count when nothing matches exactly; the limits are covered by tests.
 - ["Download" is disabled at first and seems broken] → "Pick all" and "Show all" stand between the count of picks and the covers; looked at in the tasks.
 - [Spotify slows down requests for covers] → rows keep their plain box; nothing else depends on it.
