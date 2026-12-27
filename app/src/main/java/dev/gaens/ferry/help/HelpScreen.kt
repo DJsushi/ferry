@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -88,12 +89,7 @@ fun HelpScreen(quiet: Quiet?, onQuiet: () -> Unit, onBack: () -> Unit, onTile: (
                 Step(3, R.string.step_get, R.string.step_get_how) { ListExample() }
             }
             Section(R.string.supported_apps)
-            for (app in SupportedApp.entries) ListItem(
-                headlineContent = { Text(app.label) },
-                supportingContent = { Text(stringResource(app.works)) },
-                // Black or white like the logos themselves, never in a colour of the theme.
-                leadingContent = { Icon(painterResource(app.icon), contentDescription = null, tint = if (isSystemInDarkTheme()) Color.White else Color.Black) },
-            )
+            for (app in SupportedApp.entries) AppRow(app)
             Text(
                 stringResource(R.string.not_connected), Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -145,6 +141,20 @@ private fun Section(@StringRes title: Int) = Text(
     Modifier.padding(start = 16.dp, end = 16.dp, top = 40.dp, bottom = 8.dp).semantics { heading() },
     style = MaterialTheme.typography.titleLarge,
 )
+
+/** Not a [ListItem]: that centres the icon in a short row and puts it at the top of a long one. */
+@Composable
+private fun AppRow(app: SupportedApp) = Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(horizontal = 16.dp, vertical = 12.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        // Black or white like the logos themselves, never in a colour of the theme.
+        Icon(painterResource(app.icon), contentDescription = null, Modifier.testTag("icon"), tint = if (isSystemInDarkTheme()) Color.White else Color.Black)
+        Text(app.label, Modifier.padding(start = 16.dp), style = MaterialTheme.typography.bodyLarge)
+    }
+    Text(
+        stringResource(app.works), Modifier.padding(start = 40.dp),
+        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
 
 @Composable
 private fun Fact(@StringRes title: Int, @StringRes text: Int) =

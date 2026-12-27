@@ -11,10 +11,12 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasTextExactly
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -67,6 +69,16 @@ class HelpScreenTest {
         text("Ferry is not connected with these apps").assertExists()
         // Only the way back has a description.
         compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription)).assertCountEquals(1)
+    }
+
+    @Test fun `each icon stands next to the name, however long the text below is`() {
+        show()
+        val icons = compose.onAllNodesWithTag("icon", useUnmergedTree = true)
+        SupportedApp.entries.forEachIndexed { i, app ->
+            val name = compose.onNode(hasTextExactly(app.label), useUnmergedTree = true).getUnclippedBoundsInRoot()
+            val icon = icons[i].getUnclippedBoundsInRoot()
+            assertEquals(app.label, (name.top + name.bottom).value / 2, (icon.top + icon.bottom).value / 2, 1f)
+        }
     }
 
     @Test fun `it says how to paste a link that cannot be shared`() {

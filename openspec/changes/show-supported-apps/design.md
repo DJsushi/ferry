@@ -39,8 +39,10 @@ services' terms. The user was told on 2026-12-27 and decided to show all nine ic
 *Alternative:* icons only where the rules allow them. That leaves about two of nine.
 
 ### After the steps, one row for each app
-The section stands between the three steps and "Good to know", so that the steps stay the first thing a new user sees. Each row is a Material
-list item with the icon in front, the name, and one line about what works. The row is read out as one, without the icon. It does nothing on a tap.
+The section stands between the three steps and "Good to know", so that the steps stay the first thing a new user sees. Each row has
+the icon in front, the name, and below it what works. The icon is centred on the name in every row. Material's list item cannot do that: it
+centres the icon in a short row and puts it at the top of a long one, which the user found odd on 2026-12-27.
+The row is read out as one, without the icon. It does nothing on a tap.
 *Alternative:* only a grid of icons. Shorter, but it cannot say that TikTok's photo posts or Spotify's playlists do not work.
 
 ### One list in the code
