@@ -10,7 +10,7 @@ Done on 2026-12-27. It builds on the research of `add-site-sign-in`, which holds
 - What the reports have in common is requests that X's own page would not make.
 - X's own page works in Ferry's WebView, and once it has loaded, its memory holds the whole post. So Ferry can read a post
   without sending any request of its own through the account, as it does for Instagram.
-- Not tried yet: all of this with a login.
+- With a login it works as well (one account, three pages, no warning). Protected posts are not tried yet.
 
 ## What gets accounts suspended
 
@@ -71,7 +71,10 @@ On 2026-12-27 on a phone, with a throwaway page in a test copy of Ferry:
   `video_info.variants`.
 - A public post with one video and two photos, signed in: found after 2.6 seconds with one page load, with all sizes up to 1080x1440. A photo (1.9 MB) and
   the video (6.9 MB) downloaded completely without cookies.
-- No warning after two pages.
+- **A sensitive post is there at once**, after 2.2 seconds and without a tap on the page. It was a GIF (`animated_gif`): one MP4 with
+  bitrate 0 and no size in its address, so the size has to come from `original_info`. An account without a
+  stated age was not tried.
+- No warning after three pages.
 
 So Ferry should look in both stores: nobody knows how long X keeps the older page for signed-in people.
 
@@ -88,10 +91,9 @@ every share. With an account that would cost another page each time, the mistake
 
 ## Still unknown
 
-- Whether X accepts the sign-in in a WebView. Its Android app refuses some phones with "attestation denied"; whether the page does so
-  too was not found out. Google does not allow "Continue with Google" in WebViews, so that button will probably fail.
-- Whether the page's memory looks the same with a login. For Instagram it had other names.
+- Whether every phone may sign in. X's Android app refuses some with "attestation denied"; the page did not on the one phone tried. Google does not
+  allow "Continue with Google" in WebViews, so that button will probably fail.
 - What a protected post shows to an account that does not follow its owner, and a sensitive one to an account without a stated age.
 - What a warning, a locked and a suspended account look like.
 - Whether files of protected posts load without the login.
-- A GIF, and a post that quotes another one with media.
+- A post that quotes another one with media.

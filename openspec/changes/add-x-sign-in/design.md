@@ -68,7 +68,5 @@ Nothing to migrate for the login. X links that were kept with `s` and `t` count 
 
 ## Open Questions
 
-- How the page looks for a post the account cannot see, for a sensitive post without a stated age, and for a locked account. Settled by task 1.1,
+- How the page looks for a post the account cannot see, for a sensitive post when the account has no stated age, and for a locked account. Settled by task 1.1,
   except for the locked account, which nobody should provoke; it counts as unknown.
-- Whether a sensitive post needs a tap on the page before its data is there. If so: leave sensitive posts out, or let Ferry tap? A
-  tap would be the first thing Ferry does on a page, so the user decides.
