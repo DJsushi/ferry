@@ -13,7 +13,7 @@
 
 ## 3. README
 
-- [ ] 3.1 Add the icons and the closing sentence to the table; verify a test that the README names the same apps as the list, and look at the pushed page on GitHub in light and dark
+- [x] 3.1 Add the icons and the closing sentence to the table; verify a test that the README names the same apps as the list, and look at the pushed page on GitHub in light and dark
 
 ## 4. Integration
 
@@ -21,6 +21,6 @@
 
 ## Follow-ups
 
-- 3.1: on GitHub "YouTube Music" broke away from its icon in the narrow column. The table now has a column for the icons; look at it again after the next push.
+- 3.1: on GitHub "YouTube Music" broke away from its icon in the narrow column. The table now has a column for the icons, and looks right on GitHub in light and dark.
 - X's icon next to the name "X" reads as "X X", in the README and on the help screen. Suggested: the name "X (Twitter)" in both. The README test takes the names
   from `SupportedApp`, so one change covers both.
