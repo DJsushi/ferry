@@ -31,6 +31,8 @@ video or audio. Spotify tracks are matched to YouTube Music.
   test-first: write the spec scenario as a failing test, then the code. Parsers of outside data
   start from a real saved fixture. UI, WorkManager, MediaStore and engine work is tested after,
   plus emulator checks.
+- Nothing personal in commits, neither in files nor in messages: no account names of private people, nothing about the user's own
+  accounts, phone or habits. Write "a phone", "an account". Check the diff for it before every push.
 - Never change an existing test's expectation just to make it pass; tell the user why first.
 
 ## Working agreements
