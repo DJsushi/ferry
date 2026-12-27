@@ -38,7 +38,7 @@
 
 - [ ] 5.1 On the emulator, save a whole album; verify that a music app lists it in the right order with covers
 - [x] 5.2 On the emulator, save 50 songs of a playlist with more than 100, some from past the 100th; note in `design.md` how many matched, how long it took, and whether Spotify or YouTube Music refused requests
-- [ ] 5.3 Send three songs of an artist, and cancel a save halfway; verify one share menu with three files, and that finished songs stay
+- [x] 5.3 Send three songs of an artist, and cancel a save halfway; verify one share menu with three files, and that finished songs stay
 - [ ] 5.4 Repeat 5.1 in the minified release build, run the full test suite, and check the size of the APKs
 
 ## Follow-ups
@@ -58,4 +58,7 @@
   "Couldn't read the Spotify track", which sounds as if it could never work.
 - 2.2: a song saved as "Original" on a phone on 2026-12-27 became an Opus file with the track number that Spotify shows, the title, artist, album, year and cover.
 - 5.3: on a phone on 2026-12-27 a save of ten songs of an artist was stopped at the seventh. The six before it stayed, and sharing the link again fetched only
-  the other four. A send of seven songs was cancelled at the fifth and ended at once. Still open: a send that ends with one share menu with all files.
+  the other four. A send of seven songs was cancelled at the fifth and ended at once.
+  A send of three songs of a playlist, downloaded before, handed over all three at once.
+- 5.1: on the same phone Android's media library lists nine songs of one album, saved from the artist's page, as one album in the order of their track numbers,
+  each file with its cover. Still open: saving from the link of an album.
