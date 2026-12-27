@@ -21,7 +21,7 @@ video or audio. Spotify tracks are matched to YouTube Music.
 - Version numbers follow SemVer, see "Versioning" below.
 - The signing key is the user's: never ask for its password, never put the key into the repository.
 - Reminder: from 2027-01-10 on, remind the user to add the release key to Bitwarden. Delete this line once they have.
-- Plans in `openspec/changes/`, written on 2026-12-27 to be built in this order, one at a time, each only after the user's yes: `reuse-songs-of-other-editions`,
+- Plans in `openspec/changes/`, written on 2026-12-27 to be built in this order, one at a time, each only after the user's yes:
   `keep-links`, `show-dates`, `scroll-by-date`, `open-where-it-matters`, `search-recent`, `show-running-downloads`,
   `load-whole-playlists` (breaking, so the middle number goes up), `retry-failed-downloads`. Archive each before starting
   the next, as they change the same requirements. Remove a name here once it is archived.
