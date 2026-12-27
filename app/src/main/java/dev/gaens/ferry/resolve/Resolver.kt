@@ -15,6 +15,7 @@ import dev.gaens.ferry.resolve.reddit.Reddit
 import dev.gaens.ferry.resolve.reddit.RedditWebView
 import dev.gaens.ferry.resolve.soundcloud.SoundCloudSet
 import dev.gaens.ferry.resolve.spotify.Match
+import dev.gaens.ferry.resolve.spotify.SpotifyList
 import dev.gaens.ferry.resolve.spotify.SpotifyTrack
 import dev.gaens.ferry.resolve.spotify.YtMusicSong
 import dev.gaens.ferry.resolve.spotify.YtMusic
@@ -50,6 +51,10 @@ data class MediaItem(
     val listed: Boolean = false,
     /** Read with the user's account, so yt-dlp cannot read it, and only [Resolver.withAccount] can do it again. */
     val account: Boolean = false,
+    /** How many its playlist holds, when Ferry could list only the first ones. */
+    val total: Int? = null,
+    /** One of an artist's most played songs, which are all that Spotify lists. */
+    val top: Boolean = false,
 ) : Serializable
 
 /** Turns a shared link into items; the seam that lets tests give the sheet a fake. */
@@ -84,8 +89,11 @@ object Resolver {
 
     suspend fun resolve(context: Context, link: SharedLink): List<MediaItem> = withContext(Dispatchers.IO) {
         when (val kind = link.kind) {
-            is SharedLink.Kind.SpotifyTrack -> listOf(spotify(context, link, kind.id))
-            is SharedLink.Kind.SpotifyList -> throw ShareFailure(R.string.spotify_unreadable) // until 1.2
+            is SharedLink.Kind.SpotifyTrack -> listOf(spotify(context, link.site, kind.id))
+            is SharedLink.Kind.SpotifyList -> SpotifyList.read(kind).let { songs ->
+                // An album of one: read it like any other song.
+                songs.singleOrNull()?.let { listOf(item(context, it.url, link.site)) } ?: songs
+            }
             SharedLink.Kind.SpotifyPodcast -> throw ShareFailure(R.string.podcasts_not_supported)
             SharedLink.Kind.Other -> {
                 val reddit = Reddit.classify(link.url)
@@ -94,7 +102,7 @@ object Resolver {
         }
     }
 
-    private suspend fun spotify(context: Context, link: SharedLink, id: String): MediaItem {
+    private suspend fun spotify(context: Context, site: String, id: String): MediaItem {
         val track = try {
             SpotifyTrack.fetch(id)
         } catch (e: IOException) {
@@ -107,7 +115,7 @@ object Resolver {
         }
         val song = Match.best(track, songs)
             ?: throw ShareFailure(R.string.no_matching_song)
-        val item = item(context, "https://music.youtube.com/watch?v=${song.videoId}", link.site)
+        val item = item(context, "https://music.youtube.com/watch?v=${song.videoId}", site)
         // Not the song's own id: the file gets the track's tags.
         return item.copy(spotify = track, match = song, id = "spotify $id")
     }
@@ -166,8 +174,11 @@ object Resolver {
     private fun embed(post: Reddit.Link.Post): Reddit.Video? = runCatching { Reddit.fetchEmbed(post) }
         .onFailure { Log.w("FerryShare", "embed page failed", it) }.getOrNull()
 
-    /** The one item behind [url], with its formats. */
-    suspend fun item(context: Context, url: String, site: String): MediaItem = list(context, url, site).first()
+    /** The one item behind [url], with its formats; for a Spotify song with its match. */
+    suspend fun item(context: Context, url: String, site: String): MediaItem = withContext(Dispatchers.IO) {
+        val song = SharedLink.parse(url)?.kind as? SharedLink.Kind.SpotifyTrack
+        if (song != null) spotify(context, site, song.id) else list(context, url, site).first()
+    }
 
     private suspend fun list(context: Context, url: String, site: String): List<MediaItem> {
         val onX = site in XPhotos.SITES

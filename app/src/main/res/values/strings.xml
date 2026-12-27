@@ -14,6 +14,7 @@
     <string name="link_not_supported">This link isn\'t supported</string>
     <string name="podcasts_not_supported">Podcasts aren\'t supported</string>
     <string name="spotify_unreadable">Couldn\'t read the Spotify track</string>
+    <string name="spotify_private">Couldn\'t read this from Spotify. It may be private.</string>
     <string name="no_matching_song">No matching song found on YouTube Music</string>
     <string name="reading_link">Reading the link…</string>
     <string name="choice_type">Type</string>

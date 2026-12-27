@@ -3,8 +3,8 @@
 ## 1. Reading Spotify's lists
 
 - [x] 1.1 Tell albums, playlists and artists apart from podcasts in `SharedLink`; verify unit tests written first for each address, with `intl-` and `?si=`, and that shows and episodes give the podcast message without network
-- [ ] 1.2 Read the embed page into a name, a cover and songs; verify unit tests written first on saved pages of an album, a playlist, an artist, a personal mix (no songs), and an artist name with a comma
-- [ ] 1.3 Read the songs past the 100th, and keep the first 100 when that fails; verify unit tests written first on saved answers, with the limit of 300 and with a failing address
+- [x] 1.2 Read the embed page into a name, a cover and songs; verify unit tests written first on saved pages of an album, a playlist, an artist, a personal mix (no songs), and an artist name with a comma
+- [x] 1.3 Read the songs past the 100th, and keep the first 100 when that fails; verify unit tests written first on saved answers, with the limit of 300 and with a failing address
 
 ## 2. From the list to the file
 

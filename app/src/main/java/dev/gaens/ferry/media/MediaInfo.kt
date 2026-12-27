@@ -39,6 +39,8 @@ data class MediaInfo(
     val photo: Boolean = false,
     /** Only a part of a SoundCloud track, which it keeps for its own subscribers. */
     val preview: Boolean = false,
+    /** Where a list tells it. */
+    val artist: String? = null,
 ) : Serializable {
     companion object {
         fun from(info: VideoInfo, site: String): MediaInfo {
