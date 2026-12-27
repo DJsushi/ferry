@@ -142,6 +142,12 @@ the page's data. Every file was downloaded and measured.
 
 Costs: a parser of its own, which breaks when Instagram changes its page, and an app update to repair it.
 
+## Shared links (found on the user's phone, 2026-12-27)
+
+Instagram's app adds a parameter to every shared link whose name and value change each time (`hvrq`, `cnvx`, `dmpr`, …), where
+it used to be `igsh`. A list of names cannot catch that, so the same post counted as a new link at every share, was tried
+without the account again and cost another page. Ferry now takes only the kind and the code of a post from its address.
+
 ## Which sites
 
 Planned and agreed on 2026-12-26: Instagram (posts and reels), then X, then Reddit, then Instagram stories; each its own change.

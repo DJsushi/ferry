@@ -35,7 +35,7 @@ open as few posts as possible.
 
 - [ ] 5.1 With a signed-in account, save a private post with several items; verify the files, that one yes was enough and one page was opened, and that no cookie shows up in `adb logcat` or in the cache folder afterwards
 - [ ] 5.2 Send the same post again with a site default: notification, tap, question, sent file; verify that no page was opened for files Ferry still has
-- [ ] 5.3 Share a public post while signed in; verify that no page was opened with the account
+- [x] 5.3 Share a public post while signed in; verify that no page was opened with the account
 - [ ] 5.4 Repeat 5.1 in the minified release build; verify the same result and an APK under 100 MB
 
 ## 6. Follow-ups

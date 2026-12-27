@@ -1,5 +1,6 @@
 package dev.gaens.ferry.share
 
+import dev.gaens.ferry.resolve.instagram.InstagramPage
 import dev.gaens.ferry.resolve.spotify.SpotifyTrack
 import java.net.URI
 
@@ -21,6 +22,8 @@ data class SharedLink(val url: String, val site: String, val kind: Kind) {
         get() = kind is Kind.SpotifyTrack || site == "youtu.be" || HOLDS_ONE.containsMatchIn(url)
 
     fun withoutTracking(): SharedLink {
+        // Its app adds a parameter with another name at every share, so no list of names helps.
+        if (InstagramPage.covers(url)) return copy(url = InstagramPage.address(url))
         val (page, fragment) = url.substringBefore('#') to url.substringAfter('#', "")
         val query = page.substringAfter('?', "").split('&').filterNot { it.isEmpty() || TRACKING.matches(it.substringBefore('=')) }.joinToString("&")
         return copy(url = page.substringBefore('?') + (if (query.isEmpty()) "" else "?$query") + if (fragment.isEmpty()) "" else "#$fragment")

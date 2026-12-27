@@ -82,6 +82,16 @@ class SharedLinkTest {
         assertEquals("https://x.com/a?size=2&side=1#top", clean("https://x.com/a?size=2&side=1#top"))
     }
 
+    // Seen on 2026-12-27: Instagram's app adds a parameter with another name and value at every share.
+    @Test fun `an Instagram post is the same link at every share`() {
+        fun clean(url: String) = parse(url).withoutTracking()
+        for (url in listOf("https://www.instagram.com/p/A_-1/?hvrq=MWQ1", "https://www.instagram.com/p/A_-1/?cnvx=ZDNl", "https://www.instagram.com/p/A_-1?img_index=2")) {
+            assertEquals("https://www.instagram.com/p/A_-1/", clean(url).url)
+            assertEquals("instagram.com", clean(url).site)
+        }
+        assertEquals("https://www.instagram.com/s/abc?story_media_id=1", clean("https://www.instagram.com/s/abc?story_media_id=1").url)
+    }
+
     @Test fun `links known to hold one item`() {
         for (url in listOf(
             "https://www.youtube.com/watch?v=a&list=b", "https://youtu.be/a", "https://m.youtube.com/watch?app=x&v=a", "https://youtube.com/shorts/a",
