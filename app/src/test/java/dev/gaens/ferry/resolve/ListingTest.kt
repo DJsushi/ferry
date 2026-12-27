@@ -61,6 +61,12 @@ class ListingTest {
         assertEquals(1, items[1].index)
     }
 
+    @Test fun `a facebook video whose codecs are unknown is a video`() {
+        val info = Listing.parse(out("facebook_no_codecs"), POST, "fb.watch").single().info
+        assertTrue(info.hasVideo)
+        assertTrue(info.streams.all { it.hasVideo && it.hasAudio })
+    }
+
     @Test fun `a soundcloud preview is known by its formats, not by its length`() {
         fun preview(out: String) = Listing.parse(out, POST, "soundcloud.com").single().info.preview
         assertTrue(preview(out("soundcloud_preview")))

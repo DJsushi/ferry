@@ -81,8 +81,8 @@ data class MediaInfo(
 
         private fun String?.isCodec() = this != null && this != "none"
 
-        // Instagram's progressive formats have vcodec null but still carry video.
-        private fun VideoFormat.hasVideo() = vcodec.isCodec() || (vcodec == null && height > 0)
+        // A null vcodec is unknown too: Instagram's progressive formats have one, and some of Facebook's, which do not even tell a height.
+        private fun VideoFormat.hasVideo() = vcodec.isCodec() || (vcodec == null && (height > 0 || ext == "mp4"))
 
         private fun VideoFormat.res(): Int? = when {
             width > 0 && height > 0 -> minOf(width, height)
