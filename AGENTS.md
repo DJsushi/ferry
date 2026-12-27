@@ -22,7 +22,8 @@ video or audio. Spotify tracks are matched to YouTube Music.
 - Reminder: from 2027-01-10 on, remind the user to add the release key to Bitwarden. Delete this line once they have.
 - Planned, each as a change of its own: sign-in for X, then Reddit, then Instagram stories (the user asked for stories again on
   2026-12-27). What is known about them is in the `add-site-sign-in` change, `proposal.md` and `research.md`.
-- Commits: Conventional Commits, branch `master`.
+- Commits: Conventional Commits, branch `master`. Never name Claude or any other AI in them: no `Co-Authored-By`
+  line, also not when an older commit has one.
 - Pure-Kotlin logic (parsing, scoring, fallback, file names, engine arguments, error mapping) is
   test-first: write the spec scenario as a failing test, then the code. Parsers of outside data
   start from a real saved fixture. UI, WorkManager, MediaStore and engine work is tested after,
