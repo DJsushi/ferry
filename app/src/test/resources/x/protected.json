@@ -1,0 +1,7 @@
+{
+ "path": "/someone/status/1",
+ "scripts": [
+  "{\"reason\":\"Protected\"}"
+ ],
+ "there": true
+}
