@@ -54,7 +54,7 @@ object Fetches {
             else FetchState.Done(
                 out.getString(FetchWorker.TITLE)!!, files.map { it.uri(context) }, out.getString(FetchWorker.MIME_TYPE)!!,
                 out.getInt(FetchWorker.FAILED, 0), out.getIntArray(FetchWorker.REASONS)?.toList().orEmpty(), files[0].thumbnail,
-                out.getStringArray(FetchWorker.MISSING)?.toList().orEmpty(),
+                out.getNullableStringArray(FetchWorker.MISSING)?.filterNotNull().orEmpty(),
             )
         }
         WorkInfo.State.FAILED -> FetchState.Failed(

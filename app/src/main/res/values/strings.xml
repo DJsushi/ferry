@@ -164,7 +164,7 @@
     <string name="works_tiktok">Videos. Photo posts don\'t work.</string>
     <string name="works_facebook">Public videos and reels.</string>
     <string name="works_soundcloud">Tracks and sets. Some tracks are only offered as a preview.</string>
-    <string name="works_spotify">Single songs. Ferry finds the same song on YouTube Music and downloads it from there. Albums and playlists don\'t work yet.</string>
+    <string name="works_spotify">Songs, albums, public playlists, and an artist\'s most played songs. Ferry finds the same song on YouTube Music and downloads it from there. Podcasts don\'t work.</string>
     <string name="not_connected">Ferry is not connected with these apps. Their names and icons belong to their owners.</string>
     <string name="good_to_know">Good to know</string>
     <string name="quiet_title">Notifications during Do Not Disturb</string>

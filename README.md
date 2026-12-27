@@ -75,7 +75,7 @@ can send them again without another download.
 | <img src="docs/sites/tiktok.svg" width="16" alt=""> | TikTok | Videos. Photo posts do not work |
 | <img src="docs/sites/facebook.svg" width="16" alt=""> | Facebook | Public videos and reels |
 | <img src="docs/sites/soundcloud.svg" width="16" alt=""> | SoundCloud | Tracks and sets. Where SoundCloud only offers a preview of a track, Ferry says so |
-| <img src="docs/sites/spotify.svg" width="16" alt=""> | Spotify | Single tracks. Ferry finds the same song on YouTube Music and downloads it from there |
+| <img src="docs/sites/spotify.svg" width="16" alt=""> | Spotify | Songs, albums, public playlists, and an artist's most played songs. Ferry finds the same song on YouTube Music and downloads it from there |
 
 Ferry is not connected with these apps. Their names and icons belong to their owners.
 

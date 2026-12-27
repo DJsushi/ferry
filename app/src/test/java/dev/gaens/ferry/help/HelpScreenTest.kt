@@ -65,7 +65,7 @@ class HelpScreenTest {
         assertEquals(9, SupportedApp.entries.size)
         for (app in SupportedApp.entries) compose.onNode(hasTextExactly(app.label, context.getString(app.works))).assertExists().assertHasNoClickAction()
         compose.onNode(hasText("TikTok") and hasText("Photo posts don't work", substring = true)).assertExists()
-        compose.onNode(hasText("Spotify") and hasText("Albums and playlists don't work", substring = true)).assertExists()
+        compose.onNode(hasText("Spotify") and hasText("Songs, albums, public playlists", substring = true)).assertExists()
         text("Ferry is not connected with these apps").assertExists()
         // Only the way back has a description.
         compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription)).assertCountEquals(1)

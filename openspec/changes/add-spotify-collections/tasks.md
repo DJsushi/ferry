@@ -23,11 +23,11 @@
 - [x] 3.7 Add "Pick all", "Pick none", "Pick these 8" and "Undo"; verify UI tests written first: all, none, during a search, nothing found, undo after picking by hand, the button's number, not for a single item
 - [x] 3.8 Load a song's cover when it comes on screen; verify unit tests written first with a saved answer and a failing one, and on the emulator that neither opening a list of 150 nor flinging through it asks for all covers
 - [x] 3.9 Say "The first 100 of 150" in the sheet and the list, that an artist's songs are the most played, and that songs come from YouTube Music; verify UI tests written first
-- [ ] 3.10 Look at the sheet and the list on the emulator at 360 x 640 dp, with the keyboard, with normal and the largest text, in light and dark, and in landscape; also with a YouTube playlist, a post with ten photos, and TalkBack or, if it is not there, the tree it reads
+- [x] 3.10 Look at the sheet and the list on the emulator at 360 x 640 dp, with the keyboard, with normal and the largest text, in light and dark, and in landscape; also with a YouTube playlist, a post with ten photos, and TalkBack or, if it is not there, the tree it reads
 
 ## 4. Texts
 
-- [ ] 4.1 Change Spotify's row on the help screen and in the README, and the messages; verify the existing tests of both, with the changed expectation about albums and playlists told to the user first
+- [x] 4.1 Change Spotify's row on the help screen and in the README, and the messages; verify the existing tests of both, with the changed expectation about albums and playlists told to the user first
 
 ## 5. Integration
 
@@ -43,3 +43,6 @@
   Try again later. Ferry then says "This content is private or needs a login", which is the wrong reason.
 - Albums with several discs: Spotify's page counts the track number within the disc and does not tell the disc, so a music app mixes the discs.
 - With the largest text the length on a small picture in the sheet breaks into two lines ("03:4" and "0"). It did so before this change.
+- 3.10: seen on 2026-12-27 on the emulators with Android 17 (360 x 640 dp) and Android 9, with a mixed post of nine instead of ten photos. TalkBack is not on the
+  emulators: the tree has the rows as checkboxes, and tests cover the announcements. Not heard with a real screen reader.
+- In landscape on a small phone the open keyboard leaves about one row of the list. Closing it shows three.
