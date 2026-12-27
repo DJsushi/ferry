@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.0.3](https://github.com/DJsushi/ferry/compare/v0.0.2...v0.0.3) (2026-12-27)
+
+
+### ⚠ BREAKING CHANGES
+
+* links to other sites that yt-dlp happens to read, such as Twitch or Bluesky, no longer work.
+
+### Features
+
+* download Instagram posts and reels that need a login, with your own account ([b80c9f5](https://github.com/DJsushi/ferry/commit/b80c9f59e80cf7f9fc07debd5d1320d06b9e8ccc))
+* read links and start downloads much faster ([f295c27](https://github.com/DJsushi/ferry/commit/f295c273e3e1e5e8f6cf8cb54904514e6432df20))
+* save each item of a post or playlist as soon as it is downloaded, and keep the finished ones after a cancel ([c787f00](https://github.com/DJsushi/ferry/commit/c787f00b23a55237bf2776465b2823e171e5aafd))
+* say at once when a site isn't supported, and only read the sites Ferry names ([ea0bfb1](https://github.com/DJsushi/ferry/commit/ea0bfb16a6b7452a3520e0c0b1d9ec4acc12e8b9))
+* say how many items were saved when a save is cancelled ([b7ed93a](https://github.com/DJsushi/ferry/commit/b7ed93a1e9d138c85872d9863bdc696df4adf880))
+* support Facebook videos and reels, without the view counts in their titles ([16a2144](https://github.com/DJsushi/ferry/commit/16a2144b9d5f6fdfe6e3c26c79b150b40f764925))
+* support SoundCloud tracks and sets, and say when only a preview is available ([c3f3ced](https://github.com/DJsushi/ferry/commit/c3f3ced110e81644d09181f73f8d5188d907a467))
+* support TikTok videos, and pick from a TikTok profile that has a default ([a4c3ee3](https://github.com/DJsushi/ferry/commit/a4c3ee317b386bc877694bd1df129a8d4af5734d))
+
+
+### Bug Fixes
+
+* name X posts that mix photos and videos by their text, not "3 items" ([66457fd](https://github.com/DJsushi/ferry/commit/66457fd327648353b19aa615faace767303812a2))
+* offer a Facebook video as a video also when Facebook doesn't tell its size ([74b00ee](https://github.com/DJsushi/ferry/commit/74b00ee7fcf6ffdf2231ab193091f69c6608b73c))
+* open an Instagram post at once when it is shared again ([ab4c400](https://github.com/DJsushi/ferry/commit/ab4c4004e1559498efa9f98f7ad0dff6f381c265))
+* read SoundCloud links in less than half the time ([c785886](https://github.com/DJsushi/ferry/commit/c785886f425ffdf84559ae1f4f4868f17a7e9ef2))
+
+
+### Miscellaneous Chores
+
+* release 0.0.3 ([992f16d](https://github.com/DJsushi/ferry/commit/992f16d2ba80c974b75cf56057890cacd9f03421))
+
 ## [0.0.2](https://github.com/DJsushi/ferry/compare/v0.0.1...v0.0.2) (2026-12-26)
 
 
