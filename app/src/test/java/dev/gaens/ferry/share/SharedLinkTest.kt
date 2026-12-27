@@ -84,7 +84,7 @@ class SharedLinkTest {
     }
 
     @Test fun `the README shows the same apps`() {
-        val shown = Regex("""<img src="(docs/sites/[^"]+)"[^>]*>&nbsp;([^|<]+)""").findAll(File("../README.md").readText()).toList()
+        val shown = Regex("""<img src="(docs/sites/[^"]+)"[^>]*> \| ([^|]+)""").findAll(File("../README.md").readText()).toList()
         assertEquals(SupportedApp.entries.map { it.label }, shown.map { it.groupValues[2].replace("&nbsp;", " ").trim() })
         for (icon in shown) assertTrue(icon.groupValues[1], File("../${icon.groupValues[1]}").exists())
     }
