@@ -18,10 +18,7 @@ video or audio. Spotify tracks are matched to YouTube Music.
   tags, builds, signs and publishes (`.github/workflows/release.yml`). Merge it only when the user says so. The version
   lives in `app/build.gradle.kts` and is changed only by release-please. `feat:` and `fix:` subjects
   become the public changelog, so word them for users.
-- Version numbers: before 1.0.0 a breaking change raises the middle number (0.1.0 to 0.2.0), features and fixes the last one
-  (0.1.0 to 0.1.1). From 1.0.0 on it is plain SemVer: breaking raises the first number, a feature the middle one, a fix the last
-  one. Breaking is what takes something away from users or makes an update lose data; mark it `feat!:` or `fix!:`. release-please
-  counts by these marks (`release-please-config.json`), so look for unmarked breaking changes before merging a release.
+- Version numbers follow SemVer, see "Versioning" below.
 - The signing key is the user's: never ask for its password, never put the key into the repository.
 - Reminder: from 2027-01-10 on, remind the user to add the release key to Bitwarden. Delete this line once they have.
 - Planned, each as a change of its own: sign-in for X, then Reddit, then Instagram stories (the user asked for stories again on
@@ -38,6 +35,23 @@ video or audio. Spotify tracks are matched to YouTube Music.
 - Nothing personal in commits, neither in files nor in messages: no account names of private people, nothing about the user's own
   accounts, phone or habits. Write "a phone", "an account". Check the diff for it before every push.
 - Never change an existing test's expectation just to make it pass; tell the user why first.
+
+## Versioning
+
+| | Breaking | Feature | Fix |
+|---|---|---|---|
+| Before 1.0.0 | 0.1.0 to 0.2.0 | 0.1.0 to 0.1.1 | 0.1.0 to 0.1.1 |
+| From 1.0.0 on | 1.0.0 to 2.0.0 | 1.0.0 to 1.1.0 | 1.0.0 to 1.0.1 |
+
+- Breaking is what takes something away from users (a site, a link type, a function, an Android version) or makes an update lose
+  data. Mark its commit with `feat!:` or `fix!:` and a `BREAKING CHANGE:` line. release-please counts by these marks only
+  (`release-please-config.json`).
+- Before merging a release, read all commits since the last tag for breaking changes, also unmarked ones, and compare the proposed
+  number with the table. Tell the user the number and whether anything breaks.
+- Never force a number with `Release-As`. If the number looks wrong, the marks or the settings are wrong: fix those. If the user asks
+  for a number that does not fit the table, say so before releasing.
+- Why: on 2026-12-27 a release with breaking changes was forced to 0.0.3 instead of taking the middle number, and nobody was
+  told. It was taken back and released as 0.1.0.
 
 ## Working agreements
 
