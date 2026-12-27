@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
@@ -26,6 +27,8 @@ import dev.gaens.ferry.media.Format
 import dev.gaens.ferry.media.MediaType
 import dev.gaens.ferry.media.Quality
 import dev.gaens.ferry.recent.Limits
+import dev.gaens.ferry.recent.NO_LIMIT
+import dev.gaens.ferry.recent.Space
 import dev.gaens.ferry.share.ShareAction
 import dev.gaens.ferry.ui.theme.FerryTheme
 import org.junit.Assert.assertEquals
@@ -42,6 +45,7 @@ class SettingsScreenTest {
     private var defaults by mutableStateOf(listOf(save, send))
     private var engine by mutableStateOf(EngineStatus("2026.12.12", newer = true))
     private var limits by mutableStateOf(Limits())
+    private var space by mutableStateOf<Space?>(null)
     private var updates = 0
     private var animations by mutableStateOf(true)
 
@@ -58,7 +62,7 @@ class SettingsScreenTest {
                 onRemove = { defaults = defaults - it },
                 onUpdate = { updates++ },
                 onLimits = { limits = it },
-                animations = animations, onAnimations = { animations = it },
+                animations = animations, onAnimations = { animations = it }, space = space,
                 accounts = accounts, onSignIn = { opened += it }, onSignOut = { signedOut += it }, onAsks = { site, asks -> accounts = accounts?.map { if (it.site == site) it.copy(asks = asks) else it } },
             )
         }
@@ -108,6 +112,30 @@ class SettingsScreenTest {
         assertEquals(Limits(days = 3, megabytes = 500), limits)
         compose.onNodeWithText("3 days").assertExists()
         compose.onNodeWithText("500 MB").assertExists()
+    }
+
+    @Test fun `both limits can be turned off`() {
+        defaults = emptyList()
+        show()
+        for (now in listOf("1 week", "2 GB")) {
+            compose.onNodeWithText(now).performClick()
+            compose.onNode(hasText("No limit") and hasAnyAncestor(isDialog())).performClick()
+            compose.waitForIdle()
+        }
+        assertEquals(Limits(NO_LIMIT, NO_LIMIT), limits)
+        compose.onAllNodesWithText("No limit").assertCountEquals(2)
+    }
+
+    @Test fun `the space row shows the limit, what is taken and what is free`() {
+        defaults = emptyList()
+        space = Space(1_200_000_000, 14_000_000_000)
+        show()
+        val row = compose.onNodeWithText("Space for sent files")
+        row.assertTextContains("2 GB")
+        row.assertTextContains("1.2 GB taken · 14 GB free on the phone")
+        space = Space(900_000_000, 14_300_000_000)
+        row.assertTextContains("900 MB taken", substring = true)
+        compose.onNodeWithText("Keep unused sent files for").assertExists()
     }
 
     @Test fun `animations can be turned off and on again`() {

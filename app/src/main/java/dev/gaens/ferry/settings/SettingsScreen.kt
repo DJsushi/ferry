@@ -1,5 +1,6 @@
 package dev.gaens.ferry.settings
 
+import android.text.format.Formatter
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
@@ -33,6 +34,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -48,6 +50,8 @@ import dev.gaens.ferry.media.MediaType
 import dev.gaens.ferry.media.Options
 import dev.gaens.ferry.media.Quality
 import dev.gaens.ferry.recent.Limits
+import dev.gaens.ferry.recent.NO_LIMIT
+import dev.gaens.ferry.recent.Space
 import dev.gaens.ferry.share.ChoiceRows
 import dev.gaens.ferry.share.ChoiceSaver
 import dev.gaens.ferry.share.ShareAction
@@ -76,6 +80,7 @@ fun SettingsScreen(
     onLimits: (Limits) -> Unit,
     animations: Boolean,
     onAnimations: (Boolean) -> Unit,
+    space: Space? = null,
     accounts: List<AccountStatus>? = null,
     onSignIn: (Site) -> Unit = {},
     onSignOut: (Site) -> Unit = {},
@@ -107,7 +112,7 @@ fun SettingsScreen(
             item(key = "recent") { Column(moving()) {
                 Header(stringResource(R.string.recent_title))
                 Limit(R.string.keep_for, Limits.DAYS, limits.days, ::period) { onLimits(limits.copy(days = it)) }
-                Limit(R.string.space, Limits.MEGABYTES, limits.megabytes, ::space) { onLimits(limits.copy(megabytes = it)) }
+                Limit(R.string.space, Limits.MEGABYTES, limits.megabytes, ::space, space?.let { details(it) }) { onLimits(limits.copy(megabytes = it)) }
             } }
             if (accounts != null) item(key = "accounts") { Column(moving()) {
                 Header(stringResource(R.string.accounts))
@@ -170,14 +175,19 @@ fun SettingsScreen(
     }
 }
 
-/** A row with the current value; tapping it opens the choices. */
+/** A row with the current value and maybe [details]; tapping it opens the choices. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Limit(@StringRes name: Int, options: List<Int>, selected: Int, label: @Composable (Int) -> String, onSelect: (Int) -> Unit) {
+private fun Limit(@StringRes name: Int, options: List<Int>, selected: Int, label: @Composable (Int) -> String, details: String? = null, onSelect: (Int) -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
     ListItem(
         headlineContent = { Text(stringResource(name)) },
-        supportingContent = { Text(label(selected)) },
+        supportingContent = {
+            Column {
+                Text(label(selected))
+                if (details != null) Text(details)
+            }
+        },
         modifier = Modifier.clickable { open = true },
     )
     Sheet(Unit.takeIf { open }, onDismiss = { open = false }) {
@@ -204,12 +214,22 @@ private fun period(days: Int) = when (days) {
     7 -> stringResource(R.string.one_week)
     14 -> stringResource(R.string.two_weeks)
     30 -> stringResource(R.string.one_month)
+    NO_LIMIT -> stringResource(R.string.no_limit)
     else -> stringResource(R.string.days, days)
 }
 
 @Composable
-private fun space(megabytes: Int) =
-    if (megabytes < 1000) stringResource(R.string.size_mb, megabytes) else stringResource(R.string.size_gb, megabytes / 1000)
+private fun space(megabytes: Int) = when {
+    megabytes == NO_LIMIT -> stringResource(R.string.no_limit)
+    megabytes < 1000 -> stringResource(R.string.size_mb, megabytes)
+    else -> stringResource(R.string.size_gb, megabytes / 1000)
+}
+
+@Composable
+private fun details(space: Space): String {
+    val context = LocalContext.current
+    return stringResource(R.string.space_taken, Formatter.formatShortFileSize(context, space.taken), Formatter.formatShortFileSize(context, space.free))
+}
 
 @Composable
 private fun Header(text: String, modifier: Modifier = Modifier) = Text(
@@ -236,7 +256,7 @@ private fun Editor(row: SiteDefault, onDone: (Choice) -> Unit, onRemove: () -> U
 
 @Composable
 private fun ScreenPreview(defaults: List<SiteDefault>, engine: EngineStatus) =
-    FerryTheme { SettingsScreen(defaults, engine, Limits(), {}, {}, {}, {}, true, {}) }
+    FerryTheme { SettingsScreen(defaults, engine, Limits(), {}, {}, {}, {}, true, {}, Space(1_200_000_000, 14_000_000_000)) }
 
 private val previewDefaults = listOf(
     SiteDefault("reddit.com", ShareAction.SAVE, Choice(MediaType.VIDEO, Quality.Height(720), Format.MP4)),
@@ -248,7 +268,7 @@ private val previewDefaults = listOf(
     ScreenPreview(previewDefaults, EngineStatus("2026.12.12", message = R.string.update_current))
 
 @Preview(widthDp = 360, heightDp = 800) @Composable private fun PausedPreview() =
-    FerryTheme { SettingsScreen(emptyList(), EngineStatus(), Limits(), {}, {}, {}, {}, true, {}, listOf(AccountStatus(Site.INSTAGRAM, signedIn = true, paused = true), AccountStatus(Site.X, signedIn = false))) }
+    FerryTheme { SettingsScreen(emptyList(), EngineStatus(), Limits(), {}, {}, {}, {}, true, {}, null, listOf(AccountStatus(Site.INSTAGRAM, signedIn = true, paused = true), AccountStatus(Site.X, signedIn = false))) }
 
 @Preview(widthDp = 360, heightDp = 400) @Composable private fun EmptyPreview() = ScreenPreview(emptyList(), EngineStatus())
 

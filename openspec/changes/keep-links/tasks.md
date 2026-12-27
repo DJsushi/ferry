@@ -24,8 +24,8 @@
 
 ## 5. Settings
 
-- [ ] 5.1 Offer "No limit" for both; verify unit tests written first: nothing is deleted, readings of links end after a month and are not all deleted at the start, files that no record knows go after a month
-- [ ] 5.2 Show the space taken and the space left, and name the period after what it does now; verify a UI test written first, and that no other text still promises that entries disappear
+- [x] 5.1 Offer "No limit" for both; verify unit tests written first: nothing is deleted, readings of links end after a month and are not all deleted at the start, files that no record knows go after a month
+- [x] 5.2 Show the space taken and the space left, and name the period after what it does now; verify a UI test written first, and that no other text still promises that entries disappear
 
 ## 6. Integration
 

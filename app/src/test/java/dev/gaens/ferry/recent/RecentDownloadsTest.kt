@@ -21,9 +21,11 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -274,6 +276,53 @@ class RecentDownloadsTest {
             assertEquals(setOf("c"), files())
         }
         assertEquals(Limits(days = 1, megabytes = 1000), reopened { it.limits.first() })
+    }
+
+    @Test fun `without a limit nothing is deleted`() = reopened {
+        it.setLimits(Limits(NO_LIMIT, NO_LIMIT), now)
+        it.add(download("old", daysAgo = 365, mb = 1500), now)
+        it.add(download("new", mb = 1500), now)
+        assertEquals(setOf("old", "new"), files())
+        assertEquals("old", it.reuse("old", p720, SEND, null, now)?.item)
+    }
+
+    @Test fun `with one limit only that one counts`() = reopened {
+        it.setLimits(Limits(NO_LIMIT, 500), now)
+        it.add(download("a", daysAgo = 365, mb = 400), now)
+        assertEquals(setOf("a"), files())
+        it.add(download("b", mb = 400), now)
+        assertEquals(setOf("b"), files())
+        it.setLimits(Limits(7, NO_LIMIT), now)
+        it.add(download("c", mb = 1500), now)
+        assertEquals(setOf("b", "c"), files())
+        it.clean(now + 8 * day)
+        assertEquals(emptySet<String>(), files())
+    }
+
+    @Test fun `what only saves time is kept for the period, but a month at most`() = reopened {
+        assertEquals(7 * day, Limits().spare)
+        assertEquals(30 * day, Limits(days = NO_LIMIT).spare)
+        it.setLimits(Limits(NO_LIMIT, NO_LIMIT), now)
+        File(sent, "lost.mp4").apply { writeText("x"); setLastModified(now - 31 * day) }
+        File(sent, "last week.mp4").apply { writeText("x"); setLastModified(now - 8 * day) }
+        it.clean(now)
+        assertEquals(listOf("last week.mp4"), sent.list()!!.toList())
+    }
+
+    @Test fun `the space taken counts sent files and falls when a lower space deletes some`() = reopened {
+        it.add(download("old", daysAgo = 1, mb = 600), now)
+        it.add(download("new", mb = 300), now)
+        it.add(download("saved", action = SAVE), now)
+        assertEquals(900_000_000L, it.space.first().taken)
+        assertTrue(it.space.first().free > 0)
+        val shown = mutableListOf<Long>()
+        coroutineScope {
+            val settings = launch { it.space.collect { space -> shown += space.taken } }
+            while (shown.isEmpty()) yield()
+            it.setLimits(Limits(7, 500), now)
+            while (shown.last() != 300_000_000L) yield()
+            settings.cancel()
+        }
     }
 
     @Test fun `removing deletes the private copy but never a saved file`() = reopened {

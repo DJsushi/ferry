@@ -60,8 +60,8 @@ dev.gaens.ferry
 If an app can only copy a link, open Ferry, tap **Paste link** and pick **Save** or **Send**. The quick settings tile
 **Paste to Ferry** does the same without leaving the app you are in; add it from Ferry's help screen (the question mark).
 
-Tick "Remember for this site" to skip the choices next time. Ferry's own screen lists your recent downloads, so you
-can send them again without another download.
+Tick "Remember for this site" to skip the choices next time. Ferry's own screen lists your downloads, so you can
+send them again without another download. When a file is gone, its entry stays and gets it back with one tap.
 
 ## Sites
 

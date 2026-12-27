@@ -20,10 +20,13 @@ import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 
 /** A finished send or save, and where its file is, or was. */
@@ -81,13 +84,24 @@ fun List<Download>.link(): String? = if (size == 1) this[0].link else firstNotNu
 /** What the user did with them. A send may include files that were saved before, a save has only saved ones. */
 fun List<Download>.action() = if (any { it.action == ShareAction.SEND }) ShareAction.SEND else ShareAction.SAVE
 
-/** How long an unused download is remembered, and how much space Ferry's own copies may take. */
+/** For [Limits]. A number like the others, so that nothing has to ask for it. */
+const val NO_LIMIT = Int.MAX_VALUE
+
+private const val DAY_MS = 24 * 3_600_000L
+
+/** How long Ferry keeps its own copy of a sent file that is not used, and how much space all of them may take. */
 data class Limits(val days: Int = 7, val megabytes: Int = 2000) {
+    /** How long to keep what only saves time or is left over, in milliseconds: a month at most. */
+    val spare get() = minOf(days, 30) * DAY_MS
+
     companion object {
-        val DAYS = listOf(1, 3, 7, 14, 30)
-        val MEGABYTES = listOf(500, 1000, 2000, 5000, 10_000)
+        val DAYS = listOf(1, 3, 7, 14, 30, NO_LIMIT)
+        val MEGABYTES = listOf(500, 1000, 2000, 5000, 10_000, NO_LIMIT)
     }
 }
+
+/** What Ferry's copies of sent files take, and what is left on the phone, in bytes. */
+data class Space(val taken: Long, val free: Long)
 
 /** What Ferry downloaded: one record per item, choice and action, until the user removes it. It owns the sent files. */
 class RecentDownloads(
@@ -102,6 +116,12 @@ class RecentDownloads(
     val entries: Flow<List<Download>> = store.data.map { (it.records(gone = false) + it.records(gone = true)).sortedByDescending { entry -> entry.used } }
         .distinctUntilChanged().flowOn(Dispatchers.Default) // there may be thousands
     val limits: Flow<Limits> = store.data.map { it.limits() }.distinctUntilChanged()
+
+    /** Counts the clean-ups: they delete files after the list has changed. */
+    private val cleaned = MutableStateFlow(0)
+    val space: Flow<Space> = combine(store.data, cleaned) { prefs, _ ->
+        Space(prefs.downloads().filter { it.action == ShareAction.SEND }.sumOf { File(sentDir, it.location!!).length() }, sentDir.parentFile!!.usableSpace)
+    }.distinctUntilChanged().flowOn(Dispatchers.IO)
 
     /** Whether the list shows one row per share. */
     val grouped: Flow<Boolean> = store.data.map { it[GROUPED] ?: true }.distinctUntilChanged()
@@ -193,10 +213,11 @@ class RecentDownloads(
     suspend fun clean(now: Long = System.currentTimeMillis()) = withContext(Dispatchers.IO) {
         var lost = emptyList<Download>()
         var kept = emptySet<String?>()
-        var period = 0L
+        var spare = 0L
         store.edit { prefs ->
             val limits = prefs.limits()
-            period = limits.days * DAY_MS
+            val period = limits.days * DAY_MS
+            spare = limits.spare
             val all = prefs.downloads()
             val current = all.filter { (it.action == ShareAction.SAVE || now - it.used <= period) && exists(it) }
             var bytes = 0L
@@ -212,7 +233,8 @@ class RecentDownloads(
         }
         lost.forEach(::discard)
         // Left behind when Ferry died between moving a file and recording it.
-        sentDir.listFiles().orEmpty().filter { it.name !in kept && now - it.lastModified() > period }.forEach { it.delete() }
+        sentDir.listFiles().orEmpty().filter { it.name !in kept && now - it.lastModified() > spare }.forEach { it.delete() }
+        cleaned.update { it + 1 }
     }
 
     private fun discard(download: Download) {
@@ -225,7 +247,6 @@ class RecentDownloads(
         if (download.action == ShareAction.SEND) File(sentDir, download.location!!).exists() else savedExists(download.location!!)
 
     companion object {
-        private const val DAY_MS = 24 * 3_600_000L
         private val DAYS = intPreferencesKey("days")
         private val MEGABYTES = intPreferencesKey("megabytes")
         private val GROUPED = booleanPreferencesKey("grouped")

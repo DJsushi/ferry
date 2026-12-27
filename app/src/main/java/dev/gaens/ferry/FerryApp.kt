@@ -21,7 +21,7 @@ class FerryApp : Application() {
                 val recent = RecentDownloads.of(this@FerryApp)
                 recent.clean()
                 Readings.of(this@FerryApp).deleteOld()
-                ReadLinks.of(this@FerryApp).deleteOlderThan(System.currentTimeMillis() - recent.limits.first().days * 24 * 3_600_000L)
+                ReadLinks.of(this@FerryApp).deleteOlderThan(System.currentTimeMillis() - recent.limits.first().spare)
                 PrepareWorker.startIfNeeded(this@FerryApp)
             }
         }

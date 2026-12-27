@@ -97,8 +97,10 @@
     <string name="link_not_stored">Ferry didn\'t store links yet when it downloaded this. Share the link again to get it back.</string>
     <string name="no_app_opens">No app can open this file</string>
     <string name="already_downloaded">Already downloaded</string>
-    <string name="keep_for">Keep unused downloads for</string>
+    <string name="keep_for">Keep unused sent files for</string>
     <string name="space">Space for sent files</string>
+    <string name="space_taken">%1$s taken · %2$s free on the phone</string>
+    <string name="no_limit">No limit</string>
     <string name="one_day">1 day</string>
     <string name="days">%d days</string>
     <string name="one_week">1 week</string>
@@ -159,7 +161,7 @@
     <string name="step_choose">Choose what you want</string>
     <string name="step_choose_how">Pick the quality, or some of the photos and videos of a post.</string>
     <string name="step_get">Get the file</string>
-    <string name="step_get_how">“Ferry Save” puts it in your gallery or music app. “Ferry Send” opens the share menu when it\'s ready, or shows a notification if you left. Ferry\'s list keeps both for a while, to send again.</string>
+    <string name="step_get_how">“Ferry Save” puts it in your gallery or music app. “Ferry Send” opens the share menu when it\'s ready, or shows a notification if you left. Ferry\'s list keeps both, to send or download them again.</string>
     <string name="example_post">lena - Weekend at the lake</string>
     <string name="supported_apps">Supported apps</string>
     <string name="works_youtube">Videos and playlists, as video or audio.</string>
