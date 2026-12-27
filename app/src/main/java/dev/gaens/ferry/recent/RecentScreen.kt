@@ -1,5 +1,6 @@
 package dev.gaens.ferry.recent
 
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -61,7 +62,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -82,24 +86,24 @@ import dev.gaens.ferry.share.Picture
 import dev.gaens.ferry.share.ShareAction
 import dev.gaens.ferry.share.choiceSummary
 import dev.gaens.ferry.share.rememberThumbnail
-import dev.gaens.ferry.ui.backSwipe
-import dev.gaens.ferry.ui.pageMotion
-import dev.gaens.ferry.ui.swipeCorner
 import dev.gaens.ferry.ui.Fade
+import dev.gaens.ferry.ui.backSwipe
 import dev.gaens.ferry.ui.effects
 import dev.gaens.ferry.ui.fadeThrough
 import dev.gaens.ferry.ui.fastEffects
 import dev.gaens.ferry.ui.moving
+import dev.gaens.ferry.ui.pageMotion
 import dev.gaens.ferry.ui.rememberDragSelect
 import dev.gaens.ferry.ui.selectable
 import dev.gaens.ferry.ui.spatial
+import dev.gaens.ferry.ui.swipeCorner
 import dev.gaens.ferry.ui.theme.FerryTheme
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * What Ferry downloaded lately, one row per share or per file. A null [downloads] means it is still
- * being read. [onRemove] gets a function that waits until the user took the removal back or let it stand.
+ * What Ferry downloaded, one row per share or per file; grey where the file is gone. A null [downloads] means it is still
+ * being read. [onSend] gets only what has a file. [onRemove] gets a function that waits until the user took the removal back or let it stand.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -112,6 +116,7 @@ fun RecentScreen(
     onRemove: (List<Download>, undone: suspend () -> Boolean) -> Unit,
     onHelp: () -> Unit = {},
     onPaste: () -> Unit = {},
+    onAgain: (link: String, ShareAction) -> Unit = { _, _ -> },
 ) {
     val groups = remember(downloads) { downloads.orEmpty().groups() }
     /** The job of the group whose page is open. */
@@ -120,6 +125,7 @@ fun RecentScreen(
     var selected by rememberSaveable { mutableStateOf(emptyList<String>()) }
     val pickedRows = rows(open ?: downloads.orEmpty().takeIf { !grouped }, groups).filterKeys { it in selected }.values
     val picked = pickedRows.flatten()
+    val toSend = picked.filterNot { it.gone }
     val selecting = picked.isNotEmpty()
     val back = { if (selecting) selected = emptyList() else openJob = null }
     BackHandler(selecting, back)
@@ -132,6 +138,11 @@ fun RecentScreen(
     // Without this screen nobody can undo any more.
     DisposableEffect(Unit) { onDispose { snackbar.currentSnackbarData?.dismiss() } }
     val resources = LocalResources.current
+    val context = LocalContext.current
+    fun again(row: List<Download>) {
+        val link = row.link() ?: return Toast.makeText(context, R.string.link_not_stored, Toast.LENGTH_LONG).show()
+        onAgain(link, row.action())
+    }
     fun remove() {
         val count = picked.size
         onRemove(picked) {
@@ -149,7 +160,9 @@ fun RecentScreen(
         floatingActionButton = {
             // While the buttons leave nothing is picked any more, but they keep their count.
             var count by remember { mutableIntStateOf(0) }
-            if (selecting) count = picked.size
+            if (toSend.isNotEmpty()) count = toSend.size
+            var sendable by remember { mutableStateOf(false) }
+            if (selecting) sendable = toSend.isNotEmpty()
             val enter = scaleIn(spatial()) + fadeIn(effects())
             val exit = scaleOut(spatial()) + fadeOut(fastEffects())
             Box(contentAlignment = Alignment.BottomEnd) {
@@ -157,17 +170,20 @@ fun RecentScreen(
                 AnimatedVisibility(!selecting && open == null, enter = enter, exit = exit) {
                     ExtendedFloatingActionButton(text = { Text(paste) }, icon = { Icon(painterResource(R.drawable.ic_paste), paste) }, onClick = onPaste)
                 }
-                AnimatedVisibility(buttons, enter = enter, exit = exit) { Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                AnimatedVisibility(buttons, enter = enter, exit = exit) { Row(verticalAlignment = Alignment.CenterVertically) {
                     val colors = MaterialTheme.colorScheme
                     SmallFloatingActionButton({ if (selecting) remove() }, containerColor = colors.surfaceContainerHigh, contentColor = colors.onSurfaceVariant) {
                         Icon(painterResource(R.drawable.ic_delete), stringResource(R.string.remove))
                     }
                     val send = stringResource(R.string.action_count, stringResource(R.string.action_send), count)
-                    ExtendedFloatingActionButton(
-                        text = { Text(send) },
-                        icon = { Icon(painterResource(R.drawable.ic_send), send) }, // the button hides its text from screen readers
-                        onClick = { if (selecting) { onSend(picked); selected = emptyList() } },
-                    )
+                    AnimatedVisibility(sendable, enter = enter, exit = exit) {
+                        ExtendedFloatingActionButton(
+                            text = { Text(send) },
+                            icon = { Icon(painterResource(R.drawable.ic_send), send) }, // the button hides its text from screen readers
+                            onClick = { if (toSend.isNotEmpty()) { onSend(toSend); selected = emptyList() } },
+                            modifier = Modifier.padding(start = 16.dp),
+                        )
+                    }
                 } }
             }
         },
@@ -192,8 +208,8 @@ fun RecentScreen(
                         title = {
                             // Null for the list, which has the switch there.
                             val title = if (!selecting) group?.let { groupTitle(it) }
-                            else if (picked.size == pickedRows.size) stringResource(R.string.selected_count, picked.size)
-                            else stringResource(R.string.selected_files_count, pickedRows.size, picked.size)
+                            else if (picked.size == pickedRows.size || toSend.isEmpty()) stringResource(R.string.selected_count, pickedRows.size)
+                            else stringResource(R.string.selected_files_count, pickedRows.size, toSend.size)
                             // A new count alone does not fade, or it would flicker with every tap.
                             Fade(title to selecting, key = { (text, selecting) -> if (selecting) "selecting" else text }) { (text) ->
                                 // Equally high, so that nothing moves up or down while they fade.
@@ -230,15 +246,18 @@ fun RecentScreen(
                             }
                             items(rows.toList(), key = { (key) -> key }) { (key, files) ->
                                 val single = files.singleOrNull()
+                                val gone = files.all { it.gone }
                                 Entry(
                                     moving(), files.map { it.thumbnail }, single?.title ?: groupTitle(files),
-                                    if (single != null) "${source(single)} · ${choiceSummary(single.choice)}" else groupDetails(files),
+                                    if (single != null) "${if (gone) "${stringResource(R.string.file_deleted)} · " else ""}${source(single)} · ${choiceSummary(single.choice)}" else groupDetails(files),
                                     checked = if (selecting) key in selected else null,
                                     onClick = {
                                         if (selecting) selected = if (key in selected) selected - key else selected + key
+                                        else if (gone) again(files)
                                         else if (single != null) onOpen(single) else openJob = files[0].job
                                     },
-                                    onLongClick = { drag.start(key, selected) }, onSend = { onSend(files) },
+                                    onLongClick = { drag.start(key, selected) }, onSend = { onSend(files.filterNot { it.gone }) },
+                                    gone = gone, onAgain = { again(files) }.takeIf { files.link() != null },
                                 )
                             }
                             item { Spacer(Modifier.height(if (group != null) space else BUTTONS)) }
@@ -263,21 +282,28 @@ private fun groupTitle(group: List<Download>) = group[0].post ?: group.singleOrN
 @Composable
 private fun groupDetails(group: List<Download>): String {
     val site = group[0].site
-    // A send may include files that were saved before.
-    val source = if (group.all { it.action == group[0].action }) source(group[0]) else site
-    // Without a title the count stands in its place.
-    return if (group[0].post == null) source else "${stringResource(R.string.items, group.size)} · $source"
+    val gone = group.count { it.gone }
+    return listOfNotNull(
+        // Without a title the count stands in its place.
+        if (group[0].post == null) null else stringResource(R.string.items, group.size),
+        when (gone) { 0 -> null; group.size -> stringResource(R.string.files_deleted); else -> stringResource(R.string.deleted_count, gone) },
+        // A send may include files that were saved before.
+        if (group.all { it.action == group[0].action }) source(group[0]) else site,
+    ).joinToString(" · ")
 }
 
 /** "reddit.com · Sent" */
 @Composable
 private fun source(file: Download) = stringResource(if (file.action == ShareAction.SAVE) R.string.recent_saved else R.string.recent_sent, file.site)
 
-/** [checked] is null unless the user is selecting. A group has the [thumbnails] of all its files. */
+/**
+ * [checked] is null unless the user is selecting. A group has the [thumbnails] of all its files. One that is [gone] is grey and has
+ * [onAgain], where that is possible, in place of [onSend].
+ */
 @Composable
 fun Entry(
     modifier: Modifier, thumbnails: List<String?>, title: String, details: String, checked: Boolean? = null,
-    onClick: () -> Unit, onLongClick: (() -> Unit)? = null, onSend: () -> Unit,
+    onClick: () -> Unit, onLongClick: (() -> Unit)? = null, onSend: () -> Unit, gone: Boolean = false, onAgain: (() -> Unit)? = null,
 ) = Row(
     modifier.fillMaxWidth().heightIn(min = 56.dp)
         .selectable(checked, onLongClick, onClick)
@@ -287,13 +313,17 @@ fun Entry(
     AnimatedVisibility(checked != null, enter = expandHorizontally(spatial()) + fadeIn(effects()), exit = shrinkHorizontally(spatial()) + fadeOut(fastEffects())) {
         Checkbox(checked == true, onCheckedChange = null, Modifier.padding(end = 16.dp))
     }
-    if (thumbnails.size == 1) Thumbnail(thumbnails[0]) else Stack(thumbnails)
+    Box(Modifier.alpha(if (gone) 0.38f else 1f)) { if (thumbnails.size == 1) Thumbnail(thumbnails[0]) else Stack(thumbnails) }
     Column(Modifier.weight(1f).padding(start = 12.dp)) {
-        Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(title, color = if (gone) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(details, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
-    AnimatedVisibility(checked == null, enter = expandHorizontally(spatial()) + fadeIn(effects()), exit = shrinkHorizontally(spatial()) + fadeOut(fastEffects())) {
-        IconButton(onSend) { Icon(painterResource(R.drawable.ic_send), stringResource(R.string.action_send)) }
+    val button = if (gone) onAgain else onSend
+    if (button != null) AnimatedVisibility(checked == null, enter = expandHorizontally(spatial()) + fadeIn(effects()), exit = shrinkHorizontally(spatial()) + fadeOut(fastEffects())) {
+        IconButton(button) {
+            if (gone) Icon(painterResource(R.drawable.ic_download), stringResource(R.string.download_again))
+            else Icon(painterResource(R.drawable.ic_send), stringResource(R.string.action_send))
+        }
     }
 }
 
@@ -318,6 +348,7 @@ private val previewDownloads = listOf(
     Download("a", "The insurance claim will be interesting", "reddit.com", null, Choice(MediaType.VIDEO, Quality.Height(720), Format.MP4), ShareAction.SEND, 0, "a.mp4", "video/mp4", 1),
     Download("b", "Video by natgeo", "instagram.com", null, Choice(MediaType.VIDEO, Quality.Best, Format.MP4), ShareAction.SEND, 0, "b.mp4", "video/mp4", 2, "Post by natgeo", 0),
     Download("c", "Photo by natgeo", "instagram.com", null, Options.PHOTO, ShareAction.SEND, 0, "c.jpg", "image/jpeg", 2, "Post by natgeo", 1),
+    Download("e", "Three weeks of rain", "youtube.com", null, Choice(MediaType.VIDEO, Quality.Best, Format.MP4), ShareAction.SEND, 0, null, "video/mp4", 4, link = "https://youtu.be/e"),
     Download("d", "Never Gonna Give You Up", "open.spotify.com", null, Choice(MediaType.AUDIO, Quality.Bitrate(320), Format.MP3), ShareAction.SAVE, 0, "content://d", "audio/mpeg", 3),
 )
 

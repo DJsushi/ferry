@@ -40,6 +40,7 @@ import dev.gaens.ferry.recent.RecentDownloads
 import dev.gaens.ferry.recent.RecentScreen
 import dev.gaens.ferry.settings.SettingsScreen
 import dev.gaens.ferry.settings.SettingsViewModel
+import dev.gaens.ferry.share.ShareActivity
 import dev.gaens.ferry.ui.Motion
 import dev.gaens.ferry.ui.fadeThrough
 import dev.gaens.ferry.ui.setContent
@@ -55,7 +56,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent(motion) {
-            val downloads by recent.all.collectAsState(null)
+            val downloads by recent.entries.collectAsState(null)
             val grouped by recent.grouped.collectAsState(null)
             val limits by recent.limits.collectAsState(Limits())
             val defaults by model.defaults.collectAsState(null)
@@ -70,6 +71,7 @@ class MainActivity : ComponentActivity() {
                         onRemove = { files, undone -> lifecycleScope.launch { recent.remove(files, undone) } },
                         onHelp = { HelpActivity.open(this, motion) },
                         onPaste = { startActivity(Intent(this, PasteActivity::class.java)) },
+                        onAgain = { link, action -> startActivity(ShareActivity.share(this, link, action)) },
                     )
                 },
                 settings = {

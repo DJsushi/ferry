@@ -15,6 +15,7 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -47,6 +48,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowToast
 
 @RunWith(AndroidJUnit4::class)
 class RecentScreenTest {
@@ -76,6 +78,7 @@ class RecentScreenTest {
                     scope.launch { undone = undo(); if (undone == true) downloads = before }
                 },
                 onHelp = { events += "help" }, onPaste = { events += "paste" },
+                onAgain = { link, action -> events += "again $action $link" },
             )
         }
     }
@@ -525,6 +528,119 @@ class RecentScreenTest {
         show()
         compose.onNode(hasScrollToIndexAction()).performScrollToIndex(40)
         assertTrue(text("Video 40,").getUnclippedBoundsInRoot().bottom <= button("Paste link").getUnclippedBoundsInRoot().top)
+    }
+
+    private val shared = "https://www.instagram.com/p/1/"
+    private fun Download.gone(link: String? = "https://$item", shared: String? = this@RecentScreenTest.shared) = copy(location = null, link = link, shared = shared)
+
+    @Test fun `a file that is gone is a grey row in its place with a button to download it again`() {
+        downloads = listOf(song, video.gone())
+        show()
+        text("A video").assertTextContains("File deleted · reddit.com · Sent · Video · 720p · MP4") // which a screen reader reads out with the title
+        compose.onAllNodesWithContentDescription("Send").assertCountEquals(1)
+        button("Download again").performClick()
+        text("A video").performClick()
+        assertEquals(List(2) { "again SEND https://a" }, events)
+        text("A song").performClick()
+        assertEquals("open b", events.last())
+    }
+
+    @Test fun `without a link a grey row has no button, and a tap says why`() {
+        downloads = listOf(video.gone(link = null, shared = null)) + post.map { it.gone(link = null, shared = null) }
+        show()
+        button("Download again").assertDoesNotExist()
+        button("Send").assertDoesNotExist()
+        for (title in listOf("A video", "Post by natgeo")) {
+            ShadowToast.reset()
+            text(title).performClick()
+            assertTrue("store links yet" in ShadowToast.getTextOfLatestToast())
+        }
+        assertEquals(emptyList<String>(), events)
+    }
+
+    @Test fun `a group with some files left sends those and shows the others in their places`() {
+        downloads = listOf(post[0], post[1].gone(), post[2])
+        show()
+        text("3 items · 1 deleted · instagram.com · Sent").assertExists()
+        button("Send").performClick()
+        assertEquals("send One, Three", events.last())
+        text("Post by natgeo").performClick()
+        fun top(title: String) = text(title).getUnclippedBoundsInRoot().top
+        assertTrue(top("One") < top("Two") && top("Two") < top("Three"))
+        text("Two").assertTextContains("File deleted", substring = true).performClick()
+        assertEquals("again SEND https://Two", events.last())
+        text("One").performClick()
+        assertEquals("open One", events.last())
+    }
+
+    @Test fun `a group without any file is one grey row for the link of the whole share`() {
+        downloads = post.map { it.gone() }
+        show()
+        text("3 items · Files deleted · instagram.com · Sent").assertExists()
+        button("Send").assertDoesNotExist()
+        button("Download again").performClick()
+        text("Post by natgeo").performClick()
+        assertEquals(List(2) { "again SEND $shared" }, events)
+        compose.onNodeWithText("Files").performClick()
+        compose.onAllNodesWithContentDescription("Download again").assertCountEquals(3)
+    }
+
+    @Test fun `the button of a selection counts and sends only files`() {
+        downloads = listOf(video, song.gone(), post[0], post[1].gone(), post[2])
+        grouped = false
+        show()
+        longPress("A video")
+        for (title in listOf("A song", "One", "Two", "Three")) text(title).performClick()
+        compose.onNodeWithText("5 selected").assertExists()
+        button("Send 3").performClick()
+        assertEquals(listOf("send a, One, Three"), events)
+    }
+
+    @Test fun `with only grey rows selected there is no send button`() {
+        downloads = listOf(video, song.gone())
+        show()
+        longPress("A song")
+        compose.onNodeWithText("1 selected").assertExists()
+        button("Send 1").assertDoesNotExist()
+        text("A video").performClick()
+        button("Send 1").assertExists()
+        text("A video").performClick()
+        button("Send 1").assertDoesNotExist()
+        button("Remove").performClick()
+        assertEquals(listOf("remove b"), events)
+        text("A song").assertDoesNotExist()
+        compose.onNodeWithText("Undo").performClick()
+        button("Download again").performClick()
+        assertEquals("again SAVE https://b", events.last())
+    }
+
+    @Test fun `a selected group counts the files it has left`() {
+        downloads = listOf(video, post[0], post[1].gone(), post[2]) + listOf("x", "y").map { video.copy(item = it, job = 9, post = "Old post").gone() }
+        show()
+        longPress("Old post")
+        compose.onNodeWithText("1 selected").assertExists()
+        text("Post by natgeo").performClick()
+        compose.onNodeWithText("2 selected · 2 files").assertExists()
+        button("Send 2").assertExists()
+    }
+
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real fonts
+    @Test fun `grey rows are as high as others`() {
+        downloads = listOf(video, song.gone(), video.copy(item = "c", title = "Older", job = 5).gone(link = null)) + post.map { it.gone() }
+        show()
+        fun height(title: String) = text(title).getUnclippedBoundsInRoot().run { bottom - top }
+        for (title in listOf("A song", "Older", "Post by natgeo")) assertEquals(height("A video"), height(title))
+    }
+
+    @Test fun `what is shared again is the item's own link for one and the share's for several`() {
+        val songs = listOf("1", "2").map { song.copy(item = it).gone(link = "https://track/$it", shared = "https://playlist") }
+        assertEquals("https://track/1", songs.take(1).link())
+        assertEquals("https://playlist", songs.link())
+        assertEquals("https://playlist", (listOf(song) + songs).link()) // one of them is from an older version
+        assertNull(listOf(song).link())
+        assertNull(listOf(song, video).link())
+        assertEquals(ShareAction.SAVE, songs.action())
+        assertEquals(ShareAction.SEND, (songs + video).action()) // a send of what was partly saved before
     }
 
     @Test fun `ferry opens on the recent downloads, with the settings beside them`() {

@@ -234,9 +234,12 @@ class ShareActivity : ComponentActivity() {
         private const val TAG = "FerryShare"
         private const val ASK = "ask"
 
-        /** Shares [link] once more, but begins with the question about the account. Any app can send this, so it must never answer it. */
-        fun ask(context: Context, link: String, action: ShareAction): Intent = Intent(Intent.ACTION_SEND).setType("text/plain")
+        /** Hands [link] to "Ferry Save" or "Ferry Send" as if another app had shared it. */
+        fun share(context: Context, link: String, action: ShareAction): Intent = Intent(Intent.ACTION_SEND).setType("text/plain")
             .setComponent(ComponentName(context, "dev.gaens.ferry.${if (action == ShareAction.SAVE) "ShareSave" else "ShareSend"}"))
-            .putExtra(Intent.EXTRA_TEXT, link).putExtra(ASK, true)
+            .putExtra(Intent.EXTRA_TEXT, link)
+
+        /** Shares [link] once more, but begins with the question about the account. Any app can send this, so it must never answer it. */
+        fun ask(context: Context, link: String, action: ShareAction): Intent = share(context, link, action).putExtra(ASK, true)
     }
 }

@@ -18,9 +18,9 @@
 
 ## 4. The list
 
-- [ ] 4.1 Show grey rows, single and in groups, with their text and button; verify UI tests written first, one for each scenario about the list, that rows stay equally high, and that a screen reader hears "File deleted"
+- [x] 4.1 Show grey rows, single and in groups, with their text and button; verify UI tests written first, one for each scenario about the list, that rows stay equally high, and that a screen reader hears "File deleted"
 - [ ] 4.2 Let "Download again" and a tap share the link again; verify unit tests of the link chosen written first, and on the emulator for a video, a song of a playlist, a post and a removed video
-- [ ] 4.3 Count and send only files in a selection; verify UI tests written first
+- [x] 4.3 Count and send only files in a selection; verify UI tests written first
 
 ## 5. Settings
 

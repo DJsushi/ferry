@@ -75,6 +75,12 @@ private const val GONE = "gone "
 /** The files of each share together, in the order they were picked; the share used last goes first. */
 fun List<Download>.groups(): List<List<Download>> = groupBy { it.job }.values.map { files -> files.sortedBy { it.place } }
 
+/** What to share to get these again: the item's own link for one, the link of the whole share for several. Null for what an older version downloaded. */
+fun List<Download>.link(): String? = if (size == 1) this[0].link else firstNotNullOfOrNull { it.shared }
+
+/** What the user did with them. A send may include files that were saved before, a save has only saved ones. */
+fun List<Download>.action() = if (any { it.action == ShareAction.SEND }) ShareAction.SEND else ShareAction.SAVE
+
 /** How long an unused download is remembered, and how much space Ferry's own copies may take. */
 data class Limits(val days: Int = 7, val megabytes: Int = 2000) {
     companion object {

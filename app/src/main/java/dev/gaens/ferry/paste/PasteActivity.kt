@@ -1,12 +1,11 @@
 package dev.gaens.ferry.paste
 
 import android.content.ClipboardManager
-import android.content.ComponentName
-import android.content.Intent
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import dev.gaens.ferry.share.ShareAction
+import dev.gaens.ferry.share.ShareActivity
 import dev.gaens.ferry.share.SharedLink
 import dev.gaens.ferry.ui.Motion
 import dev.gaens.ferry.ui.setContent
@@ -30,11 +29,7 @@ class PasteActivity : ComponentActivity() {
     }
 
     private fun share(action: ShareAction, text: String) {
-        val entry = if (action == ShareAction.SAVE) "ShareSave" else "ShareSend"
-        startActivity(
-            Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
-                .setComponent(ComponentName(this, "dev.gaens.ferry.$entry")),
-        )
+        startActivity(ShareActivity.share(this, text, action))
         finish()
     }
 }
