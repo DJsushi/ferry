@@ -112,14 +112,14 @@ On 2026-12-27 on the user's phone (Pixel 8 Pro, WebView is Vanadium 159, not Goo
 
 ## Qualities: plain files or manifest (task 1.3)
 
-On 2026-12-27, for 11 public videos in 5 posts, without a login: the addresses came from yt-dlp, which takes both kinds from
+On 2026-12-27, for 12 public videos in 5 posts, without a login: the addresses came from yt-dlp, which takes both kinds from
 the page's data. Every file was downloaded and measured.
 
 | Videos | Plain file (`video_versions`) | Best in `video_dash_manifest` |
 |---|---|---|
 | 6 of a new post | H.264, 720x960 (one 718x956), with sound | VP9, 1080x1440 (one 1036x1380), sound separate |
 | 1 reel | H.264, 480x854 | H.264, 720x1280 |
-| 4 old ones | H.264, 640x640 | the same |
+| 5 old ones | H.264, 640x640 | H.264, 640x640 |
 
 - The entries of `video_versions` were the same file each time.
 - So with the plain files alone, posts read with the account would come in a lower quality than public posts do today. The
