@@ -17,7 +17,7 @@ See proposal.md for the motivation. What is there already:
 
 **Non-Goals:**
 - Finding songs that merely sound the same: another recording, another video, another album name.
-- Showing such a song as "already downloaded" in the sheet or the list. Ferry learns of the match only when it is the song's turn.
+- Showing such a song as "already downloaded" the first time. Ferry learns of the match only when it is the song's turn.
 - Cleaning up copies that are already there.
 - Links from other sites. Their items already have one id for every form of a link.
 
@@ -30,17 +30,22 @@ The YouTube Music song, title, artists, album and track number, all equal. These
 - Spotify's own code for a recording (ISRC): rejected. The public page does not tell it.
 - Release year and cover are not compared. The two editions seen came out a day apart, and each has a cover file of its own. The reused file keeps those of the first.
 
-### One more field in the record
+### Two more fields in the record
 
 A record gets the field `song`: the five values in one text, `null` for everything that is not from Spotify. `FetchTarget` builds it from what it holds, so the job's input
 stays the same.
 - Reading the tags of the files on the phone instead: rejected. It would also find songs of older versions, but costs time for every file.
 - Records of older versions lack the field and never match by it. An older version of Ferry ignores it.
 
+The second field, `others`, holds further ids that led to the same file, see below.
+
 ### Found by id first, then by song
 
 `reuse` looks for the id, and only if that gives nothing, for the song. The record found stays one record, under the first id: a second one for the same file would show it
-twice in the list and lose the file for one when the other is removed. When the other edition is shared again, it is matched again and then found by the song.
+twice in the list and lose the file for one when the other is removed. Instead the record notes the second id in `others`. Whatever asks for an
+item by its id, now `reuse` and `choices`, then finds it under both, without a match and without a request.
+- Without `others`: rejected. The song would be matched anew each time, never show as downloaded, and "Pick next 100" in `load-whole-playlists` would offer it again and again.
+- `choices` parses only the records whose key ends with the id. It also has to take those whose text contains the id, which still saves parsing the rest.
 
 ### Twice in one share
 
@@ -51,4 +56,4 @@ hand over the same file twice. The notice at the end counts files, so it says te
 
 - [YouTube Music gives another video for the same song on another day] → Ferry downloads it again, as today.
 - [Two different songs with the same video, title, artists, album and track number] → not known to exist; on an album with several discs the number repeats, but not the title and video.
-- [`keep-links` and `retry-failed-downloads` change the record as well] → each only adds fields; whoever comes second merges by hand.
+- [`keep-links` and `retry-failed-downloads` change the record as well] → each only adds fields. `keep-links` keeps both of these when a file is gone, and removes a grey entry also when the item comes back under another of its ids.

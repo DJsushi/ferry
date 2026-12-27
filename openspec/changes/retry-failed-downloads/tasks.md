@@ -2,7 +2,7 @@
 
 ## 1. Before anything is built
 
-- [ ] 1.1 Archive `load-whole-playlists`, which this change builds on; verify that `openspec validate retry-failed-downloads --strict` passes afterwards
+- [ ] 1.1 Archive `keep-links`, `show-dates` and `load-whole-playlists`, which this change builds on; verify that `openspec validate retry-failed-downloads --strict` passes afterwards
 - [ ] 1.2 Check which existing tests would have to change, tell the user, and wait for a yes if there are any
 
 ## 2. Reasons and refusals
@@ -13,7 +13,7 @@
 
 ## 3. Keeping failures
 
-- [ ] 3.1 Store failures beside the downloads, with clean-up, removal and undo; verify unit tests written first: older records still read, never in "already downloaded", reuse or a send, gone after the period, replaced by a second failure, gone with the download
+- [ ] 3.1 Store failures beside the downloads, with removal and undo; verify unit tests written first: older records still read, never in "already downloaded", reuse or a send, still there after the period, replaced by a second failure, gone with the download, in place of a grey entry of the same item
 - [ ] 3.2 Record failures from the job, for single items, items of a post and links that could not be read; verify tests of `FetchWorker` written first, also that a cancel and a login needed on screen record nothing
 - [ ] 3.3 Number the files of a send by their pick; verify a test written first: the second of three fails, the third keeps its place
 
@@ -30,7 +30,7 @@
 
 ## 6. The list
 
-- [ ] 6.1 Show failed rows, single and in groups, on the page of a share and as one row in "Files"; verify UI tests written first, one for each scenario about the list, and that rows stay equally high
+- [ ] 6.1 Show failed rows, single and in groups, on the page of a share and as one row in "Files"; verify UI tests written first, one for each scenario about the list, also a group with files, deleted and failed items, the time on failed rows, and that rows stay equally high
 - [ ] 6.2 Let failed rows be selected, dragged over, removed and brought back, with only files counted for sending; verify UI tests written first
 - [ ] 6.3 Open the list from the notification of a failure; verify a unit test written first, and that the offer to sign in and "Ready to send" still lead where they did
 - [ ] 6.4 Leave out songs without a match in "Pick next 100"; verify a unit test written first

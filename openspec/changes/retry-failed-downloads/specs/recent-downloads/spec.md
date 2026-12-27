@@ -102,24 +102,36 @@ NOT be there when only failed items are selected.
 - **WHEN** the user removes a failed row and then presses "Undo"
 - **THEN** the row is back with its reason and its button
 
-### Requirement: Failed rows leave with time
-A failed row SHALL leave the list when it is older than the chosen period. It SHALL NOT count towards the space.
+### Requirement: Failed rows stay
+A failed row SHALL stay until the item is downloaded or the user removes it, whatever the chosen period, and SHALL NOT count towards the space. It SHALL stand in the list by the time of its last
+failure, and show that time like other rows.
 
 #### Scenario: Period over
 - **WHEN** the period is one week and a download failed eight days ago
-- **THEN** its row is gone
+- **THEN** its row is still there with its button
 
 #### Scenario: Update from an older version
 - **WHEN** the user installs the first version with failed rows over an older one
-- **THEN** all files that were listed before are still listed
+- **THEN** all entries that were listed before are still listed
+
+### Requirement: Failed instead of deleted
+When an item whose file is gone fails to download again with the same action, its failed row SHALL replace the grey one.
+
+#### Scenario: Download again fails
+- **WHEN** the user presses "Download again" on a grey row, starts the download, and the connection stays away
+- **THEN** the list has one row for the item, with the reason and "Retry"
 
 ### Requirement: Groups with failed items
-A group with failed items SHALL say how many, before its other details. Its send button SHALL send its files. A group with nothing but failed items SHALL offer
+A group with failed items SHALL say how many, before its other details, and beside the number of deleted ones where it has those too. Its send button SHALL send its files. A group with nothing but failed items SHALL offer
 "Retry all" in the button's place, where that helps.
 
 #### Scenario: One of fifty failed
 - **WHEN** 49 of 50 songs of a playlist arrived and the list is grouped
-- **THEN** one row shows the playlist's title, "49 items, 1 failed" and a send button
+- **THEN** one row shows the playlist's title, a 49 on its pictures, "1 failed" and a send button
+
+#### Scenario: Failed and deleted
+- **WHEN** one of 50 songs failed, and two others were deleted later
+- **THEN** the row says "1 failed" and "2 deleted", and its send button sends the other 47
 
 #### Scenario: Nothing arrived
 - **WHEN** all three items of a post failed without a connection
@@ -136,7 +148,7 @@ a single file's at a glance: stacked pictures with the number of files on them.
 
 #### Scenario: Post with nine items
 - **WHEN** nine items of an Instagram post were sent together and the list is grouped
-- **THEN** one row shows the post's title, "9 items", and two stacked pictures with a 9 on them
+- **THEN** one row shows the post's title, "instagram.com · Sent", and two stacked pictures with a 9 on them
 
 #### Scenario: One file and one failed item
 - **WHEN** one of two picked videos arrived

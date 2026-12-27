@@ -10,6 +10,7 @@ both copies came from the same YouTube video.
 
 - Before Ferry downloads a song from a Spotify link, it also looks for a file that it made from the same YouTube Music song with the same title, artists, album and track
   number. If there is one with the same type, quality and format, Ferry uses it instead of downloading.
+- Ferry then remembers the other id too. From the next time on the song counts as downloaded under both.
 - When one share holds such a song twice, it is saved or sent once.
 
 What stays as it is:
@@ -29,7 +30,7 @@ None.
 
 ## Impact
 
-- `recent/RecentDownloads.kt`: one more field in a record, and the second way to find one. `fetch/FetchWorker.kt`: asks for it. `fetch/FetchTarget`: tells which song it is.
+- `recent/RecentDownloads.kt`: two more fields in a record, and the second way to find one. `fetch/FetchWorker.kt`: asks for it. `fetch/FetchTarget`: tells which song it is.
 - What older versions stored stays readable. No new library, permission, text or request to a site.
-- Independent of `load-whole-playlists`, `retry-failed-downloads` and `keep-links`. The latter two also change what a record holds, in the same lines of code.
+- Independent of the other open changes. `keep-links` adds to the same record, in the same lines of code, so the two are not built at the same time. Suggested: this one first.
 - A fix: the next version would be 0.1.3.

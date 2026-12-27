@@ -2,7 +2,7 @@
 
 ## 1. Before anything is built
 
-- [ ] 1.1 Archive `add-spotify-collections`, as this change alters its requirements; verify that `openspec validate load-whole-playlists --strict` passes afterwards
+- [ ] 1.1 Archive `keep-links`, which this change builds on; verify that `openspec validate load-whole-playlists --strict` passes afterwards
 - [ ] 1.2 Read the details of a Spotify playlist with 10,000 songs once from a computer, stopping at the first refusal; note in `design.md` how long it took and whether Spotify refused
 - [ ] 1.3 Tell the user which existing tests have to change, and wait for a yes. Known so far: in `SpotifyListTest` "no more than 300 songs, and the total is told" and the `length=200` in "songs past the 100th are read too"; in `FetchRequestTest` "a job's input holds a whole playlist", which takes its number from the limit
 
@@ -23,7 +23,7 @@
 
 - [ ] 4.1 Keep picks to 100, with "37 of 100 picked" and the message; verify UI tests written first: tap, drag down and up, unpick at the limit, message once per drag, a post with five photos unchanged. Commit as `feat!:` with a `BREAKING CHANGE:` line
 - [ ] 4.2 Keep the choice a download was asked with in its record; verify unit tests written first: a video in 720p asked for in 1080p, a record of an older version
-- [ ] 4.3 Turn "Pick all" into "Pick next 100" where not all fit; verify unit tests of the rule written first, one for each scenario of the requirement, and UI tests for the label and "Undo"
+- [ ] 4.3 Turn "Pick all" into "Pick next 100" where not all fit; verify unit tests of the rule written first, one for each scenario of the requirement, also with entries whose file is gone and with entries that were removed, and UI tests for the label and "Undo"
 
 ## 5. Integration
 

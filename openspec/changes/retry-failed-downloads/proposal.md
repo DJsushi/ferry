@@ -16,6 +16,7 @@ was lost this way to a single slow answer.
   after five such refusals in a row.
 - "Pick next 100" leaves out songs that have no match, as they would come up each time.
 - A tap on the notification of a failed download opens Recent.
+- Failed rows stay until the item is downloaded or the user removes them, like all other entries since `keep-links`.
 
 ## Capabilities
 
@@ -35,5 +36,5 @@ None. The list, its groups and its clean-up belong to `recent-downloads`.
 
 - `recent/RecentDownloads.kt`, `recent/RecentScreen.kt`, `fetch/FetchWorker.kt`, `fetch/FetchRequest.kt`, `fetch/Fetches.kt`, `fetch/Notifications.kt`, `engine/EngineError.kt`,
   `resolve/Resolver.kt`, `share/ShareActivity.kt`, `share/ShareViewModel.kt`, `share/ShareSheet.kt`, `MainActivity.kt`, `strings.xml`.
-- Builds on `add-spotify-collections` and `load-whole-playlists`.
+- Builds on `keep-links`, `show-dates` and `load-whole-playlists`.
 - What older versions stored stays as it is. No new library. The permission to see the state of the network is already there through WorkManager.

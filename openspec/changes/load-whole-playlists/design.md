@@ -2,7 +2,7 @@
 
 ## Context
 
-See proposal.md for the motivation. This change builds on `add-spotify-collections`.
+See proposal.md for the motivation. This change builds on `keep-links`, after which an entry stays in the list until the user removes it.
 
 Today `Resolver.resolve` answers once, with all items. The engine prints one line per item, but Ferry reads them only when it has ended. `ReadLinks` keeps the items
 of a link; the sheet shows them at once on the next share and replaces them when the second reading is done. The job gets the hashes of the picked ids,
@@ -62,9 +62,9 @@ follows the same rule with what it found. The label always says the number that 
 For a save only saved files count as downloaded. Otherwise songs that were once sent to a chat would silently be missing in the music library. The note "Already
 downloaded" stays as it is: there it is about not needing the network. For a send both count.
 
-Ferry remembers downloads for as long as the list of downloads does, one week by default. After that "Pick next 100" starts at the top again. Saved files are then
-downloaded a second time.
-*Alternative:* remember the ids of saved items for good. A list of its own with its own clean-up; worth it only if working through a playlist takes people longer than a week.
+Entries whose file is gone count as well. Whoever moves the songs to a computer and deletes them on the phone would otherwise get the first 100 again. What the user removes from
+the list counts no longer, which is also the way to get everything once more. The note "Already downloaded" and reusing a file still need the file.
+*Alternative:* count only files that are there. The button would then say what is on the phone, but a long playlist would start again from its beginning.
 
 ### Remember what was chosen, not only what came out
 A YouTube playlist tells no qualities. If 1080p is chosen and a video has 720p at most, the record says 720p, and the sheet could not tell that this video is
@@ -90,4 +90,4 @@ apart, and preparing the search. The downloads are read once for all items, the 
 
 ## Migration Plan
 
-`add-spotify-collections` is archived first. The commit that brings the limit is marked `feat!:` with a `BREAKING CHANGE:` line. Nothing stored has to be converted.
+`keep-links` is archived first. The commit that brings the limit is marked `feat!:` with a `BREAKING CHANGE:` line. Nothing stored has to be converted.

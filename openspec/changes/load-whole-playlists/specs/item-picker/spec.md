@@ -60,6 +60,50 @@ Ferry SHALL say briefly that 100 is the most at a time, also to a screen reader.
 - **WHEN** 90 songs are picked and the user drags upwards over 20 others
 - **THEN** the ten nearest to where the drag began are picked, and Ferry says once that 100 is the most at a time
 
+### Requirement: Pick next 100
+Where the items do not all fit into the limit together with the earlier picks, the button of "Pick all" SHALL instead pick the first ones in the list's order that are neither picked nor
+downloaded yet, as many as still fit, and SHALL name their number. When it can add nothing, it SHALL unpick the picked ones among them. When none of them is picked either, it SHALL NOT be offered.
+
+#### Scenario: Long playlist, part by part
+- **WHEN** the first 100 songs of a playlist with 500 were saved, and the user shares it again to "Ferry Save" with the same choices and presses "Pick next 100"
+- **THEN** songs 101 to 200 are picked
+
+#### Scenario: Last part
+- **WHEN** 460 songs of a playlist with 500 are saved
+- **THEN** the button reads "Pick next 40"
+
+#### Scenario: Some picked by hand
+- **WHEN** a playlist with 500 songs was just opened and the user has picked twelve by hand
+- **THEN** the button reads "Pick next 88" and adds the first 88 others
+
+#### Scenario: Search finds more than fit
+- **WHEN** 90 songs are picked and a search finds 30 others
+- **THEN** the button reads "Pick next 10"
+
+#### Scenario: Everything downloaded
+- **WHEN** all songs of a playlist with 500 are downloaded and none is picked
+- **THEN** the button is not offered, and single songs can still be picked by hand
+
+### Requirement: What "Pick next 100" counts as downloaded
+An item SHALL count as downloaded when Ferry lists it for the chosen type, quality and format, also when its file is gone by now. For "Ferry Save" only saved items SHALL count, as a sent
+file is not in the device's library. What the user removed from the list SHALL NOT count.
+
+#### Scenario: Only sent before
+- **WHEN** three songs of a playlist were sent to a chat, and the user shares the playlist to "Ferry Save" and presses "Pick next 100"
+- **THEN** these three are among the picked songs
+
+#### Scenario: Other quality chosen
+- **WHEN** 100 songs were saved as MP3 and the user chooses another format
+- **THEN** these songs count as not downloaded
+
+#### Scenario: Files deleted since
+- **WHEN** the first 100 songs of a playlist with 500 were saved, moved to a computer and deleted on the phone, and the user presses "Pick next 100"
+- **THEN** songs 101 to 200 are picked
+
+#### Scenario: Removed from the list
+- **WHEN** the user removed the first 100 songs from Ferry's list and presses "Pick next 100"
+- **THEN** songs 1 to 100 are picked
+
 ## MODIFIED Requirements
 
 ### Requirement: Pick one or more
@@ -84,51 +128,17 @@ disabled when none are.
 - **THEN** none is picked and the button is disabled
 
 ### Requirement: Pick all
-When a link holds several items, the sheet and the list SHALL offer a button that picks many at once, right above the thumbnails and below the title in the sheet, and
-usable with a screen reader. It SHALL work on all items, or during a search only on those found:
-- When they fit into the limit together with the earlier picks, it SHALL pick all of them: "Pick all", or "Pick these 8" during a search.
-- Otherwise it SHALL pick the first ones in the list's order that are neither picked nor downloaded yet, as many as still fit, and name their number: "Pick next 100".
-- When it can add nothing, it SHALL unpick the picked ones among them: "Pick none", or "Unpick these 8" during a search. When none of them is picked either, it
-  SHALL NOT be offered.
-
-An item SHALL count as downloaded when Ferry still lists its file for the chosen type, quality and format. For "Ferry Save" only saved files SHALL count, as a sent
-file is not in the device's library. After each use Ferry SHALL offer "Undo" for a short time, which brings back the picks from before.
+When a link holds several items, the sheet and the list SHALL offer a button that picks all of them, or during a search all that were found: "Pick all" or "Pick these 8". In the
+sheet it SHALL stand right above the thumbnails and below the title. When all are picked, it SHALL unpick them: "Pick none" or "Unpick these 8". A screen reader SHALL be able to use it.
+After each use Ferry SHALL offer "Undo" for a short time, which brings back the picks from before.
 
 #### Scenario: Whole album
 - **WHEN** an album with twelve songs is shared and the user presses "Pick all"
 - **THEN** all twelve are picked and the button reads "Download 12" or "Send 12"
 
-#### Scenario: Long playlist, part by part
-- **WHEN** the first 100 songs of a playlist with 500 were saved, and the user shares it again to "Ferry Save" with the same choices and presses "Pick next 100"
-- **THEN** songs 101 to 200 are picked
-
-#### Scenario: Last part
-- **WHEN** 460 songs of a playlist with 500 are saved
-- **THEN** the button reads "Pick next 40"
-
-#### Scenario: Some picked by hand
-- **WHEN** a playlist with 500 songs was just opened and the user has picked twelve by hand
-- **THEN** the button reads "Pick next 88" and adds the first 88 others
-
-#### Scenario: Only sent before
-- **WHEN** three songs of a playlist were sent to a chat, and the user shares the playlist to "Ferry Save" and presses "Pick next 100"
-- **THEN** these three are among the picked songs
-
-#### Scenario: Other quality chosen
-- **WHEN** 100 songs were saved as MP3 and the user chooses another format
-- **THEN** these songs count as not downloaded
-
-#### Scenario: Everything downloaded
-- **WHEN** all songs of a playlist with 500 are downloaded and none is picked
-- **THEN** the button is not offered, and single songs can still be picked by hand
-
 #### Scenario: During a search
 - **WHEN** a search in a playlist finds eight songs and the user presses "Pick these 8"
 - **THEN** these eight are picked in addition to the earlier picks
-
-#### Scenario: Search finds more than fit
-- **WHEN** 90 songs are picked and a search finds 30 others
-- **THEN** the button reads "Pick next 10"
 
 #### Scenario: Nothing else comes along
 - **WHEN** a playlist was just opened and the user searches and presses "Pick these 8"

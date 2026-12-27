@@ -10,6 +10,10 @@ both as the same item, even if Spotify lists them as different songs. "Reuse whe
 - **WHEN** a song was saved from an artist's page, and then the album is saved with the same settings from a link to its other edition on Spotify
 - **THEN** that song is not downloaded again, and the music library holds it once
 
+#### Scenario: Shared once more
+- **WHEN** that album is shared again from the same link after this
+- **THEN** the song shows as already downloaded, like the others
+
 #### Scenario: Song on another album
 - **WHEN** a saved song is also on a "best of" album, and that album is saved with the same settings
 - **THEN** Ferry downloads the song again, with the tags of the "best of" album
