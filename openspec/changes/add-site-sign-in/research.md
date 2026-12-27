@@ -122,6 +122,9 @@ the page's data. Every file was downloaded and measured.
 | 5 old ones | H.264, 640x640 | H.264, 640x640 |
 
 - The entries of `video_versions` were the same file each time.
+- **The page that a phone's WebView gets offers less than yt-dlp gets**, seen the same day without a login: for the new post
+  its manifest had only H.264 in 720x960 and 360x480, and the sound; no 1080x1440. The addresses in the table come from the
+  page for computers. Whether a signed-in phone gets more is unknown; the test page did not note it.
 - So with the plain files alone, posts read with the account would come in a lower quality than public posts do today. The
   manifest is in the page already and needs no further request.
 

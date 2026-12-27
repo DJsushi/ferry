@@ -47,7 +47,7 @@ Three details, confirmed the same day:
 
 The same day, after the tests of tasks 1.2 and 1.3:
 - The owner's profile means "your account can't see this post" and does not pause the account.
-- Ferry reads the manifest too, so that private videos come in the same qualities as public ones.
+- Ferry reads the manifest too, so that private videos come in the best quality that the page has.
 
 ## Decisions
 
@@ -67,6 +67,8 @@ The reader turns each photo and video into the line of JSON that yt-dlp prints f
 `Readings` and the download code then work as they do today, and files from earlier downloads are found again.
 Qualities come from `video_versions` and from `video_dash_manifest`, as in yt-dlp: the best ones are only in the manifest
 (measured, see `research.md`). The manifest is part of the page, so this needs no further request.
+The page for phones may stop at 720p where yt-dlp finds 1080p for the same post. Asking for the page for computers would
+mean another user agent than the WebView's own, which this design rules out.
 
 ### Files are downloaded without the login
 Their addresses are on Instagram's file servers and carry their own signature. yt-dlp gets the kept reading
