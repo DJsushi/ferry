@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
+import androidx.core.content.edit
 import dev.gaens.ferry.ui.theme.FerryTheme
 
 /**
@@ -49,7 +50,7 @@ class Motion(private val context: Context) : MotionDurationScale {
         get() = on
         set(value) {
             on = value
-            prefs.edit().putBoolean(ON, value).apply()
+            prefs.edit { putBoolean(ON, value) }
         }
 
     override val scaleFactor get() =
