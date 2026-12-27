@@ -367,6 +367,63 @@ class FetchWorkerTest {
         assertEquals(listOf("Song 4"), result.outputData.getStringArray(FetchWorker.MISSING)!!.toList())
     }
 
+    // Where each came from
+
+    /** Its own link and the one it was shared with. */
+    private suspend fun links() = listed().map { it.link to it.shared }
+
+    @Test fun `a video keeps the link it was shared with, without tracking parameters`() = runBlocking {
+        val before = System.currentTimeMillis()
+        saveVideo {}
+        val shared = "https://www.youtube.com/watch?v=$post"
+        val request = FetchRequest(ShareAction.SAVE, Choice(MediaType.VIDEO, Quality.Best, Format.MP4), "$shared&si=me", FetchTarget.of(video))
+        TestListenableWorkerBuilder<FetchWorker>(app).setInputData(request.toData()).build().doWork()
+        assertEquals(listOf<Pair<String?, String?>>(shared to shared), links())
+        assertTrue(listed().single().first!! in before..System.currentTimeMillis())
+    }
+
+    @Test fun `a photo keeps the post's link and not its own address, which expires`() = runBlocking {
+        for (action in listOf(ShareAction.SEND, ShareAction.SAVE)) { // the other way round, the send would use the saved files
+            worker(action).doWork()
+            assertEquals(List(3) { link to link }, listed().filter { it.action == action }.map { it.link to it.shared })
+        }
+    }
+
+    @Test fun `a song keeps its own page, the playlist's link and its artist`() = runBlocking {
+        fetchSongs(songs.take(2)).doWork()
+        assertEquals((1..2).map { "https://open.spotify.com/track/$it" to album }, links())
+        assertEquals(listOf("Band", "Band"), listed().map { it.artist })
+    }
+
+    @Test fun `a song that is there already keeps its own page and takes the link of the new share`() = runBlocking {
+        fetchSongs(listOf(songs[0])).doWork()
+        val first = listed().single().first
+        fetchEditions(1).doWork()
+        assertEquals(listOf<Pair<String?, String?>>("https://open.spotify.com/track/1" to bestOf), links())
+        assertEquals(first, listed().single().first)
+    }
+
+    @Test fun `a video from Reddit keeps the share link and not the address of its file`() = runBlocking {
+        saveVideo {}
+        val shared = "https://www.reddit.com/r/videos/s/abc"
+        val target = FetchTarget("https://v.redd.it/$post/DASHPlaylist.mpd", "Video")
+        val request = FetchRequest(ShareAction.SAVE, Choice(MediaType.VIDEO, Quality.Best, Format.MP4), "$shared?utm_source=share", target)
+        TestListenableWorkerBuilder<FetchWorker>(app).setInputData(request.toData()).build().doWork()
+        assertEquals(listOf<Pair<String?, String?>>(shared to shared), links())
+    }
+
+    @Test fun `a file from before Ferry kept links gets them when it is used again`() = runBlocking {
+        val old = File(SentFiles.dir(app).apply { mkdirs() }, "$post.jpg").apply { writeText("abc") }
+        recent.add(Download(items[0].id, "Photo 1", "x.com", null, Options.PHOTO, ShareAction.SEND, System.currentTimeMillis(), old.name, "image/jpeg", 1))
+        for (action in listOf(ShareAction.SEND, ShareAction.SAVE)) {
+            val request = FetchRequest(action, Options.PHOTO, link, picks = listOf(items[0].id.hashCode()))
+            TestListenableWorkerBuilder<FetchWorker>(app).setInputData(request.toData()).build().doWork()
+        }
+        assertEquals(emptyList<String>(), server.asked.toList())
+        assertEquals(List(2) { link to link }, links())
+        assertEquals(listOf(null, null), listed().map { it.first })
+    }
+
     // The same song under two Spotify ids
 
     private val bestOf = "https://open.spotify.com/playlist/${post.replace("-", "")}"

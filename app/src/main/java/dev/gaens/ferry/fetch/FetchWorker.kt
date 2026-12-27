@@ -67,9 +67,10 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
     /** What this job has so far. */
     private val fetched = mutableListOf<Fetched>()
 
-    private class Pick(val target: FetchTarget, val choice: Choice, val size: Long?, val listed: Boolean = false, val post: String? = null)
+    /** [page] is its own where a playlist told it. */
+    private class Pick(val target: FetchTarget, val choice: Choice, val size: Long?, val listed: Boolean = false, val post: String? = null, val page: String? = null)
     /** A file from an earlier download, or one just fetched. */
-    private class Fetched(val target: FetchTarget, val choice: Choice, val known: Download?, val file: File, val artist: String? = null) {
+    private class Fetched(val target: FetchTarget, val choice: Choice, val known: Download?, val file: File, val page: String?, val artist: String? = null) {
         val song = if (known != null) known.song else target.song
         /** Its own id first, then others that led to the same song. */
         var ids = known?.ids ?: listOf(target.id)
@@ -108,7 +109,7 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
                         if (item in fetched) item.saved?.let { recent.record(it.copy(others = item.ids.drop(1))) }
                         else {
                             // Not to be stopped halfway: Ferry would not know the file and save it again.
-                            if (saves) withContext(NonCancellable) { delivered += save(item, link.site, picks[0].post, i, start - i) }
+                            if (saves) withContext(NonCancellable) { delivered += save(item, link, picks[0].post, i, start - i) }
                             fetched += item
                         }
                         true
@@ -119,7 +120,7 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
             }
             // Before the files are handed over: after that a cancel could no longer take them back.
             val picture = if (saves || id !in Fetches.onScreen) notifications.picture(thumbnail) else null
-            if (saves) recent.clean() else delivered += send(fetched, link.site, picks[0].post, failures)
+            if (saves) recent.clean() else delivered += send(fetched, link, picks[0].post, failures)
             if (delivered.isEmpty()) throw failures.first()
             done(request.action, title, picture, delivered, failures, missing.filter { it.isNotBlank() }.take(Notifications.NAMED))
         } catch (e: CancellationException) {
@@ -146,7 +147,7 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         val address = Resolver.canonical(link)
         val known = links.get(address.url)
         suspend fun read() = if (known.orEmpty().any { it.account }) readWithAccount(address) else read(address).also { links.put(address.url, it) }
-        fun pick(item: MediaItem) = Options.fit(request.choice, item.info).let { Pick(FetchTarget.of(item), it, SizeEstimate.of(item.info, it), item.listed, item.post) }
+        fun pick(item: MediaItem) = Options.fit(request.choice, item.info).let { Pick(FetchTarget.of(item), it, SizeEstimate.of(item.info, it), item.listed, item.post, item.url.takeIf { _ -> item.listed }) }
         fun List<MediaItem>.picked() = filter { it.id.hashCode() in request.picks }.map(::pick)
 
         if (request.picks.isNotEmpty()) {
@@ -219,7 +220,7 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         reuse(pick, action)?.let { return it }
         if (pick.listed) {
             val item = item(applicationContext, pick.target.url, link.site)
-            return fetch(Pick(FetchTarget.of(item), Options.fit(pick.choice, item.info), pick.size), number, action, link, progress)
+            return fetch(Pick(FetchTarget.of(item), Options.fit(pick.choice, item.info), pick.size, page = pick.page), number, action, link, progress)
         }
         Log.i(TAG, "$action ${pick.target.id}: fetch")
         val dir = File(dir, "$number")
@@ -227,7 +228,7 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
             fromKept(pick, dir, progress) ?: readAgain(pick, link, dir, progress)
         }
         val artist = if (pick.choice.type != MediaType.AUDIO) null else pick.target.artist ?: File(dir, "artist").takeIf { it.exists() }?.readText()
-        return Fetched(pick.target, pick.choice, null, file, artist)
+        return Fetched(pick.target, pick.choice, null, file, pick.page, artist)
     }
 
     /** What this job already has of the song, when its link holds it under two ids. */
@@ -242,7 +243,7 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
     private suspend fun reuse(pick: Pick, action: ShareAction): Fetched? {
         val known = recent.reuse(pick.target.id, pick.choice, action, notifications.id, song = pick.target.song) ?: return null
         Log.i(TAG, "$action ${pick.target.id}: reuse ${known.action} ${known.location}")
-        return Fetched(pick.target, pick.choice, known, File(SentFiles.dir(applicationContext), known.location))
+        return Fetched(pick.target, pick.choice, known, File(SentFiles.dir(applicationContext), known.location), pick.page, known.artist ?: pick.target.artist)
     }
 
     private suspend fun readAgain(pick: Pick, link: SharedLink, dir: File, progress: (Int?) -> Unit): File {
@@ -308,17 +309,17 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
     }
 
     /** Puts one file of a save where it belongs and lists it. [used] falls from item to item, so that the list keeps the post's order. */
-    private suspend fun save(item: Fetched, site: String, post: String?, place: Int, used: Long): Delivered {
-        val saved = deliver(item, ShareAction.SAVE, site)
+    private suspend fun save(item: Fetched, link: SharedLink, post: String?, place: Int, used: Long): Delivered {
+        val saved = deliver(item, ShareAction.SAVE, link)
         item.saved = saved.download?.copy(used = used, post = post, place = place)?.also { recent.record(it) }
         return saved
     }
 
     /** Puts all files of a send where they belong; a cancel takes back those already there. */
-    private suspend fun send(fetched: List<Fetched>, site: String, post: String?, failures: MutableList<Exception>): List<Delivered> {
+    private suspend fun send(fetched: List<Fetched>, link: SharedLink, post: String?, failures: MutableList<Exception>): List<Delivered> {
         val delivered = mutableListOf<Delivered>()
         try {
-            fetched.forEach { item -> attempt(failures) { deliver(item, ShareAction.SEND, site) }?.let { delivered += it } }
+            fetched.forEach { item -> attempt(failures) { deliver(item, ShareAction.SEND, link) }?.let { delivered += it } }
         } catch (e: CancellationException) {
             delivered.forEach { it.undo() }
             throw e
@@ -329,10 +330,12 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         return delivered
     }
 
-    private suspend fun deliver(item: Fetched, action: ShareAction, site: String): Delivered {
+    private suspend fun deliver(item: Fetched, action: ShareAction, link: SharedLink): Delivered {
         val known = item.known
+        val shared = link.withoutTracking().url
+        val own = known?.link ?: item.page ?: shared
         if (known != null && (action == ShareAction.SEND || known.action == ShareAction.SAVE)) {
-            return Delivered(known.uri(applicationContext), known.mimeType, known.choice, known.copy(others = item.ids.drop(1)))
+            return Delivered(known.uri(applicationContext), known.mimeType, known.choice, known.copy(others = item.ids.drop(1), link = own, shared = shared, artist = item.artist))
         }
         val type = item.choice.type
         val file = item.file
@@ -359,8 +362,9 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         }
         val download = location?.let {
             Download(
-                item.ids[0], item.target.title, site, item.target.thumbnail, item.choice, action, 0, it, mimeType, notifications.id,
-                song = item.song, others = item.ids.drop(1),
+                item.ids[0], item.target.title, link.site, item.target.thumbnail, item.choice, action, 0, it, mimeType, notifications.id,
+                song = item.song, others = item.ids.drop(1), link = own, shared = shared, artist = item.artist,
+                first = if (known != null) known.first else System.currentTimeMillis(),
             )
         }
         return Delivered(uri, mimeType, item.choice, download, undo)
