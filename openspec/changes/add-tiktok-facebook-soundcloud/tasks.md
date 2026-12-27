@@ -1,0 +1,30 @@
+# Tasks
+
+## 1. Measure first
+
+- [ ] 1.1 Measure on the emulator how long a SoundCloud set of about 50 tracks takes when read in full, and whether SoundCloud refuses any; verify that both numbers are in `design.md`
+- [ ] 1.2 Tell the user the numbers from 1.1 if a set of 50 takes longer than 20 seconds or tracks are missing, and ask whether reading in full stays; verify that `design.md` has the answer
+
+## 2. SoundCloud
+
+- [ ] 2.1 Save real answers of yt-dlp for a set with full tracks and previews and for a single preview as shortened fixtures; verify that failing tests in `ListingTest` cover titles, covers, lengths, own addresses, ids as for single tracks, and the preview flag
+- [ ] 2.2 Read sets in full and give each track its own address; verify that the tests for sets from 2.1 pass
+- [ ] 2.3 Set the preview flag; verify that its tests from 2.1 pass, with one that a full track of 30 seconds is no preview
+- [ ] 2.4 Show the preview notice in the sheet, and open the sheet for a preview in spite of a default; verify unit tests written first in the tests of `ShareViewModel`, and a screenshot of both notices at 360 dp width
+- [ ] 2.5 Name SoundCloud in the README; verify that the line mentions tracks, sets and previews
+
+## 3. Facebook
+
+- [ ] 3.1 Cut the numbers from titles, with a real reel as fixture; verify tests written first for both numbers, one number, a title with its own "|", and "Best views | Alps"
+- [ ] 3.2 Add Facebook to the README; verify that the line says public videos and reels
+
+## 4. TikTok
+
+- [ ] 4.1 Leave profile links out of `holdsOne`; verify tests written first in `SharedLinkTest` for profile, video and short links, with and without a query
+- [ ] 4.2 Add TikTok to the README; verify that the line says that photo posts do not work
+
+## 5. Integration
+
+- [ ] 5.1 On the API 37 emulator, save a TikTok video, a Facebook reel and two tracks of a SoundCloud set, and send one of each; verify that the files play and have the right names
+- [ ] 5.2 Share short links as the three apps make them (ask the user for real ones), a TikTok photo post, a Facebook video that needs a login, and a TikTok profile with a save default; verify the messages and the picker from the specs
+- [ ] 5.3 Repeat the saves from 5.1 in the minified release build; verify the same result

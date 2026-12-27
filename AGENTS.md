@@ -27,6 +27,9 @@ video or audio. Spotify tracks are matched to YouTube Music.
 
 ## Working agreements
 
+- Never skip the spec unless the user says so. Code changes start as an OpenSpec change that the user has reviewed, also
+  when they look like small fixes. Liking an idea is not a go-ahead: write the proposal, then wait for a yes before
+  touching code. If unsure whether something needs a spec, or whether the user said yes, ask.
 - Work through `openspec/changes/<change>/tasks.md` with the openspec-apply-change skill; tick a
   task only after its check passed. Commit after each finished task.
 - Anything left unverified goes into the change's "Follow-ups" section of `tasks.md` right away;
