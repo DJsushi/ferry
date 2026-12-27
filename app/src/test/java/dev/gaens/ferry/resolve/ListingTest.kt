@@ -60,6 +60,20 @@ class ListingTest {
         assertEquals(1, items[1].index)
     }
 
+    @Test fun `a facebook title comes without the numbers in front`() {
+        assertTrue(Listing.parse(out("facebook_reel"), POST, "facebook.com")[0].info.title.startsWith("When your trying to help"))
+        fun title(title: String, extractor: String = "facebook"): String {
+            val item = YoutubeDL.objectMapper.readTree(out("facebook_reel")) as ObjectNode
+            return Listing.parse(item.put("title", title).put("extractor", extractor).toString(), POST, "facebook.com")[0].info.title
+        }
+        assertEquals("Cats | Dogs", title("1.2M views · 30K reactions | Cats | Dogs"))
+        assertEquals("Cats", title("12 reactions | Cats"))
+        assertEquals("Cats", title("1 view | Cats"))
+        assertEquals("Best views | Alps", title("Best views | Alps"))
+        assertEquals("9 views | ", title("9 views | ")) // nothing else to show
+        assertEquals("9 views | Rome", title("9 views | Rome", "youtube"))
+    }
+
     @Test fun `x videos`() {
         val items = x("x_videos")
         assertEquals(listOf(1, 2, 3, 4), items.map { it.index })

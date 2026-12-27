@@ -15,8 +15,8 @@
 
 ## 3. Facebook
 
-- [ ] 3.1 Cut the numbers from titles, with a real reel as fixture; verify tests written first for both numbers, one number, a title with its own "|", and "Best views | Alps"
-- [ ] 3.2 Add Facebook to the README; verify that the line says public videos and reels
+- [x] 3.1 Cut the numbers from titles, with a real reel as fixture; verify tests written first for both numbers, one number, a title with its own "|", and "Best views | Alps"
+- [x] 3.2 Add Facebook to the README; verify that the line says public videos and reels
 
 ## 4. TikTok
 

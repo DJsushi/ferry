@@ -21,6 +21,9 @@ object Listing {
     /** "Videos by @someone | " before what a caption is about. */
     private val CREDIT = Regex("""^\w+ by @[^|]*\|\s*(?=\S)""")
 
+    /** "9.9K views · 339 reactions | " before a Facebook video's own title. */
+    private val COUNTS = Regex("""^[\d.,]+[KMB]? (views?|reactions?)( · [\d.,]+[KMB]? reactions?)? \|\s*(?=\S)""")
+
     fun parse(out: String, url: String, site: String): List<MediaItem> = out.lineSequence()
         .filter { it.startsWith("{") }
         .map { item(JSON.readTree(it), url, site) }
@@ -42,7 +45,7 @@ object Listing {
         }
         val video = JSON.treeToValue(json, VideoInfo::class.java)
         val id = itemId(url, video).let { if (it == url && index > 1) "$url $index" else it }
-        val info = MediaInfo.from(video, site)
+        val info = MediaInfo.from(video, site).let { if (video.extractor == "facebook") it.copy(title = it.title.replace(COUNTS, "")) else it }
         val post = postName(json)
         // Instagram's photos come as videos without formats; the last picture is the photo itself.
         if (video.extractor == "Instagram" && info.streams.isEmpty() && pictures.isNotEmpty()) {
