@@ -21,8 +21,10 @@ video or audio. Spotify tracks are matched to YouTube Music.
 - Version numbers follow SemVer, see "Versioning" below.
 - The signing key is the user's: never ask for its password, never put the key into the repository.
 - Reminder: from 2027-01-10 on, remind the user to add the release key to Bitwarden. Delete this line once they have.
-- Planned, each as a change of its own: sign-in for X, then Reddit, then Instagram stories (the user asked for stories again on
-  2026-12-27). What is known about them is in the `add-site-sign-in` change, `proposal.md` and `research.md`.
+- Planned, each as a change of its own: sign-in for Reddit, then Instagram stories (the user asked for stories again on 2026-12-27).
+  What is known about them is in the archived change `2026-12-27-add-site-sign-in`, `proposal.md` and `research.md`.
+- Archived changes may have open checks in their `tasks.md`; the user goes through them bit by bit:
+  `grep -rn "^- \[ \]" openspec/changes/archive/*/tasks.md`.
 - To do later, the user wants it (2026-12-27): automated daily tests against the real sites, to notice when one breaks. Suggested:
   one public link per site and case, without an account; run them on GitHub first and see which sites refuse its servers, as the
   user has no computer that is always on. Posts that need a login: one test account, by hand before a release, no burner accounts.

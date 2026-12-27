@@ -96,7 +96,7 @@ a browser that Instagram can see:
 
 ## Tried with a login (task 1.2)
 
-On 2026-12-27 on the user's phone (Pixel 8 Pro, WebView is Vanadium 159, not Google's), with a throwaway page:
+On 2026-12-27 on a phone whose WebView is not Google's, with a throwaway page:
 - Instagram accepted the sign-in in the WebView; `sessionid` was there afterwards.
 - One photo post of a private account, opened in a hidden WebView: one page load, no warning, data there after 1.2 seconds.
 - **Signed in, the data has another name:** `xdt_api__v1__media__shortcode__web_info.items` instead of
@@ -105,7 +105,7 @@ On 2026-12-27 on the user's phone (Pixel 8 Pro, WebView is Vanadium 159, not Goo
 - The photo downloaded completely without cookies.
 - A reel of a private account: the same place and the same speed, three `video_versions` of 720x1280 with width and height, sound, and a
   `video_dash_manifest`. Its video (8.6 MB) and its picture downloaded completely without cookies.
-- **A post that the account cannot see leads to the owner's profile**, tried with the same reel after unfollowing its owner (`/<account>/`), which says that it is private. No warning.
+- **A post that the account cannot see leads to the owner's profile**, tried with the same reel once the account no longer followed its owner (`/<account>/`), which says that it is private. No warning.
   `design.md` would take that address for trouble and pause the account, so its rule has to change.
 - Three pages were opened in all, each once. Instagram showed no warning.
 - Not tried: a post with several items while signed in, a removed post, and a page with a real warning.
@@ -142,7 +142,7 @@ the page's data. Every file was downloaded and measured.
 
 Costs: a parser of its own, which breaks when Instagram changes its page, and an app update to repair it.
 
-## Shared links (found on the user's phone, 2026-12-27)
+## Shared links (found on a phone, 2026-12-27)
 
 Instagram's app adds a parameter to every shared link whose name and value change each time (`hvrq`, `cnvx`, `dmpr`, …), where
 it used to be `igsh`. A list of names cannot catch that, so the same post counted as a new link at every share, was tried
@@ -160,5 +160,5 @@ Planned and agreed on 2026-12-26: Instagram (posts and reels), then X, then Redd
 ## Still unknown
 
 - Whether the page of a post holds the data when signed in as well, and under which name. Needs a login: task 1.2.
-- What the WebView of the user's phone sends; only the emulator's was looked at.
+- What the WebView of a real phone sends; only the emulator's was looked at.
 - Whether Instagram accepts the sign-in itself in the WebView, or asks for a confirmation. Task 1.2 as well.

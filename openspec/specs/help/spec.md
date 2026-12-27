@@ -9,7 +9,7 @@ Explains what Ferry is for and how to use it, to someone who has never shared a 
 ### Requirement: Help screen
 The list of recent downloads SHALL have a question mark in its top corner that opens a help screen. It SHALL say what Ferry does,
 show the three steps (share, choose, get the file) with Ferry's own components as examples, tell "Ferry Save" and
-"Ferry Send" apart, and say that private posts do not work and that Spotify songs come from YouTube Music.
+"Ferry Send" apart, and say that private posts work only on Instagram and X and only after signing in, and that Spotify songs come from YouTube Music.
 
 #### Scenario: Open and leave
 - **WHEN** the user taps the question mark and then goes back

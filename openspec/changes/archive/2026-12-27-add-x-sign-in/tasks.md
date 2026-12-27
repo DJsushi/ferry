@@ -26,13 +26,13 @@ Nothing in group 2 or later starts before group 1 is done. Checks with a login u
 ## 4. Integration
 
 - [x] 4.1 Load a public post on the emulator through the whole way without a login; verify one page load, a normal window size, no sound, and no request that X's page does not make itself
-- [x] 4.2 On the user's phone, save one post that needs a login with the minified release build and share it again; verify the file, that one page was opened in all, and that no session cookie is in the log. Done on 2026-12-27 with a sensitive public post: one page, found in about 3 seconds, one video saved, and the second share used that file. (Planned with a protected post, see 5.1; cookies outside the WebView's folder, see 5.5)
+- [x] 4.2 On a phone, save one post that needs a login with the minified release build and share it again; verify the file, that one page was opened in all, and that no session cookie is in the log. Done on 2026-12-27 with a sensitive public post: one page, found in about 3 seconds, one video saved, and the second share used that file. (Planned with a protected post, see 5.1; cookies outside the WebView's folder, see 5.5)
 - [x] 4.3 Change the help screen and `README.md`; run the full test suite, update over the released version, and check the size of the APKs
 
 ## 5. Follow-ups
 
 - [ ] 5.1 Not tested, only assumed: a protected post that the account can see is in the page's memory like any other, and its files load without the login. Check it when the user has a link to one
-- [x] 5.2 What X shows for a protected post that the account cannot see: error code 179, seen on the user's phone on 2026-12-27
+- [x] 5.2 What X shows for a protected post that the account cannot see: error code 179, seen on a phone on 2026-12-27
 - [ ] 5.3 Not tested: a post that quotes another one with media. X limited this connection on 2026-12-27; try one without an account later
 - [ ] 5.4 Not tested: a sensitive post with an account that has no stated age. Ferry pauses the account then
 - [ ] 5.5 Not tested: that no cookie of X is stored outside the WebView's folder. The minified build on the phone does not let its files be read. No code of Ferry writes one
