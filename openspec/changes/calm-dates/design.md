@@ -10,7 +10,7 @@ shows the list before and after.
 
 ## Goals / Non-Goals
 
-**Goals:** one short text for each row, always at the same place; site, type and sent or saved seen without reading.
+**Goals:** one short text for each row, always at the same place; site, type and saved or not seen without reading.
 
 **Non-Goals:** the headers; the notifications, the share sheet and the settings; the page of a share; rows that are still downloading; a failed row with "Retry" or "Sign in", whose button is wider and pushes the text further in.
 
@@ -36,21 +36,23 @@ after seeing a small logo on a white one: Spotify's and Reddit's logos are discs
 `show-supported-apps` had taken one colour. An edge in the colour of the list sets the disc off from the picture. The help screen stays as it is.
 *Alternative:* the site's name in the second line, without a logo, breaks no owner's rule, but quality and format would have to go. *Alternative:* chips. Calm rows get many outlines, and chips look as if they could be tapped. Both are in the mock-up.
 
-### Icon and word together
-Only an icon for "Sent" beside the send button would look like a second button, and one for "Saved" like "Download again". So the word stays. The type has no word, as "1080p" and "320k" say enough beside the icon.
+### Only what was saved has a mark
+"Saved" means that the file is in the gallery or in the music and stays there. Ferry's own copy of what was sent is no use to the user but for sending it again, and it goes after a while. So only "Saved" is worth a mark, and most rows get shorter. The user chose this
+on 2026-12-28 from the mock-up, where both ways can be compared. An icon for sending beside the send button would also look like a second button. Someone has to learn that no mark means sent; a screen reader says it.
+The word stays beside the icon, which alone would look like "Download again". The type has no word, as "1080p" and "320k" say enough beside the icon.
 
 ### One place for what became of the file
-"Sent", "Saved" and "Deleted" share the last place, so the line reads the same way in every row and is never longer than two parts. For a deleted file it no longer says whether it was sent or saved; the filters of the search still know. A wider gap between the
-parts looked like a mistake to the user in the mock-up, so the same dot stands everywhere. What failed still comes first, in red, as something can be done about it.
+"Saved" and "Deleted" share the last place, so the line is never longer than two parts. For a deleted file it no longer says whether it was sent or saved; the filters of the search still know. A wider gap between the parts looked like a mistake to
+the user in the mock-up, so the same dot stands everywhere. What failed still comes first, in red, as something can be done about it.
 
 ### Groups
-The type stands with quality and format if all files of a share have the same, else alone, one icon for each type. As today, a share with both sent and saved files says neither.
+The type stands with quality and format if all files of a share have the same, else alone, one icon for each type. Where only some files were saved, it says "2 saved", as "2 deleted" for deleted ones. Without that it would look as if none of them were in the gallery.
 
 ## Risks / Trade-offs
 
 - [The owners' rules for their logos, listed in `show-supported-apps`: TikTok wants written permission, others at least 16 to 30 px or space around it] → the user decided on 2026-12-27 to show them in the help screen anyway; here they are shown more often and smaller. Taking them out again means the
   site's name in the second line.
 - [The disc covers a part of the picture] → 18 of 40 dp wide, partly outside.
-- [With the largest text the line does not fit] → it is cut off at the end, where "Sent", "Saved" or "Deleted" stands. A deleted row is grey as well.
+- [With the largest text the line does not fit] → it is cut off at the end, where "Saved" or "Deleted" stands. A deleted row is grey as well.
 
 - [Someone needs the time of an old single file] → it is still stored; showing it again somewhere is a change of its own.

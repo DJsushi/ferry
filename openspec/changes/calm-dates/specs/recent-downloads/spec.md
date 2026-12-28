@@ -2,6 +2,23 @@
 
 ## MODIFIED Requirements
 
+### Requirement: List of recent downloads
+Ferry SHALL list every finished send and save until the user removes it, last used first, with title,
+thumbnail, site, type, quality, format and whether it was saved. It SHALL show an empty
+state when there are none.
+
+#### Scenario: One send and one save
+- **WHEN** the user sent a Reddit video and saved a song this week, and opens the list
+- **THEN** both are listed, the later one first
+
+#### Scenario: Long unused
+- **WHEN** a song was saved a year ago and its file is still on the phone
+- **THEN** it is still listed and a tap plays it
+
+#### Scenario: Update from an older version
+- **WHEN** the user installs this version over an older one
+- **THEN** all files that were listed before are still listed
+
 ### Requirement: Time on each row
 Each row SHALL show when it was last used, in the phone's language and its 12 or 24 hour clock: the time below the header of a day, the date without the year below that of a month. It SHALL be one text beside both lines, at half the height of the row like the button, and at the same
 place whether the row has a button or not. A
@@ -36,7 +53,7 @@ a single file's at a glance: stacked pictures with the number of files on them.
 
 #### Scenario: Post with nine items
 - **WHEN** nine items of an Instagram post were sent together and the list is grouped
-- **THEN** one row shows the post's title, "Sent", and two stacked pictures with a 9 and Instagram's logo on them
+- **THEN** one row shows the post's title, the type of its items, and two stacked pictures with a 9 and Instagram's logo on them
 
 #### Scenario: One file and one failed item
 - **WHEN** one of two picked videos arrived
@@ -97,8 +114,8 @@ whose logo Ferry does not have SHALL be named at the start of the second line in
 - **THEN** its second line starts with the site's address
 
 ### Requirement: Details at a glance
-The second line of a row SHALL show type, quality and format, and then whether it was sent or saved, both with an icon and with the same dot between all parts. Where files were deleted, that SHALL stand in place of "Sent" or "Saved". A photo SHALL have "Photo" in place of quality and format. What does not fit SHALL be cut off at the end with "…".
-A screen reader SHALL read the type too.
+The second line of a row SHALL show type, quality and format, and then "Saved" if it was saved, both with an icon and with the same dot between all parts. What was only sent SHALL have no mark. Where files were deleted, that SHALL stand in place of "Saved". A photo SHALL have "Photo" in place of quality and format. What does not fit SHALL be cut off at the end with "…".
+A screen reader SHALL read the type, and "Sent" too.
 
 #### Scenario: Video
 - **WHEN** a video was saved in 1080p as MP4
@@ -106,11 +123,11 @@ A screen reader SHALL read the type too.
 
 #### Scenario: Song
 - **WHEN** a song was sent with 320k as MP3
-- **THEN** its second line shows the icon for music with "320k · MP3", and the one for sending with "Sent", and a screen reader also says "Audio"
+- **THEN** its second line shows the icon for music with "320k · MP3" and nothing else, and a screen reader also says "Audio" and "Sent"
 
 #### Scenario: Deleted
 - **WHEN** the file of a sent video is gone
-- **THEN** its second line shows "1080p · MP4" and then the icon of a bin with "Deleted", but not "Sent"
+- **THEN** its second line shows "1080p · MP4" and then the icon of a bin with "Deleted"
 
 #### Scenario: Some files deleted
 - **WHEN** two of nine saved videos are gone
@@ -118,11 +135,11 @@ A screen reader SHALL read the type too.
 
 #### Scenario: Different files in one share
 - **WHEN** a share has a video and two photos, all sent
-- **THEN** its row shows the icons for videos and for photos without quality or format, and "Sent"
+- **THEN** its row shows the icons for videos and for photos without quality or format
 
 #### Scenario: Sent and saved
-- **WHEN** some files of a share were sent and others saved
-- **THEN** its row shows neither "Sent" nor "Saved"
+- **WHEN** two of five files of a share were saved and the others sent
+- **THEN** its row ends with the icon for saving and "2 saved"
 
 #### Scenario: Failed items
 - **WHEN** one of 49 songs failed

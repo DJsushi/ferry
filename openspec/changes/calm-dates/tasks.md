@@ -19,7 +19,7 @@ These existing tests expect what goes away. Only what they expect of a row's tim
 
 ## 3. The second line
 
-- [ ] 3.1 Tell which parts the second line has; verify unit tests written first: video, song, photo, deleted, failed, a share with the same and with different choices, sent and saved, a site without a logo
+- [ ] 3.1 Tell which parts the second line has; verify unit tests written first: video, song, photo, deleted, failed, a share with the same and with different choices, all and some saved, only sent, a site without a logo
 - [ ] 3.2 Show the logo on the picture and the parts with their icons; verify UI tests written first: each scenario, what a screen reader reads, both corners with a number, a language written from right to left, rows as high as before
 
 ## 4. Integration
