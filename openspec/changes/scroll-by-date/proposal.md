@@ -4,12 +4,15 @@
 
 Entries stay in the list for good since `keep-links`, so it can hold thousands. Swiping back to last spring would take minutes.
 
+A first version, a soft blob that follows the finger, was built as a prototype and tried on a phone. The thumb covered the month in it. This plan replaces it.
+
 ## What Changes
 
 - While a long list scrolls, a handle appears at the edge with the month and year of the topmost row.
-- Whoever holds the handle scrolls by date. It turns into a soft blob that follows the finger, moves in a little, and melts back into the handle when let go.
-- Pulling inwards changes between three speeds. The blob shows the speed with one, two or three arrows and grows with it, with a light vibration at each change.
-- The blob tells the month and year, always in the same form.
+- Whoever holds the handle scrolls by date. A plate beside the finger tells the month and year, and is never under the finger.
+- Small labels along the way show which day, month or year is reached where.
+- Pulling inwards changes between three scales: small steps with days, larger ones with months, and the whole list with years. The labels change with the scale, with a light vibration.
+- The first times, a hint shows that pulling inwards is possible.
 - While the handle is held, Android's back does nothing, so that pulling inwards never leaves Ferry.
 
 ## Capabilities
@@ -24,6 +27,7 @@ None.
 
 ## Impact
 
-- A new file in `ui`, `recent/RecentScreen.kt`, `strings.xml`.
-- Builds on `show-dates`.
+- New files in `ui`, `recent/RecentScreen.kt`, `strings.xml`.
+- Builds on `show-dates`. Works in the results of `search-recent` too, which are the same list.
+- One stored flag, for the hint.
 - No new library or permission: a light vibration as an answer to a touch needs none.

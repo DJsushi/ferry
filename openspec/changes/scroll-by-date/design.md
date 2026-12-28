@@ -7,52 +7,58 @@ See proposal.md for the motivation. What is there already:
 - All animations in Ferry go through `Motion`, which turns them off with Ferry's setting or Android's.
 - The "Paste link" button stands at the bottom right, and each row has its button at the right edge.
 - Swiping inwards from either edge is Android's back gesture. Since Android 10 an app can reserve up to 200 dp of each edge for itself.
+- `RecentScreen` has three scroll states: groups, files and the results of a search.
 
-A mock-up in a web page was made on 2026-12-27 to try the movement, and the numbers below come from it. It is kept as
-`mockup.html` beside this file and holds the exact shape, springs and speeds. The user tried two earlier versions:
+What was tried, and what was wrong:
 
 | Tried | What was wrong |
 |---|---|
 | A long blob that follows the finger wherever it is | stretched far too much, and vanished instead of becoming the handle again |
-| A flat blob above the finger, its speed growing steadily, its label changing between day, month and year | not centred, still too long and too narrow; the label changed all the time, and nobody could tell the speed |
+| A flat blob above the finger, its speed growing steadily, its label changing between day, month and year | not centred, too long and too narrow; the label changed all the time, and nobody could tell the speed |
+| A round blob of 86 dp with one to three arrows, built as a prototype on the branch `scroll-by-date` | on a phone the thumb covered the month |
 
-The third version, described below, is the one the user approved.
+The user liked the plain plate that the last one showed with animations off, and the labels with years in Google Photos. `mockup.html` beside this file puts both together and holds the exact sizes and times. The user has not
+tried it yet.
 
 ## Goals / Non-Goals
 
-**Goals:** any date within one movement of the thumb, and exact to a row without letting go.
+**Goals:** any date within one movement of the thumb, exact to a few rows without letting go, and always readable.
 
-**Non-Goals:** the handle on a share's page, in the settings or in the sheet's list; a tap on the edge that jumps; choosing a date from a calendar.
+**Non-Goals:** the handle on a share's page, in the settings or in the sheet's list; a tap on a label that jumps there; choosing a date from a calendar.
 
 ## Decisions
 
-### Three speeds, chosen by pulling inwards
+### Three scales, chosen by pulling inwards
 The list moves with the finger's way up or down, multiplied by a factor that depends on how far in the finger is from where it came down:
 
-| Speed | From | Back below | Factor |
+| Scale | From | Back below | Factor |
 |---|---|---|---|
-| slow | 0 dp | | 1.5 |
+| small | 0 dp | | 1.5 |
 | medium | 34 dp | 24 dp | the middle of the other two, as a ratio |
-| fast | 68 dp | 58 dp | what is left of the list divided by what is left of the finger's way, so the end can always be reached |
+| large | 68 dp | 58 dp | what is left of the list divided by what is left of the finger's way, so the end can always be reached |
 
-*Alternative:* a speed that grows steadily with the distance. Tried: without steps there is nothing to learn or to show.
-*Alternative:* the usual scroll bar, where the finger's height is the place in the list. In a list of 2,000 rows each dp would skip several rows, and no row could be hit.
-*Alternative:* a joystick, where holding still scrolls on. The list would run while the thumb rests, and stopping at a date would be a matter of luck.
+A scale is laid once, when it begins: through the finger's height and the place of the list at that moment, with one factor above and one below. Until the next change each height stands for one place. So the labels stand still
+while the finger moves, and moving back leads back to the same row. The prototype worked the factor out anew at each movement, and labels would have drifted.
+*Alternative:* the finger's height is the place in the list, as in Google Photos. Simpler, and enough for months, but in a list of 2,000 rows each dp skips about three.
+*Alternative:* a joystick, where holding still scrolls on. Stopping at a date would be a matter of luck.
 
-The blob's height therefore no longer tells the place in the list. The month does, and the handle goes to its true place when let go.
+### The plate
+76 dp wide, with the short month and the year below, in the theme's main colour. Its middle is at the finger's height, and its end 44 dp from the finger's middle. It moves inwards together with the finger. When less than 88 dp are
+left beside the finger, it stands 84 dp above it instead, or below it near the top of the list. It has no arrows, as the labels tell the scale. It always says month and year; days are in the rows.
 
-### The blob
-A round bulge of the edge, centred on the finger's height, 86 dp wide and 86, 104 or 122 dp high depending on the speed. In it stand the short month, the year below, and one to three arrows above
-and below. The arrows also say that the finger moves up and down. The month keeps one form at every speed; days are in the rows.
+### The labels
+They stand in a column with the plate and mark where each day, month or year begins. Shown is the finest unit of which at least 60 % and at least four labels find room, 34 dp apart. Where none does, months are shown, or days in a list of
+less than four months, and those without room are left out. The first month of each year also says the year and is kept before others. No label shows within 44 dp of the plate.
 
-It moves in by 30 dp at most, just enough that the finger does not cover the month. At rest its shape is exactly the handle, so the handle grows into the blob and the blob shrinks back into it. Springs
-move its size, its height and its place; the foot at the edge lags behind by up to 12 dp, which makes it flop, and stands level with the body when the finger rests.
+When the scale changes, the labels move as if it was zoomed: old ones go on to their new height while they fade, new ones come from their old height. With animations off they change at once.
 
-When let go, the blob glides to the handle's true place while it shrinks. Only when it has become the handle, after about half a second, do the handle's two seconds start.
-With animations off, month and arrows stand on a plain plate beside the finger; the speeds work the same.
+### The hint
+A pill near the finger, "Pull inwards for bigger steps", with a dot that slides inwards. It comes 350 ms after the handle was grabbed and goes with the first change of the scale. From then on it never shows again. Without such
+a change it shows for the first three times the handle is held, so that it does not become a nuisance. A flag in Ferry's settings store keeps this. With animations off the dot stands still.
+*Alternative:* explain it on the help page. Nobody looks there for a gesture they do not know of.
 
 ### Back while holding
-The handle's own area, 48 x 64 dp, is reserved from the moment it is visible. It stays for two seconds after the list has stopped or the blob has become the handle again, so that nobody grabs it as it vanishes and swipes back instead. While it
+The handle's own area, 48 x 64 dp, is reserved from the moment it is visible until it is gone, two seconds after the list has stopped or the handle was let go, so that nobody grabs it as it vanishes and swipes back instead. While it
 is held, Ferry also takes and ignores every back, from the other edge or a button. Going home cannot be blocked, and should not be.
 Without the handle on the screen, back works from both edges as ever.
 
@@ -62,9 +68,13 @@ Scrolling a lazy list by a long distance builds every row on the way. All rows a
 ### When it appears
 From three screens of content on. It ends above "Paste link". It does not take part in selecting: a selection stays while scrolling with it. Screen readers do not see it, as they move by headings.
 
+### What is taken from the prototype
+The branch `scroll-by-date` has tested code for the places of rows, the change between speeds, jumping and ignoring back. That is taken over by hand; the blob, its springs and the test build are not. The branch can go once this is built.
+
 ## Risks / Trade-offs
 
-- [Movement and springs feel wrong in the hand] → the mock-up was tried with a mouse or on a web page only, so the user tries a test build on a phone before the numbers are fixed, and only then is the rest built.
-- [The handle covers a row's button while scrolling] → it leaves after two seconds; checked in the test build.
+- [Scales, distances and sizes feel wrong in the hand] → the user tries the mock-up on a phone first, and then a test build, before the rest is built.
+- [With the left hand the thumb comes from the other side and lies over the plate] → tried in the mock-up. If it is a problem, the plate could stand above the finger for everyone.
+- [Labels and plate cover rows while scrolling] → only while the handle is held.
 - [A phone maker ignores the reserved area] → Ferry still ignores back once the handle is held.
 - [Fast scrolling stutters while pictures load] → pictures load only for rows that stay; measured with 5,000 rows.

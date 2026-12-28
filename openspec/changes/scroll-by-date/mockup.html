@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Ferry dates and blob</title>
-<meta name="claude:search" content="Interactive mock-up of an Android download list with date headers and a fast scroll handle. A person scrolls the list, grabs the handle at the right edge, which turns into a soft blob, and pulls it inwards to scroll faster. Buttons switch between a full and a nearly empty list and between two kinds of headers. Looks like a Material Design phone app.">
+<title>Ferry scale at the edge</title>
+<meta name="claude:search" content="Interactive mock-up of an Android download list with a fast scroll handle. A person scrolls the list, holds the handle at the right edge and moves up or down to a date. A plate beside the finger tells the month, and small labels show days, months or years; pulling inwards changes between them. Looks like a Material Design phone app.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap">
 <style>
@@ -46,32 +46,44 @@ h2{position:sticky;top:0;z-index:1;margin:0;background:var(--bg);color:var(--pri
 #nav{height:64px;background:var(--bar);display:grid;grid-template-columns:1fr 1fr;place-items:center;font:500 13px Roboto,sans-serif;color:var(--var)}
 #nav b{background:var(--cont);color:var(--oncont);border-radius:16px;padding:6px 20px;font-weight:500}
 #fab{position:absolute;right:16px;bottom:80px;background:var(--cont);color:var(--oncont);border-radius:16px;padding:16px 20px;font:500 14px Roboto,sans-serif;box-shadow:0 2px 6px #0005}
-#blob{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3;fill:var(--pri)}
-#word{position:absolute;left:0;top:0;z-index:4;pointer-events:none;color:var(--onpri);display:grid;justify-items:center;gap:3px;opacity:0;font:700 17px/20px Roboto,sans-serif}
-#word small{color:inherit;font:500 13px/14px Roboto,sans-serif}
-#word svg{display:block;width:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#scale{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden}
+#scale>*{position:absolute;left:0;top:0;white-space:nowrap}
+.chip{background:light-dark(#e3e9ed,#374147);color:var(--on);border-radius:13px;padding:0 11px;font:500 13px/26px Roboto,sans-serif;box-shadow:0 1px 3px #0006;opacity:0}
+.chip.in{opacity:1}
+#plate{background:var(--pri);color:var(--onpri);border-radius:20px;width:76px;padding:9px 0;text-align:center;font:700 18px/21px Roboto,sans-serif;box-shadow:0 2px 6px #0006;opacity:0}
+#plate small{display:block;color:inherit;font:500 13px/16px Roboto,sans-serif}
+#hint{background:var(--cont);color:var(--oncont);border-radius:22px;padding:0 16px 0 12px;font:500 14px/44px Roboto,sans-serif;box-shadow:0 2px 8px #0006;display:flex;align-items:center;gap:10px;opacity:0}
+#hint svg{width:44px;height:24px;fill:currentColor}
+.held #plate,.held.teach #hint{opacity:1}
+#finger{width:46px;height:46px;border-radius:50%;background:#8888;border:1px solid #fff9;opacity:0}
+.held.mouse #finger{opacity:1}
+.moves .chip{transition:transform .26s cubic-bezier(.2,0,0,1),opacity .18s}
+.moves #plate{transition:opacity .15s,margin .2s}.moves #hint{transition:opacity .25s}
+.moves #pull{animation:pull 1.6s cubic-bezier(.3,0,.1,1) infinite}.moves #trail{animation:trail 1.6s cubic-bezier(.3,0,.1,1) infinite;transform-origin:36px 12px}
+@keyframes pull{0%,15%{transform:none;opacity:1}65%,80%{transform:translateX(-28px);opacity:1}95%,100%{transform:translateX(-28px);opacity:0}}
+@keyframes trail{0%,15%{transform:scaleX(0);opacity:.35}65%{transform:none;opacity:.35}85%,100%{transform:none;opacity:0}}
 #grip{position:absolute;right:0;top:0;z-index:5;width:48px;height:64px;touch-action:none;cursor:grab;opacity:0;transition:opacity .2s;pointer-events:none}
 #grip.on{opacity:1;pointer-events:auto}
 #grip svg{position:absolute;right:0;top:8px;width:26px;height:48px;background:var(--pri);color:var(--onpri);border-radius:24px 0 0 24px;padding:12px 5px 12px 7px}
-#grip.held svg,#grip.held span{opacity:0}#grip span{transition:opacity .2s}
+#grip.held span{opacity:0}#grip.held svg{width:32px}#grip span{transition:opacity .2s}
 #grip span{position:absolute;right:36px;top:18px;background:var(--bar);color:var(--on);border-radius:14px;padding:4px 12px;font:500 13px/20px Roboto,sans-serif;white-space:nowrap;box-shadow:0 1px 3px #0005;pointer-events:none}
-#word.plain{background:var(--pri);border-radius:22px;padding:10px 16px}
+.moves #grip:not(.held){transition:opacity .2s,transform .2s}
 @media(max-width:760px){main{grid-template-columns:minmax(0,1fr);padding:16px 28px 24px 16px;gap:20px}#phone{order:-1;height:calc(100vh - 56px);border-radius:24px;box-shadow:0 0 0 4px light-dark(#10222b,#33454e)}}
 </style>
 </head>
 <body>
 <main>
 <div>
-<h1>Dates in the list, and the blob</h1>
-<p>Scroll the list, then grab the handle that appears at its right edge.</p>
+<h1>A scale at the edge</h1>
+<p>Scroll the list, then hold the handle that appears at its right edge.</p>
 <ul>
-<li>Move up or down to scroll. The blob tells the month you are at.</li>
-<li>Pull inwards to go faster. There are three speeds: one, two or three arrows, and the blob grows with them.</li>
-<li>Let go, and it melts back into the handle.</li>
+<li>Move up or down. The plate beside your finger tells the month you are at.</li>
+<li>The small labels show where you get to if you move your finger there.</li>
+<li>Pull inwards for bigger steps: from days to months to years. Go back to the edge for small ones.</li>
 </ul>
-<fieldset><legend>List</legend><div class="seg" id="fill"><button data-v="full" aria-pressed="true">Full</button><button data-v="few" aria-pressed="false">Nearly empty</button></div></fieldset>
-<fieldset><legend>Headers</legend><div class="seg" id="heads"><button data-v="mixed" aria-pressed="true">Days, then months</button><button data-v="days" aria-pressed="false">Every day</button></div></fieldset>
+<fieldset><legend>List</legend><div class="seg" id="fill"><button data-v="years" aria-pressed="true">Five years</button><button data-v="year" aria-pressed="false">One year</button><button data-v="few" aria-pressed="false">Few</button></div></fieldset>
 <fieldset><legend>Animations</legend><div class="seg" id="anim"><button data-v="on" aria-pressed="true">On</button><button data-v="off" aria-pressed="false">Off</button></div></fieldset>
+<fieldset><legend>Hint for the first time</legend><div class="seg"><button id="again">Show it again</button></div></fieldset>
 <small>All entries are made up. Grey rows are files that are gone but can be downloaded again. A web page cannot switch off Android's back gesture, so the phone stands a little away from the edge here.</small>
 </div>
 <div id="phone">
@@ -79,15 +91,14 @@ h2{position:sticky;top:0;z-index:1;margin:0;background:var(--bg);color:var(--pri
 <div id="list" tabindex="0" aria-label="Recent downloads"></div>
 <div id="fab" aria-hidden="true">Paste link</div>
 <div id="nav" aria-hidden="true"><b>Recent</b><span>Settings</span></div>
-<svg id="blob" aria-hidden="true"><path id="path"/></svg>
-<div id="word" aria-hidden="true"></div>
+<div id="scale" aria-hidden="true"><div id="plate"></div><div id="hint"><svg viewBox="0 0 44 24"><rect id="trail" x="8" y="8" width="28" height="8" rx="4" opacity=".35"/><circle id="pull" cx="36" cy="12" r="7"/></svg>Pull inwards for bigger steps</div><div id="finger"></div></div>
 <div id="grip" aria-hidden="true"><span></span><svg viewBox="0 0 14 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8l5-5 5 5M2 16l5 5 5-5"/></svg></div>
 </div>
 </main>
 <script>
 {
-const $ = id => document.getElementById(id), list = $('list'), phone = $('phone'), grip = $('grip'), word = $('word'), path = $('path');
-const DAY = 864e5, now = new Date(), set = { fill: 'full', heads: 'mixed', anim: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'off' : 'on', mode: 'groups' };
+const $ = id => document.getElementById(id), list = $('list'), phone = $('phone'), grip = $('grip'), scale = $('scale'), plate = $('plate'), hint = $('hint'), finger = $('finger');
+const DAY = 864e5, now = new Date(), set = { fill: 'years', anim: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'off' : 'on', mode: 'groups' };
 
 // ---- Made-up entries, the same at each visit
 let seed = 7;
@@ -104,32 +115,40 @@ const entry = (time, i) => {
   return { time, site, how, title: any(titles), count: group ? 2 + Math.floor(rnd() * 14) : 1, hue: Math.floor(rnd() * 360), sent: rnd() < .6, gone: time < now - 9 * DAY && rnd() < .4 };
 };
 const make = (count, gap) => { const out = []; let t = +now - 12e5; for (let i = 0; i < count; i++) { out.push(entry(t, i)); t -= gap(i); } return out; };
-const FULL = make(620, i => rnd() < .55 ? rnd() * 5 * 36e5 : rnd() * 3.4 * DAY), FEW = make(9, i => (.7 + rnd() * (i < 5 ? .8 : 9)) * DAY);
+const often = i => rnd() < .55 ? rnd() * 5 * 36e5 : rnd() * 5 * DAY, LISTS = { years: make(1650, often), year: make(330, often), few: make(9, i => (.7 + rnd() * (i < 5 ? .8 : 9)) * DAY) };
 
 // ---- List
 const fmt = o => { const f = new Intl.DateTimeFormat('en-GB', o); return t => f.format(t); };
 const clock = fmt({ hour: '2-digit', minute: '2-digit' }), short = fmt({ day: 'numeric', month: 'short' }), month = fmt({ month: 'long', year: 'numeric' }),
-  long = fmt({ weekday: 'long', day: 'numeric', month: 'long' }), longYear = fmt({ day: 'numeric', month: 'long', year: 'numeric' }), day = fmt({ day: 'numeric', month: 'long' });
+  long = fmt({ weekday: 'long', day: 'numeric', month: 'long' }), mon = fmt({ month: 'short' });
 const midnight = t => new Date(t).setHours(0, 0, 0, 0), ago = t => Math.round((midnight(now) - midnight(t)) / DAY);
 const head = t => { const d = ago(t);
   if (d < 2) return d ? 'Yesterday' : 'Today';
   if (d < 7) return long(t);
-  return set.heads === 'mixed' ? month(t) : new Date(t).getFullYear() === now.getFullYear() ? long(t) : longYear(t); };
+  return month(t); };
 const SEND = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 21L23 12 2 3v7l15 2-15 2z"/></svg>', LOAD = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2z"/></svg>';
 const paint = h => `<i style="background:linear-gradient(140deg,hsl(${h} 55% 62%),hsl(${h + 40} 50% 42%))"></i>`;
-const row = e => { const old = ago(e.time) > 6 && set.heads === 'mixed', time = clock(e.time);
+const row = e => { const old = ago(e.time) > 6, time = clock(e.time);
   return `<div class="row${e.gone ? ' gone' : ''}"><div class="th${e.count > 1 ? ' g' : ''}">${e.count > 1 ? paint(e.hue + 50) + paint(e.hue) + `<em>${e.count}</em>` : paint(e.hue)}</div>
 <div class="txt"><div class="t">${e.title}</div><div class="s">${e.site} · ${e.gone ? 'File deleted' : (e.sent ? 'Sent' : 'Saved') + (e.count > 1 ? '' : ' · ' + e.how)}</div></div>
 <div class="w"><b>${old ? short(e.time) : time}</b>${old ? time : '&nbsp;'}</div>${e.gone ? LOAD : SEND}</div>`; };
-let marks = [];
+let marks = [], starts = [];
+const year = t => new Date(t).getFullYear();
+/** Days, months and years: what tells them apart, and what a label says. The first month of each year from the top says the year too. */
+const UNITS = [[midnight, short], [month, (t, fresh) => mon(t) + (fresh ? ' ' + year(t) : '')], [year, year]];
+/** Where each day, month or year starts in the list. */
+const starting = ([key, label]) => { const out = []; let last, then;
+  for (const [top, t] of marks) { const k = key(t); if (k === last) continue; const fresh = year(t) !== then; out.push({ place: Math.max(0, top - 36), text: String(label(t, fresh)), fresh }); last = k; then = year(t); }
+  return out; };
 const draw = () => {
-  let data = set.fill === 'full' ? FULL : FEW;
-  if (set.mode === 'files') data = data.flatMap(e => Array.from({ length: e.count }, (_, i) => ({ ...e, count: 1, hue: e.hue + i * 17, title: e.count > 1 ? `${e.title} (${i + 1})` : e.title })));
+  let data = LISTS[set.fill];
+  if (set.mode === 'files') data = data.flatMap(e => Array.from({ length: Math.min(3, e.count) }, (_, i) => ({ ...e, count: 1, hue: e.hue + i * 17, title: e.count > 1 ? `${e.title} (${i + 1})` : e.title })));
   let html = '', last;
   for (const e of data) { const h = head(e.time); if (h !== last) { html += (last ? '</section>' : '') + `<section><h2>${h}</h2>`; last = h; } html += row(e); }
   list.innerHTML = html + '</section>';
   list.scrollTop = 0; grip.classList.remove('on');
   marks = [...list.querySelectorAll('.row')].map((r, i) => [r.offsetTop, data[i].time]);
+  starts = UNITS.map(starting);
 };
 /** The time of the row at the top. */
 const at = y => { let a = 0, b = marks.length - 1; while (a < b) { const m = (a + b + 1) >> 1; if (marks[m][0] <= y + 40) a = m; else b = m - 1; } return marks[a][1]; };
@@ -137,83 +156,93 @@ const pages = () => list.scrollHeight / list.clientHeight, end = () => list.scro
 /** Where the handle may go: below the bar, above the button. */
 const track = () => ({ top: list.offsetTop + 36, bottom: list.offsetTop + list.clientHeight - 90 });
 
-// ---- Handle and blob
-let held = null, hide, gear = 0, said = '', running = false, before = 0;
-const spring = (k, c) => ({ x: 0, v: 0, to: 0, step(dt) { this.v += ((this.to - this.x) * k - this.v * c) * dt; this.x += this.v * dt; } });
-const size = spring(300, 22), reach = spring(300, 20), tip = spring(600, 38), base = spring(420, 26), tall = spring(380, 20), all = [size, reach, tip, base, tall];
+// ---- Handle and scale
+const SLOW = 1.5, UP = [34, 68], DOWN = [24, 58], AWAY = 44, GAP = 34;
+let held = null, hide, gear = 0, taught = false, teach;
 const place = () => { const { top, bottom } = track(); return top + (bottom - top) * (end() ? list.scrollTop / end() : 0); };
-const wake = () => { clearTimeout(hide); if (!running) hide = setTimeout(() => grip.classList.remove('on'), 2000); };
-list.addEventListener('scroll', () => {
-  if (pages() < 3) return;
-  grip.classList.add('on'); wake();
-  if (!running) rest();
-});
+const wake = () => { clearTimeout(hide); hide = setTimeout(() => { if (!held) grip.classList.remove('on'); }, 2000); };
+list.addEventListener('scroll', () => { if (held || pages() < 3) return; grip.classList.add('on'); wake(); rest(); });
 /** Puts the handle where the list is. */
 const rest = () => { grip.style.transform = `translateY(${place() - 32}px)`; grip.querySelector('span').textContent = month(at(list.scrollTop)); };
-/** Three speeds. The next one starts so far in from where the finger came down, and ends a little earlier. */
-const UP = [34, 68], DOWN = [24, 58], SLOW = 1.5, TALL = [43, 52, 61];
-const shift = () => { const was = gear; while (gear < 2 && held.in > UP[gear]) gear++; while (gear > 0 && held.in < DOWN[gear - 1]) gear--;
-  if (gear !== was) try { navigator.vibrate?.(8); } catch {} };
+
+/**
+ * One of three scales, laid through the finger's height and the place of the list when it began. It stays as it is until the next one
+ * begins, so each height stands for one place, and the labels stand still while the finger moves.
+ */
+const lay = (y, pos) => {
+  const { top, bottom } = track(), gain = left => SLOW * Math.pow(Math.max(left, SLOW) / SLOW, gear / 2);
+  const above = gain(pos / Math.max(1, y - top)), below = gain((end() - pos) / Math.max(1, bottom - y));
+  held.to = h => Math.min(end(), Math.max(0, pos + (h - y) * (h < y ? above : below)));
+  held.at = p => y + (p - pos) / (p < pos ? above : below);
+};
+/** The labels of one unit that find room. Those with a year go first. */
+const fitting = all => { const { top, bottom } = track(), out = [];
+  const seen = all.map(s => ({ ...s, y: held.at(Math.min(s.place, end())) })).filter(s => s.y >= top - 2 && s.y <= bottom + 2);
+  for (const s of [...seen.filter(s => s.fresh), ...seen.filter(s => !s.fresh)]) if (out.every(o => Math.abs(o.y - s.y) >= GAP)) out.push(s);
+  return { out, full: out.length >= 4 && out.length >= .6 * seen.length, many: seen.length }; };
+/** The finest unit whose labels mostly fit. */
+const labels = () => { const all = starts.map(fitting), fit = all.findIndex(a => a.full), unit = fit >= 0 ? fit : all[1].many >= 4 ? 1 : 0;
+  return all[unit].out.map(s => ({ ...s, id: unit + s.text + s.place })); };
+
+let chips = new Map();
+const put = (el, y) => { el.dataset.y = y; el.style.transform = `translate(${held ? held.edge : 0}px,${y}px) translate(-100%,-50%)`; };
+/** Changes the labels as if the scale was zoomed: old ones move on to their new height while they fade, new ones come from their old height. */
+const relabel = was => {
+  const next = labels(), ids = new Set(next.map(s => s.id));
+  for (const [id, c] of chips) if (!ids.has(id)) { c.el.classList.remove('in'); put(c.el, held.at(c.place)); chips.delete(id); setTimeout(() => c.el.remove(), 260); }
+  for (const s of next) {
+    let c = chips.get(s.id);
+    if (!c) { const el = document.createElement('div'); el.className = 'chip'; el.textContent = s.text; scale.prepend(el); chips.set(s.id, c = { el, place: s.place });
+      if (was) { put(el, was(s.place)); el.offsetWidth; } }
+    c.y = s.y; put(c.el, s.y);
+  }
+};
+const clear = () => { for (const c of chips.values()) { c.el.classList.remove('in'); setTimeout(() => c.el.remove(), 260); } chips = new Map(); };
+
+const show = () => {
+  const { top, bottom } = track(), y = held.y, W = phone.clientWidth, t = at(list.scrollTop);
+  // Plate and labels stay left of the finger. Where no room is left there, the plate stands above it, or below near the top.
+  const beside = held.x - AWAY >= 88, edge = Math.max(88, Math.min(W - 64, held.x - AWAY)), lift = beside ? 0 : y - 84 < top ? 84 : -84;
+  const moved = edge !== held.edge; held.edge = edge;
+  plate.innerHTML = `${mon(t)}<small>${year(t)}</small>`;
+  plate.style.transform = `translate(${edge - 76}px,${y}px) translateY(-50%)`; plate.style.marginTop = lift + 'px';
+  for (const c of chips.values()) { if (moved) { c.el.style.transitionProperty = 'opacity'; put(c.el, c.y); } c.el.classList.toggle('in', Math.abs(c.y - y - lift) > 44); }
+  hint.style.transform = `translate(${Math.max(W - 64, hint.offsetWidth + 8)}px,${y + (y - 100 < top ? 62 : -62)}px) translate(-100%,-50%)`;
+  finger.style.transform = `translate(${held.x - 23}px,${y - 23}px)`;
+  grip.style.transform = `translateY(${y - 32}px)`;
+};
+const teaching = on => { clearTimeout(teach); phone.classList.toggle('teach', on); };
 grip.addEventListener('pointerdown', e => {
-  e.preventDefault(); grip.setPointerCapture(e.pointerId);
-  const box = phone.getBoundingClientRect(), y = e.clientY - box.top;
-  held = { y, x: e.clientX, in: 0, pos: list.scrollTop };
-  grip.classList.add('held'); clearTimeout(hide); gear = 0; said = '';
-  // The blob grows out of the handle, or goes on from where it is.
-  if (!running) { tip.x = base.x = place(); tip.v = base.v = reach.x = reach.v = tall.v = 0; tall.x = 24; running = true; before = performance.now(); requestAnimationFrame(frame); }
+  e.preventDefault(); grip.setPointerCapture(e.pointerId); clearTimeout(hide);
+  const box = phone.getBoundingClientRect(), { top, bottom } = track();
+  gear = 0; held = { from: e.clientX, x: e.clientX - box.left, y: Math.min(bottom, Math.max(top, e.clientY - box.top)) };
+  lay(held.y, list.scrollTop); grip.classList.add('held'); phone.classList.add('held'); phone.classList.toggle('mouse', e.pointerType === 'mouse');
+  show(); relabel(); show();
+  if (!taught) teach = setTimeout(() => teaching(true), 350);
 });
 grip.addEventListener('pointermove', e => {
   if (!held) return;
-  const box = phone.getBoundingClientRect(), y = e.clientY - box.top, dy = y - held.y, { top, bottom } = track();
-  held.in = Math.max(0, held.x - e.clientX); shift();
-  // At the highest speed, what is left of the list always fits into what is left of the way.
-  const left = dy > 0 ? (end() - held.pos) / Math.max(1, bottom - held.y) : held.pos / Math.max(1, held.y - top);
-  const gain = SLOW * Math.pow(Math.max(left, SLOW) / SLOW, gear / 2);
-  held.y = y;
-  held.pos = Math.min(end(), Math.max(0, held.pos + dy * gain));
-  list.scrollTop = held.pos;
-});
-const drop = () => { if (!held) return; held = null; rest(); };
-for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) grip.addEventListener(t, drop);
-
-function frame(t) {
-  const dt = Math.min(.034, (t - before) / 1000 || .016); before = t;
-  if (held) {
-    size.to = 1; reach.to = held.in; tall.to = TALL[gear]; const { top, bottom } = track(); tip.to = base.to = Math.min(bottom, Math.max(top, held.y));
-    const [name, year] = [short(at(list.scrollTop)).split(' ')[1], new Date(at(list.scrollTop)).getFullYear()], text = name + year + gear;
-    if (text !== said) { said = text; word.innerHTML = arrows(gear + 1, true) + `<span>${name}</span><small>${year}</small>` + arrows(gear + 1, false); }
-  } else { size.to = reach.to = 0; tall.to = 24; tip.to = base.to = place(); }
-  const still = set.anim === 'off';
-  for (let i = 0; i < 4; i++) for (const s of all) if (still) { s.x = s.to; s.v = 0; } else s.step(dt / 4);
-  shape(still);
-  running = !!held || all.some(s => Math.abs(s.x - s.to) > (s === size ? .01 : .5) || Math.abs(s.v) > (s === size ? .05 : 6));
-  if (running) return requestAnimationFrame(frame);
-  // Now it has the shape and the place of the handle, which takes over and only then starts to count its two seconds.
-  path.setAttribute('d', ''); word.style.opacity = 0; grip.classList.remove('held'); rest(); wake();
-}
-/** One arrow for slow, three for fast. */
-const arrows = (count, up) => `<svg viewBox="0 0 16 ${count * 7 + 2}" style="height:${count * 7 + 2}px">` + Array.from({ length: count }, (_, i) => `<path d="M3 ${i * 7 + (up ? 7 : 2)}l5 ${up ? -5 : 5} 5 ${up ? 5 : -5}"/>`).join('') + '</svg>';
-/** From the handle, at size 0, to the blob, at size 1: a round bulge, as far above the finger as below it. */
-function shape(still) {
-  const W = phone.clientWidth, s = Math.max(-.12, size.x), mix = (from, to) => from + (to - from) * s, near = (v, by) => Math.max(-by, Math.min(by, v));
-  // It moves in a little, so that the finger does not cover the month.
-  const move = 30 * (1 - Math.exp(-Math.max(0, reach.x) / 40)), ry = tall.x, rx = mix(22, 43), cx = mix(W - 4, W - 24 - move - 43), cy = tip.x;
-  word.className = still ? 'plain' : '';
-  word.style.transform = `translate(${cx - word.offsetWidth / 2}px,${cy - word.offsetHeight / 2}px)`;
-  word.style.opacity = Math.min(1, Math.max(0, s * 2.5 - 1.5));
-  if (still) return path.setAttribute('d', '');
-  // The foot lags behind a little; at rest both are at one height.
-  const by = cy + near(base.x - cy, 12), h = ry + mix(0, 16), far = W - cx, mx = cx + far * .55, my = (cy + by) / 2, n = ry * mix(1, .84), a = far * .16, b = far * .28, k = .5523;
-  const f = v => v.toFixed(1), c = (...p) => 'C' + p.map(f).join(' ');
-  path.setAttribute('d', `M${f(W + 2)} ${f(by - h)}` + c(W + 2 - 8 * s, by - h * mix(1, .84), mx + a, my - n, mx, my - n) + c(mx - a, my - n, cx + b, cy - ry, cx, cy - ry)
-    + c(cx - k * rx, cy - ry, cx - rx, cy - k * ry, cx - rx, cy) + c(cx - rx, cy + k * ry, cx - k * rx, cy + ry, cx, cy + ry)
-    + c(cx + b, cy + ry, mx - a, my + n, mx, my + n) + c(mx + a, my + n, W + 2 - 8 * s, by + h * mix(1, .84), W + 2, by + h) + 'Z');
-}
-
-for (const id of ['fill', 'heads', 'anim', 'mode']) {
-  const show = () => { for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.v === set[id]); };
-  $(id).addEventListener('click', e => { const v = e.target.dataset.v; if (!v) return; set[id] = v; show(); if (id !== 'anim') draw(); });
+  const box = phone.getBoundingClientRect(), { top, bottom } = track(), was = gear, inwards = held.from - e.clientX;
+  held.x = e.clientX - box.left; held.y = Math.min(bottom, Math.max(top, e.clientY - box.top));
+  list.scrollTop = held.to(held.y);
+  while (gear < 2 && inwards >= UP[gear]) gear++;
+  while (gear > 0 && inwards < DOWN[gear - 1]) gear--;
+  if (gear !== was) {
+    const old = held.at;
+    lay(held.y, list.scrollTop); for (const c of chips.values()) c.el.style.transitionProperty = '';
+    show(); relabel(old); taught = true; teaching(false);
+    try { navigator.vibrate?.(8); } catch {}
+  }
   show();
+});
+const drop = () => { if (!held) return; clear(); held = null; teaching(false); grip.classList.remove('held'); phone.classList.remove('held'); rest(); wake(); };
+for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) grip.addEventListener(t, drop);
+$('again').addEventListener('click', () => taught = false);
+
+for (const id of ['fill', 'anim', 'mode']) {
+  const press = () => { for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.v === set[id]); phone.classList.toggle('moves', set.anim === 'on'); };
+  $(id).addEventListener('click', e => { const v = e.target.dataset.v; if (!v) return; set[id] = v; press(); if (id !== 'anim') draw(); });
+  press();
 }
 draw();
 // Row heights do not depend on the size of the window, so the marks stay true.
