@@ -231,8 +231,8 @@ fun SheetContent(
     var last by remember { mutableStateOf<SheetState.Ready?>(null) }
     if (state is SheetState.Ready) last = state
     val ready = last
-    // Keyed on the first item, so a rotation keeps the choice and the picks but a new link starts from its offer.
-    var picks by rememberSaveable(ready?.item?.id) { mutableStateOf(if (ready == null || hasList(ready.items)) emptyList() else listOf(ready.item.id)) }
+    // They begin with the first items that come and stay when others do, also when a new one is on top now.
+    var picks by rememberSaveable(ready == null) { mutableStateOf(if (ready == null || hasList(ready.items)) emptyList() else listOf(ready.item.id)) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val resources = LocalResources.current
@@ -256,7 +256,7 @@ fun SheetContent(
     var showAll by rememberSaveable { mutableStateOf(false) }
     val picked = ready?.items?.filter { it.id in picks }.orEmpty()
     val several = ready != null && ready.items.size > 1
-    var choice by rememberSaveable(ready?.item?.id, saver = ChoiceSaver) { mutableStateOf(ready?.offer?.initial) }
+    var choice by rememberSaveable(ready == null, saver = ChoiceSaver) { mutableStateOf(ready?.offer?.initial) }
     var rememberChoice by rememberSaveable { mutableStateOf(false) }
 
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
@@ -264,7 +264,7 @@ fun SheetContent(
         Box(Modifier.weight(1f, fill = false)) {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Fade(several && state is SheetState.Ready, resize = true) { picking ->
-                    if (picking && ready != null) Picker(ready.items, picks, toggle, pick, onShowAll = { showAll = true })
+                    if (picking && ready != null) Picker(ready.items, ready.loading, picks, toggle, pick, onShowAll = { showAll = true })
                     else Preview(state.item, thumbnail, (state as? SheetState.Fetching)?.count ?: 1)
                 }
                 Appear(state == SheetState.Loading) { LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp)) }
@@ -330,7 +330,7 @@ fun SheetContent(
             }
         }
     }
-    if (ready != null && several) ItemList(showAll && state is SheetState.Ready, ready.items, picks, snackbar, toggle, byHand, pick, onClose = { showAll = false })
+    if (ready != null && several) ItemList(showAll && state is SheetState.Ready, ready.items, ready.loading, picks, snackbar, toggle, byHand, pick, onClose = { showAll = false })
 }
 
 @Composable

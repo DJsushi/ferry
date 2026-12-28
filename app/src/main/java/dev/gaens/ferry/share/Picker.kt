@@ -69,12 +69,12 @@ private fun Modifier.outset(by: Dp) = layout { content, limits ->
 
 /** The items of a link that holds several, as a strip of thumbnails. */
 @Composable
-fun Picker(items: List<MediaItem>, picks: Collection<String>, onToggle: (id: String) -> Unit, onPick: (ids: List<String>, on: Boolean) -> Unit, onShowAll: () -> Unit) {
+fun Picker(items: List<MediaItem>, loading: Boolean, picks: Collection<String>, onToggle: (id: String) -> Unit, onPick: (ids: List<String>, on: Boolean) -> Unit, onShowAll: () -> Unit) {
     val named = tellApart(items.map { it.info.title })
     Column {
         Text(items[0].post ?: items[0].info.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         val notes = listOfNotNull(
-            stringResource(R.string.picked_count, items[0].info.site, items.count { it.id in picks }, items.size), part(items)?.invoke(),
+            stringResource(R.string.picked_count, items[0].info.site, items.count { it.id in picks }, items.size), if (loading) loaded(items) else part(items)?.invoke(),
             if (items[0].listed && items[0].info.site == "open.spotify.com") stringResource(R.string.from_youtube_music) else null,
         )
         notes.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }

@@ -161,6 +161,9 @@
     <string name="nothing_found">Nothing found</string>
     <string name="first_of">The first %1$,d of %2$,d</string>
     <string name="first_ones">The first %,d</string>
+    <string name="loaded_of">%1$,d of %2$,d loaded</string>
+    <string name="loaded">%,d loaded</string>
+    <string name="not_all_searched">Not all searched yet · %s</string>
     <string name="most_played">The artist\'s most played songs</string>
     <string name="from_youtube_music">Songs come from YouTube Music. Some may be missing.</string>
     <string name="action_count">%1$s %2$d</string>

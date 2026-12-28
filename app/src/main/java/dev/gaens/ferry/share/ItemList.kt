@@ -66,7 +66,7 @@ import dev.gaens.ferry.ui.swipeCorner
 /** All items of a link on a screen of their own, which moves over the sheet while [open] and back off it. [onDrag] gets all picks, the others only what changes. */
 @Composable
 fun ItemList(
-    open: Boolean, items: List<MediaItem>, picks: List<String>, snackbar: SnackbarHostState,
+    open: Boolean, items: List<MediaItem>, loading: Boolean, picks: List<String>, snackbar: SnackbarHostState,
     onToggle: (id: String) -> Unit, onDrag: (picks: List<String>) -> Unit, onPick: (ids: List<String>, on: Boolean) -> Unit, onClose: () -> Unit,
 ) {
     val pages = remember { SeekableTransitionState(open) }
@@ -85,7 +85,7 @@ fun ItemList(
         rememberTransition(pages, label = "list").AnimatedContent(transitionSpec = { pageMotion(swipe, forward = targetState) }) { shown ->
             val corner by swipeCorner(swipe)
             if (shown) Surface(Modifier.fillMaxSize(), RoundedCornerShape(corner), MaterialTheme.colorScheme.background, shadowElevation = corner / 5) {
-                Page(items, picks, snackbar, onToggle, onDrag, onPick, onClose)
+                Page(items, loading, picks, snackbar, onToggle, onDrag, onPick, onClose)
             } else Box(Modifier.fillMaxSize())
         }
     }
@@ -93,7 +93,7 @@ fun ItemList(
 
 @Composable
 private fun Page(
-    items: List<MediaItem>, picks: List<String>, snackbar: SnackbarHostState,
+    items: List<MediaItem>, loading: Boolean, picks: List<String>, snackbar: SnackbarHostState,
     onToggle: (id: String) -> Unit, onDrag: (picks: List<String>) -> Unit, onPick: (ids: List<String>, on: Boolean) -> Unit, onClose: () -> Unit,
 ) {
     val named = tellApart(items.map { it.info.title })
@@ -122,7 +122,7 @@ private fun Page(
             Box(Modifier.weight(1f)) {
                 val drag = rememberDragSelect(state, foundItems.map { it.id }, onSelect = onDrag)
                 LazyColumn(Modifier.fillMaxSize().then(drag.follow), state) {
-                    val part = if (query.isEmpty()) part(items) else null
+                    val part = if (query.isEmpty() && !loading) part(items) else null
                     if (part != null) item { Text(part(), Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     items(found, key = { (_, item) -> item.id }) { (i, item, parts) ->
                         ListRow(item, name(item, named, i, items.size), parts, named, mixed, item.id in picks, { drag.start(item.id, picks) }) { onToggle(item.id) }
@@ -132,6 +132,11 @@ private fun Page(
                 SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
             }
             HorizontalDivider()
+            // Down here, so that no row moves when it comes and goes.
+            if (loading) Text(
+                loaded(items).let { if (query.isEmpty()) it else stringResource(R.string.not_all_searched, it) },
+                Modifier.padding(horizontal = 16.dp).padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             FlowRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
                 PickAll(foundItems, picks, searching = found.size < items.size, onPick)
                 Button(onClose) { Text(if (picks.isEmpty()) stringResource(R.string.done) else stringResource(R.string.done_count, picks.size)) }
@@ -154,6 +159,13 @@ fun PickAll(items: List<MediaItem>, picks: Collection<String>, searching: Boolea
             else -> stringResource(if (all) R.string.unpick_these else R.string.pick_these, items.size)
         })
     }
+}
+
+/** How many are there while others are still loading. */
+@Composable
+fun loaded(items: List<MediaItem>): String {
+    val total = items[0].total ?: Listing.UNKNOWN
+    return if (total > items.size) stringResource(R.string.loaded_of, items.size, total) else stringResource(R.string.loaded, items.size)
 }
 
 /** What to say when [items] are not all there is. */
