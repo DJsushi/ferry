@@ -242,7 +242,15 @@ one file or is no longer in the list, the list SHALL open. Going back from the p
 
 #### Scenario: Still running
 - **WHEN** four of ten videos are saved and the user taps the notification with the progress
-- **THEN** Ferry shows the page of this share with what is there so far
+- **THEN** Ferry shows the page of this share with the four files, the one being fetched and the five that are waiting
+
+#### Scenario: Running send
+- **WHEN** a send of three items goes on in the background and the user taps its notification
+- **THEN** Ferry shows the page of this send with its three items
+
+#### Scenario: Single video
+- **WHEN** a single video is being fetched and the user taps its notification
+- **THEN** the list opens, with the running video at the top
 
 #### Scenario: Ferry open on the settings
 - **WHEN** Ferry shows its settings and the user taps such a notification
