@@ -31,8 +31,8 @@
 
 - [x] 6.1 Install over the released version with files in its list; verify that all are still listed and can be sent
 - [x] 6.2 On the emulator, delete a saved file in the gallery and set the phone's date eight days ahead; verify that both rows are grey and can be downloaded again
-- [ ] 6.3 Look at the list and the settings on the emulator at 360 x 640 dp, with the largest text, in light and dark
-- [ ] 6.4 Run the full test suite, repeat 6.2 in the minified release build, and check the size of the APKs
+- [x] 6.3 Look at the list and the settings on the emulator at 360 x 640 dp, with the largest text, in light and dark
+- [x] 6.4 Run the full test suite, repeat 6.2 in the minified release build, and check the size of the APKs
 
 ## Follow-ups
 
