@@ -467,7 +467,7 @@ class RecentSearchScreenTest {
         show(videos, listOf(harbour.gone()))
         search("harbor") // a typo
         leaves("Video 1,")
-        text("File deleted").assertExists()
+        text("MP3 · Deleted").assertExists()
         button("Download again").performClick()
         assertEquals(listOf("again SAVE https://Harbour Lights"), events)
     }

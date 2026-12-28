@@ -529,7 +529,7 @@ class RecentScreenTest {
     @Test fun `a file that is gone is a grey row in its place with a button to download it again`() {
         downloads = listOf(song, video.gone())
         show()
-        text("A video").assertTextContains("Video · 720p · MP4 · File deleted") // which a screen reader reads out with the title
+        text("A video").assertTextContains("Video · 720p · MP4 · Deleted") // which a screen reader reads out with the title
         compose.onAllNodesWithContentDescription("Send").assertCountEquals(1)
         button("Download again").performClick()
         text("A video").performClick()
@@ -561,7 +561,7 @@ class RecentScreenTest {
         text("Post by natgeo").performClick()
         fun top(title: String) = text(title).getUnclippedBoundsInRoot().top
         assertTrue(top("One") < top("Two") && top("Two") < top("Three"))
-        text("Two").assertTextContains("File deleted", substring = true).performClick()
+        text("Two").assertTextContains("Deleted", substring = true).performClick()
         assertEquals("again SEND https://Two", events.last())
         text("One").performClick()
         assertEquals("open One", events.last())
@@ -570,7 +570,7 @@ class RecentScreenTest {
     @Test fun `a group without any file is one grey row for the link of the whole share`() {
         downloads = post.map { it.gone() }
         show()
-        text("Video · 720p · MP4 · File deleted").assertExists()
+        text("Video · 720p · MP4 · Deleted").assertExists()
         compose.onAllNodesWithContentDescription("3 items").assertCountEquals(1)
         button("Send").assertDoesNotExist()
         button("Download again").performClick()

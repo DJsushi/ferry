@@ -688,7 +688,7 @@ private fun DetailsLine(problem: String?, texts: List<String>, details: Details?
         }
         when (details.fate) {
             Fate.SAVED -> { icon("saved", R.drawable.ic_download); append(details.count?.let { resources.getString(R.string.saved_count, it) } ?: resources.getString(R.string.saved)) }
-            Fate.DELETED -> { icon("deleted", R.drawable.ic_delete); append(details.count?.let { resources.getString(R.string.deleted_count, it) } ?: resources.getString(R.string.file_deleted)) }
+            Fate.DELETED -> { icon("deleted", R.drawable.ic_delete); append(details.count?.let { resources.getString(R.string.deleted_count, it) } ?: resources.getString(R.string.filter_deleted)) }
             Fate.SENT -> { // only a screen reader says it
                 icons["sent"] = InlineTextContent(Placeholder(0.sp, 1.sp, PlaceholderVerticalAlign.TextCenter)) {}
                 appendInlineContent("sent", " · ${resources.getString(R.string.filter_sent)}")
