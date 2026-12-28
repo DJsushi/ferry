@@ -6,7 +6,7 @@
 
 ## 2. Groups and files
 
-- [ ] 2.1 Tell the row of the other list that belongs to a row; verify unit tests written first: group, file, failures of a share, header, running share
+- [x] 2.1 Tell the row of the other list that belongs to a row; verify unit tests written first: group, file, failures of a share, header, running share
 - [ ] 2.2 Go there when the switch is used; verify UI tests written first: each scenario, also at the end of the list, and that existing tests about places still pass
 
 ## 3. Integration

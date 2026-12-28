@@ -532,6 +532,12 @@ internal fun rows(files: List<Download>?, groups: List<List<Download>>, together
     }
 }
 
+/** The key of the first of the [others], the rows of the other list, that belongs to the same share as the row [key] of these [rows]. A header or a running share has the same one there. */
+internal fun counterpart(key: String, rows: Map<String, List<Download>>, others: Map<String, List<Download>>): String? {
+    val job = (rows[key] ?: return key)[0].job
+    return others.entries.find { (_, files) -> files[0].job == job }?.key
+}
+
 /** The one job that tries all of these again. */
 private fun List<Download>.singleRetry(): UUID? = map { it.failed?.retry }.distinct().singleOrNull()
 
