@@ -2,7 +2,7 @@
 
 ## 1. Before anything is built
 
-- [ ] 1.1 The user reads the proposal and says yes to building, also to changing these two existing tests: in `RecentScreenTest`, "the question mark opens the help, but not over a group or a selection" (it moves to the settings), and in `RecentSearchScreenTest`, "an empty list has no search, nor has a share's page"
+- [x] 1.1 The user reads the proposal and says yes to building, also to changing these two existing tests: in `RecentScreenTest`, "the question mark opens the help, but not over a group or a selection" (it moves to the settings), and in `RecentSearchScreenTest`, "an empty list has no search, nor has a share's page"
   (the page has one now)
 
 ## 2. Icons

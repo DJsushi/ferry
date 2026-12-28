@@ -2,7 +2,7 @@
 
 ## 1. Before anything is built
 
-- [ ] 1.1 The user looks at `mockup.html` and the list of tests below, and says yes to building
+- [x] 1.1 The user looks at `mockup.html` and the list of tests below, and says yes to building
 
 These existing tests expect what goes away. Only what they expect of a row's time, its place and the second line changes:
 
