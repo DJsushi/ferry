@@ -164,7 +164,7 @@ class RunningScreenTest {
         }
         running = emptyList()
         downloads = emptyList()
-        compose.onNodeWithText("Nothing downloaded lately", substring = true).assertExists()
+        compose.onNodeWithText("Nothing downloaded yet", substring = true).assertExists()
     }
 
     @Test fun `a share that starts shows also in a list longer than the screen, if that is at its top`() {

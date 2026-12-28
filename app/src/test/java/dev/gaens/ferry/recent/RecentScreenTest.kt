@@ -478,9 +478,9 @@ class RecentScreenTest {
     @Test fun `the empty state shows only once the list is read`() {
         downloads = null
         show()
-        text("Nothing downloaded lately").assertDoesNotExist()
+        text("Nothing downloaded yet").assertDoesNotExist()
         downloads = emptyList()
-        text("Nothing downloaded lately").assertExists()
+        text("Nothing downloaded yet").assertExists()
         text("Share the link to Ferry").assertExists()
     }
 

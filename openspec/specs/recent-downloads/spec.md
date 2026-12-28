@@ -322,7 +322,7 @@ fit on a screen 800 dp high.
 - **THEN** its row is as high as the others and the title ends in "…"
 
 ### Requirement: Empty list
-While nothing was downloaded lately, the list SHALL say so and show the three steps of the help screen.
+While nothing was downloaded yet, the list SHALL say so and show the three steps of the help screen.
 
 #### Scenario: First start
 - **WHEN** the user opens Ferry for the first time
