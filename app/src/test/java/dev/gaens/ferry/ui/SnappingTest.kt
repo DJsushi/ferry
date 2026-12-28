@@ -43,5 +43,5 @@ class SnappingTest {
 
     @Test fun `the plate moves like the mock-up while the finger is pulled in fast`() = pull(4f)
 
-    @Test fun `the plate moves like the mock-up while the finger is pulled in slowly`() = pull(1.5f)
+    @Test fun `the plate moves like the mock-up while the finger is pulled in slowly`() = pull(1.8f)
 }

@@ -35,8 +35,8 @@ The list moves with the finger's way up or down, multiplied by a factor that dep
 | Scale | From | Back below | Factor |
 |---|---|---|---|
 | small | 0 dp | | 3 |
-| medium | 44 dp | 34 dp | the middle of the other two, as a ratio |
-| large | 88 dp | 78 dp | what is left of the list divided by what is left of the finger's way, so the end can always be reached |
+| medium | 51 dp | 27 dp | the middle of the other two, as a ratio |
+| large | 95 dp | 71 dp | what is left of the list divided by what is left of the finger's way, so the end can always be reached |
 
 A scale is laid once, when it begins: through the finger's height and the place of the list at that moment, with one factor above and one below. Until the next change each height stands for one place. A finger above or below the handle's way counts as at its end. So the labels stand still
 while the finger moves, and moving back leads back to the same row. The prototype worked the factor out anew at each movement, and labels would have drifted.
@@ -47,7 +47,8 @@ In languages from right to left all of this is mirrored: the handle is at the le
 *Alternative:* 1.5 or 5 for the small scale. Tried in the mock-up: 1.5 is no faster than a swipe, and at 5 a row is only 11 dp of the finger's way. The user chose 3, which is 19 dp.
 *Alternative:* a joystick, where holding still scrolls on. Stopping at a date would be a matter of luck.
 
-The scales began at 34 and 68 dp first, with the plate at 114 and 150 dp. On a phone the user found them a little too close together, on 2026-12-28.
+The scales began at 34 and 68 dp first, with the plate at 114 and 150 dp, and ended 10 dp further out. On a phone the user found them a little too close together, and a thumb that drifts sideways while it scrolls changed them by accident.
+Now 24 dp lie between beginning and end. The user is content with both, on 2026-12-28.
 
 ### The plate
 76 dp wide, with the short month and the year in the theme's main colour, and one to three arrows above and below, as many as the scale is large. Its middle is at the finger's height. It has one place for each scale, so that one feels

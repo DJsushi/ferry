@@ -48,7 +48,7 @@ of the finger SHALL always lead to the same place.
 - **THEN** the list is where it was
 
 #### Scenario: Between two scales
-- **WHEN** the finger trembles where one scale changes to the next
+- **WHEN** a scale has just changed and the finger drifts back sideways by 20 dp while it scrolls
 - **THEN** the scale does not switch back and forth
 
 #### Scenario: Selecting

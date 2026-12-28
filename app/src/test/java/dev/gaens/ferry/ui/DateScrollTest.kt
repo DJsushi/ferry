@@ -130,15 +130,15 @@ class DateScrollTest {
     }
 
     @Test fun `pulling inwards goes through the scales and back`() {
-        assertEquals(listOf(0, 0, 1, 1, 2, 2), sizes(0f, 43f, 44f, 87f, 88f, 300f))
-        assertEquals(listOf(2, 2, 1, 1, 0, 0), sizes(300f, 78f, 77f, 34f, 33f, 0f))
+        assertEquals(listOf(0, 0, 1, 1, 2, 2), sizes(0f, 50f, 51f, 94f, 95f, 300f))
+        assertEquals(listOf(2, 2, 1, 1, 0, 0), sizes(300f, 71f, 70f, 27f, 26f, 0f))
         assertEquals(listOf(2, 0), sizes(100f, 0f)) // in one step
     }
 
-    @Test fun `a trembling finger does not switch back and forth`() {
-        assertEquals(listOf(1, 1, 1, 1), sizes(45f, 43f, 45f, 40f))
-        assertEquals(listOf(2, 2, 2, 2), sizes(89f, 86f, 90f, 80f))
-        assertEquals(listOf(0, 0, 0), sizes(43f, 40f, 43f))
+    @Test fun `a finger that drifts sideways does not switch back and forth`() {
+        assertEquals(listOf(1, 1, 1, 1), sizes(52f, 40f, 52f, 28f))
+        assertEquals(listOf(2, 2, 2, 2), sizes(96f, 80f, 96f, 72f))
+        assertEquals(listOf(0, 0, 0), sizes(50f, 28f, 50f))
     }
 
     private fun sizes(vararg inwards: Float) = inwards.asList().runningFold(scale(0, 300f, 5000f)) { scale, it -> scale.pulled(it, 300f) }.drop(1).map { it.size }
@@ -241,14 +241,14 @@ class DateScrollTest {
     // Plate
 
     @Test fun `the plate has one place for each scale and gives way a little between them`() {
-        assertEquals(listOf(78f, 124f, 170f), listOf(plateEdge(0, 0f), plateEdge(1, 44f), plateEdge(2, 88f)))
+        assertEquals(listOf(78f, 124f, 170f), listOf(plateEdge(0, 0f), plateEdge(1, 51f), plateEdge(2, 95f)))
         assertEquals(78 + 14 * (1 - Math.exp(-0.5)).toFloat(), plateEdge(0, 20f), 0.01f)
-        assertTrue(plateEdge(0, 43f) < 124 && plateEdge(1, 87f) < 170)
+        assertTrue(plateEdge(0, 50f) < 124 && plateEdge(1, 94f) < 170)
     }
 
     @Test fun `the plate never comes closer to the edge than its place`() {
         assertEquals(78f, plateEdge(0, -30f), 0f)
-        assertEquals(124f, plateEdge(1, 35f), 0f)
+        assertEquals(124f, plateEdge(1, 28f), 0f)
     }
 
     @Test fun `the plate is never further in than 14 dp past its last place`() {
