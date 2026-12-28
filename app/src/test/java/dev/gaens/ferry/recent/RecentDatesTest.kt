@@ -261,4 +261,16 @@ class RecentDatesTest {
         inside("A very long title").performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(title) }
         assertTrue(title.single().isLineEllipsized(0))
     }
+
+    @Test fun `a group's row says its number only on the picture, where a screen reader reads it`() {
+        show(post("2026-12-27 09:00"))
+        text("A post").assertTextEquals("A post", "09:00", "reddit.com · Sent")
+        compose.onAllNodesWithContentDescription("3 items").assertCountEquals(1)
+    }
+
+    @Test fun `a screen reader hears the number of a group without a title once, as its title`() {
+        show(post("2026-12-27 09:00", title = null))
+        text("3 items").assertTextEquals("3 items", "09:00", "reddit.com · Sent")
+        compose.onAllNodesWithContentDescription("3 items").assertCountEquals(0)
+    }
 }

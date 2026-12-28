@@ -23,3 +23,7 @@
 - [ ] 4.2 Run the full test suite and look at the list in the minified release build
 
 ## Follow-ups
+
+- [ ] 3.3 needs a yes. Two more checks in `RecentScreenTest`, from `keep-links`, expect the number in the second line: "3 items · 1 deleted · instagram.com · Sent" and "3 items · Files deleted · instagram.com · Sent".
+  By the spec they would become "1 deleted · instagram.com · Sent" and "Files deleted · instagram.com · Sent". Until then groups with a deleted file keep their number there, and a screen reader hears it from there only. All
+  other groups follow the spec. After the yes: drop `|| gone == 0` in `groupDetails` and `&& files.none { it.gone }` where the row gets its `count`, both in `RecentScreen.kt`.

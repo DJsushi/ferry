@@ -76,6 +76,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -274,6 +275,8 @@ fun RecentScreen(
                                         },
                                         onLongClick = { drag.start(key, selected) }, onSend = { onSend(files.filterNot { it.gone }) },
                                         gone = gone, onAgain = { again(files) }.takeIf { files.link() != null },
+                                        // Unless the text says it.
+                                        count = if (files[0].post != null && files.none { it.gone }) stringResource(R.string.items, files.size) else null,
                                         times = if (header != null) context.times(files.used(), now) else emptyList(),
                                     )
                                 }
@@ -329,8 +332,8 @@ private fun groupDetails(group: List<Download>): String {
     val site = group[0].site
     val gone = group.count { it.gone }
     return listOfNotNull(
-        // Without a title the count stands in its place.
-        if (group[0].post == null) null else stringResource(R.string.items, group.size),
+        // Without a title the count stands in its place, and else on the picture.
+        if (group[0].post == null || gone == 0) null else stringResource(R.string.items, group.size),
         when (gone) { 0 -> null; group.size -> stringResource(R.string.files_deleted); else -> stringResource(R.string.deleted_count, gone) },
         // A send may include files that were saved before.
         if (group.all { it.action == group[0].action }) source(group[0]) else site,
@@ -343,13 +346,13 @@ private fun source(file: Download) = stringResource(if (file.action == ShareActi
 
 /**
  * [checked] is null unless the user is selecting. A group has the [thumbnails] of all its files. One that is [gone] is grey and has
- * [onAgain], where that is possible, in place of [onSend]. At the end of each line stands one of the [times].
+ * [onAgain], where that is possible, in place of [onSend]. A screen reader hears [count] for the number on the pictures. At the end of each line stands one of the [times].
  */
 @Composable
 fun Entry(
     modifier: Modifier, thumbnails: List<String?>, title: String, details: String, checked: Boolean? = null,
     onClick: () -> Unit, onLongClick: (() -> Unit)? = null, onSend: () -> Unit, gone: Boolean = false, onAgain: (() -> Unit)? = null,
-    times: List<String> = emptyList(),
+    count: String? = null, times: List<String> = emptyList(),
 ) = Row(
     modifier.fillMaxWidth().heightIn(min = 56.dp)
         .selectable(checked, onLongClick, onClick)
@@ -359,7 +362,7 @@ fun Entry(
     AnimatedVisibility(checked != null, enter = expandHorizontally(spatial()) + fadeIn(effects()), exit = shrinkHorizontally(spatial()) + fadeOut(fastEffects())) {
         Checkbox(checked == true, onCheckedChange = null, Modifier.padding(end = 16.dp))
     }
-    if (thumbnails.size == 1) Thumbnail(thumbnails[0], gone) else Stack(thumbnails, gone)
+    if (thumbnails.size == 1) Thumbnail(thumbnails[0], gone) else Stack(thumbnails, gone, count)
     Column(Modifier.weight(1f).padding(start = 12.dp)) {
         Line(title, times.getOrNull(0), MaterialTheme.typography.bodyLarge, if (gone) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified)
         Line(details, times.getOrNull(1), MaterialTheme.typography.bodySmall, MaterialTheme.colorScheme.onSurfaceVariant)
@@ -391,13 +394,12 @@ private fun Thumbnail(url: String?, gone: Boolean, modifier: Modifier = Modifier
 
 /** The first picture over the second, with how many there are. As big as a single one, so that all rows line up. */
 @Composable
-private fun Stack(thumbnails: List<String?>, gone: Boolean) = Box(Modifier.size(40.dp)) {
+private fun Stack(thumbnails: List<String?>, gone: Boolean, count: String?) = Box(Modifier.size(40.dp)) {
     val colors = MaterialTheme.colorScheme
     Thumbnail(thumbnails[1], gone, Modifier.size(32.dp).align(Alignment.TopEnd))
     // The edge keeps two similar pictures apart.
     Thumbnail(thumbnails[0], gone, Modifier.align(Alignment.BottomStart).size(34.dp).background(colors.background, MaterialTheme.shapes.small).padding(top = 2.dp, end = 2.dp))
-    // The second line says it already.
-    Badge(Modifier.align(Alignment.BottomEnd).offset(4.dp, 2.dp).testTag("count").clearAndSetSemantics {},
+    Badge(Modifier.align(Alignment.BottomEnd).offset(4.dp, 2.dp).testTag("count").clearAndSetSemantics { if (count != null) contentDescription = count },
         if (gone) colors.surfaceVariant else colors.primary, if (gone) colors.onSurfaceVariant else colors.onPrimary) { Text("${thumbnails.size}") }
 }
 

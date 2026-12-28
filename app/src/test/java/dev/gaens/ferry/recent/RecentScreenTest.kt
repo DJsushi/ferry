@@ -107,7 +107,7 @@ class RecentScreenTest {
     @Test fun `a post is one row that sends all of its files in order`() {
         downloads = listOf(video) + post
         show()
-        text("3 items · instagram.com · Sent").assertExists()
+        text("Post by natgeo").assertTextContains("instagram.com · Sent")
         text("Two").assertDoesNotExist()
         compose.onAllNodesWithContentDescription("Send")[1].performClick()
         assertEquals(listOf("send One, Two, Three"), events)
@@ -261,7 +261,7 @@ class RecentScreenTest {
         assertEquals(listOf("remove One, Two, Three"), events)
         text("Post by natgeo").assertDoesNotExist()
         compose.onNodeWithText("Undo").performClick()
-        text("3 items · instagram.com · Sent").assertExists()
+        text("Post by natgeo").assertTextContains("instagram.com · Sent")
     }
 
     @Test fun `dragging selects groups and single files alike`() {
