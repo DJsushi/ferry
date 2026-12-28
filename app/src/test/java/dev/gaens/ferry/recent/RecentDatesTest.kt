@@ -264,7 +264,7 @@ class RecentDatesTest {
 
     @Test fun `without the button the time keeps away from the edge`() {
         show(listOf(file("New", "2026-12-27 14:32"), file("Gone", "2026-12-27 13:31").copy(location = null)))
-        assertEquals(344.dp, inside("13:31").getUnclippedBoundsInRoot().right)
+        for (time in listOf("14:32", "13:31")) assertEquals(308.dp, inside(time).getUnclippedBoundsInRoot().right)
         text("New").performTouchInput { longClick() }
         for (time in listOf("14:32", "13:31")) assertEquals(344.dp, inside(time).getUnclippedBoundsInRoot().right)
     }
@@ -284,6 +284,13 @@ class RecentDatesTest {
             val button = compose.onNodeWithContentDescription("Send").getUnclippedBoundsInRoot()
             halfway("14 Nov").near((button.top + button.bottom) / 2)
         }
+    }
+
+    @Test fun `below a month the date ends at the same place with and without a button`() {
+        show(listOf(file("Sent", "2026-11-14 18:05"), file("Gone", "2026-11-14 18:04").copy(location = null)))
+        val (sent, gone) = compose.onAllNodesWithText("14 Nov", useUnmergedTree = true).run { get(0).getUnclippedBoundsInRoot() to get(1).getUnclippedBoundsInRoot() }
+        assertEquals(sent.right, gone.right)
+        assertTrue(sent.top < gone.top)
     }
 
     @Test fun `a group's row says its number only on the picture, where a screen reader reads it`() {

@@ -15,7 +15,7 @@ These existing tests expect what goes away. Only what they expect of a row's tim
 
 - [x] 2.1 Tell the one text of a row from its time; verify unit tests written first: the seventh and the eighth day, 12 and 24 hours, a second language, a time in the future
 - [x] 2.2 Show it in the list and in the results of a search, level with the button; verify UI tests written first: each scenario, the middle of both at the same height, also that rows stay equally high and that nine rows and three headers fit
-- [ ] 2.3 Keep the space of the button in rows without one; verify a UI test written first, also while selecting
+- [x] 2.3 Keep the space of the button in rows without one; verify a UI test written first, also while selecting
 
 ## 3. The second line
 

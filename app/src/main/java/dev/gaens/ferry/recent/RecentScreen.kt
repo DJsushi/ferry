@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
@@ -678,7 +679,7 @@ fun Entry(
     problem: String? = null, broken: Boolean = false, offer: Pair<String, () -> Unit>? = null,
 ) {
     val button = if (gone) onAgain ?: offer?.second else onSend
-    val end by animateDpAsState(if (button != null && checked == null) 4.dp else 16.dp, spatial(), label = "end")
+    val end by animateDpAsState(if (checked == null) 4.dp else 16.dp, spatial(), label = "end")
     Row(
         modifier.fillMaxWidth().heightIn(min = 56.dp)
             .selectable(checked, onLongClick, onClick)
@@ -699,8 +700,9 @@ fun Entry(
             }, MaterialTheme.typography.bodySmall, MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (time != null) Text(time, Modifier.padding(start = 8.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1)
-        if (button != null) AnimatedVisibility(checked == null, enter = expandHorizontally(spatial()) + fadeIn(effects()), exit = shrinkHorizontally(spatial()) + fadeOut(fastEffects())) {
-            if (offer != null && gone && onAgain == null) TextButton(button) { Text(offer.first) }
+        AnimatedVisibility(checked == null, enter = expandHorizontally(spatial()) + fadeIn(effects()), exit = shrinkHorizontally(spatial()) + fadeOut(fastEffects())) {
+            if (button == null) Spacer(Modifier.width(48.dp)) // as wide as the buttons, so that all times end at one place
+            else if (offer != null && gone && onAgain == null) TextButton(button) { Text(offer.first) }
             else IconButton(button) {
                 if (gone) Icon(painterResource(R.drawable.ic_download), stringResource(R.string.download_again))
                 else Icon(painterResource(R.drawable.ic_send), stringResource(R.string.action_send))
