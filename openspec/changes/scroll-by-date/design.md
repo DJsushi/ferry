@@ -33,13 +33,14 @@ The list moves with the finger's way up or down, multiplied by a factor that dep
 
 | Scale | From | Back below | Factor |
 |---|---|---|---|
-| small | 0 dp | | 1.5 |
+| small | 0 dp | | 3 |
 | medium | 34 dp | 24 dp | the middle of the other two, as a ratio |
 | large | 68 dp | 58 dp | what is left of the list divided by what is left of the finger's way, so the end can always be reached |
 
 A scale is laid once, when it begins: through the finger's height and the place of the list at that moment, with one factor above and one below. Until the next change each height stands for one place. So the labels stand still
 while the finger moves, and moving back leads back to the same row. The prototype worked the factor out anew at each movement, and labels would have drifted.
 *Alternative:* the finger's height is the place in the list, as in Google Photos. Simpler, and enough for months, but in a list of 2,000 rows each dp skips about three.
+*Alternative:* 1.5 or 5 for the small scale. Tried in the mock-up: 1.5 is no faster than a swipe, and at 5 a row is only 11 dp of the finger's way. The user chose 3, which is 19 dp.
 *Alternative:* a joystick, where holding still scrolls on. Stopping at a date would be a matter of luck.
 
 ### The plate

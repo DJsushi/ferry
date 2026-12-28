@@ -33,7 +33,7 @@ of the finger SHALL always lead to the same place.
 
 #### Scenario: Exact
 - **WHEN** the user grabs the handle and moves the finger down by the height of a row
-- **THEN** the list moves by one or two rows
+- **THEN** the list moves by about three rows
 
 #### Scenario: To the end
 - **WHEN** the list has 2,000 rows and the user pulls inwards to the large scale and then moves to the bottom

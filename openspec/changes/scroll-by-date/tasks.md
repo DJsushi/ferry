@@ -4,7 +4,7 @@
 
 - [x] 1.1 Archive `show-dates`, which this change builds on; verify that `openspec validate scroll-by-date --strict` passes afterwards
 - [ ] 1.2 The user tries `mockup.html` on a phone and says whether plate, labels, distances and hint are right; note what changes in `design.md`. Nothing below starts before. Tried on 2026-12-28 and found right, but for snapping and
-  arrows, which were added then and wait for a yes
+  arrows, which were added then, and a small scale twice as fast, for which the user chose the factor 3. Waits for the yes to build
 - [ ] 1.3 Write the pure parts: place for a row and back, taken from the prototype; one scale through a height and a place, and back; the change between scales; which labels are shown; where the plate stands and how far it gives way. Verify unit tests written
   first: ends of the list, exact at the small scale, there and back, no jump when moving sideways or changing the scale, no switching back and forth, days, months, years, one year only, the plate never further in than 14 dp past its last place
 - [ ] 1.4 Build handle, plate, labels and hint with these, and give the user a test build with a long made-up list; verify that they are content with it on a phone, and note the final numbers in `design.md`. Nothing below starts before
