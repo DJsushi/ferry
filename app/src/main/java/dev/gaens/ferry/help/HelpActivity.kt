@@ -16,6 +16,7 @@ import androidx.annotation.RequiresApi
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import dev.gaens.ferry.MainActivity
 import dev.gaens.ferry.R
 import dev.gaens.ferry.fetch.Notifications
 import dev.gaens.ferry.fetch.Quiet
@@ -36,6 +37,7 @@ class HelpActivity : ComponentActivity() {
             HelpScreen(
                 quiet, onQuiet = ::openSettings, onBack = ::finish,
                 onTile = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) ::addTile else null,
+                onDone = if (intent.getBooleanExtra(FIRST, false)) ::confirm else null,
             )
         }
     }
@@ -66,6 +68,12 @@ class HelpActivity : ComponentActivity() {
         }
     }
 
+    private fun confirm() {
+        FirstStart(this).confirm()
+        startActivity(MainActivity.intent(this))
+        finish()
+    }
+
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     private fun addTile() = getSystemService(StatusBarManager::class.java).requestAddTileService(
         ComponentName(this, PasteTile::class.java), getString(R.string.tile_name), Icon.createWithResource(this, R.drawable.ic_paste), mainExecutor,
@@ -80,8 +88,16 @@ class HelpActivity : ComponentActivity() {
     }
 
     companion object {
+        private const val FIRST = "first"
+
         fun open(context: Context, motion: Motion) = context.startActivity(
             Intent(context, HelpActivity::class.java).addFlags(if (motion.enabled) 0 else Intent.FLAG_ACTIVITY_NO_ANIMATION),
+        )
+
+        /** In place of the list, which comes with "Got it". There is only one, also when a notification has opened the list over it. */
+        fun openFirst(context: Context) = context.startActivity(
+            Intent(context, HelpActivity::class.java).putExtra(FIRST, true)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NO_ANIMATION),
         )
     }
 }

@@ -3,6 +3,7 @@ package dev.gaens.ferry
 import android.app.Application
 import android.content.Intent
 import android.os.Bundle
+import android.os.Looper
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +32,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 
 /** What a tap on a notification shows. */
@@ -166,12 +169,15 @@ class MainActivityTest {
     }
 
     @Test fun `each intent asks once`() {
+        val started = mutableListOf<ActivityController<MainActivity>>()
+        fun start(intent: Intent, state: Bundle? = null) = Robolectric.buildActivity(MainActivity::class.java, intent).create(state).also { started += it }
         val notification = MainActivity.intent(app, 7)
-        val first = Robolectric.buildActivity(MainActivity::class.java, notification).create()
-        assertEquals(7, first.get().asked)
-        assertNull("turned", Robolectric.buildActivity(MainActivity::class.java, notification).create(Bundle()).get().asked)
+        assertEquals(7, start(notification).get().asked)
+        assertNull("turned", start(notification, Bundle()).get().asked)
         val again = Intent(notification).addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)
-        assertNull("from the recent apps", Robolectric.buildActivity(MainActivity::class.java, again).create().get().asked)
-        assertEquals("already open", 8, first.newIntent(MainActivity.intent(app, 8)).get().asked)
+        assertNull("from the recent apps", start(again).get().asked)
+        assertEquals("already open", 8, started[0].newIntent(MainActivity.intent(app, 8)).get().asked)
+        started.forEach { it.destroy() }
+        shadowOf(Looper.getMainLooper()).idle() // or Compose would not draw in later tests
     }
 }

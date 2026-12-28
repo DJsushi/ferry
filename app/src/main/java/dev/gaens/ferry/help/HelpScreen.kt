@@ -18,11 +18,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.BottomAppBarDefaults
 import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.Button
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -71,14 +74,23 @@ import dev.gaens.ferry.share.SheetState
 import dev.gaens.ferry.share.SupportedApp
 import dev.gaens.ferry.ui.theme.FerryTheme
 
-/** What Ferry is for and how to use it. Without [quiet] there is no row about Do Not Disturb; without [onTile] the user has to add the tile by hand. */
+/**
+ * What Ferry is for and how to use it. Without [quiet] there is no row about Do Not Disturb; without [onTile] the user has to add the tile by hand.
+ * [onDone] is for the first start, when there is nothing to go back to.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HelpScreen(quiet: Quiet?, onQuiet: () -> Unit, onBack: () -> Unit, onTile: (() -> Unit)? = null) = Scaffold(topBar = {
+fun HelpScreen(quiet: Quiet?, onQuiet: () -> Unit, onBack: () -> Unit, onTile: (() -> Unit)? = null, onDone: (() -> Unit)? = null) = Scaffold(topBar = {
     CenterAlignedTopAppBar(
         title = { Text(stringResource(R.string.help_title)) },
-        navigationIcon = { IconButton(onBack) { Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back)) } },
+        navigationIcon = { if (onDone == null) IconButton(onBack) { Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back)) } },
     )
+}, bottomBar = {
+    if (onDone != null) Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+        Box(Modifier.fillMaxWidth().windowInsetsPadding(BottomAppBarDefaults.windowInsets).padding(horizontal = 16.dp, vertical = 12.dp), Alignment.Center) {
+            Button(onDone, Modifier.widthIn(max = 528.dp).fillMaxWidth()) { Text(stringResource(R.string.got_it)) }
+        }
+    }
 }) { padding ->
     Box(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(padding), Alignment.TopCenter) {
         Column(Modifier.widthIn(max = 560.dp).padding(bottom = 24.dp)) {

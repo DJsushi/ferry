@@ -34,6 +34,7 @@ import dev.gaens.ferry.account.SignInActivity
 import dev.gaens.ferry.delivery.SentFiles
 import dev.gaens.ferry.delivery.commonMimeType
 import dev.gaens.ferry.delivery.viewFile
+import dev.gaens.ferry.help.FirstStart
 import dev.gaens.ferry.help.HelpActivity
 import dev.gaens.ferry.paste.PasteActivity
 import dev.gaens.ferry.recent.Download
@@ -59,6 +60,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (helpFirst(intent)) return
         // The same intent comes again when the screen is turned or Ferry is opened from the recent apps.
         if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) asked = job(intent)
         enableEdgeToEdge()
@@ -102,7 +104,17 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        asked = job(intent)
+        if (!helpFirst(intent)) asked = job(intent)
+    }
+
+    /** Goes to the help in place of the list, unless a notification asked for a share. */
+    private fun helpFirst(intent: Intent): Boolean {
+        val first = FirstStart(this).due && job(intent) == null
+        if (first) {
+            HelpActivity.openFirst(this)
+            finish()
+        }
+        return first
     }
 
     override fun onStart() {

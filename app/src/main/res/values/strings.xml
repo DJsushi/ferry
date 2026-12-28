@@ -159,6 +159,7 @@
     <string name="animations">Animations</string>
     <string name="help_title">How Ferry works</string>
     <string name="help_intro">Ferry gets the video, photo or song behind a link, so you can keep it or send the file itself.</string>
+    <string name="got_it">Got it</string>
     <string name="step_share">Share the link to Ferry</string>
     <string name="step_share_how">In any app, tap Share and pick “Ferry Save” to keep the file on your phone, or “Ferry Send” to pass it on to a chat. If the app can only copy the link, tap “Paste link” in Ferry.</string>
     <string name="step_choose">Choose what you want</string>

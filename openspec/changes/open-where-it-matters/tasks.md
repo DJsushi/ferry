@@ -11,9 +11,9 @@
 
 ## 3. First start
 
-- [ ] 3.1 Decide whether the help comes first; verify unit tests written first: new installation, update, confirmed, left with back, started by a notification
-- [ ] 3.2 Show the help with "Got it" and without the arrow; verify UI tests written first, also that the button is in sight at 360 x 640 dp with the largest text and covers nothing at the end of the page
-- [ ] 3.3 On the emulator, install afresh and go through both ways out of the help, then install the released version and update it; verify that nothing flashes up before the help and that the update goes straight to the list
+- [x] 3.1 Decide whether the help comes first; verify unit tests written first: new installation, update, confirmed, left with back, started by a notification
+- [x] 3.2 Show the help with "Got it" and without the arrow; verify UI tests written first, also that the button is in sight at 360 x 640 dp with the largest text and covers nothing at the end of the page
+- [x] 3.3 On the emulator, install afresh and go through both ways out of the help, then install the released version and update it; verify that nothing flashes up before the help and that the update goes straight to the list
 
 ## 4. Integration
 

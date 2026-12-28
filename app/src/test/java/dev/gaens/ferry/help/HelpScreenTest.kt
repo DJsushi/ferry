@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
@@ -20,16 +21,23 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.gaens.ferry.fetch.Quiet
 import dev.gaens.ferry.share.SupportedApp
 import dev.gaens.ferry.ui.theme.FerryTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
 class HelpScreenTest {
@@ -38,8 +46,9 @@ class HelpScreenTest {
     private var quiet by mutableStateOf<Quiet?>(Quiet(INTERRUPTION_FILTER_ALL, false, null))
     private val events = mutableListOf<String>()
     private var onTile: (() -> Unit)? = null
+    private var onDone: (() -> Unit)? = null
 
-    private fun show() = compose.setContent { FerryTheme { HelpScreen(quiet, { events += "settings" }, { events += "back" }, onTile) } }
+    private fun show() = compose.setContent { FerryTheme { HelpScreen(quiet, { events += "settings" }, { events += "back" }, onTile, onDone) } }
     private fun text(text: String) = compose.onNodeWithText(text, substring = true)
 
     @Test fun `it tells the two entries apart and what does not work`() {
@@ -49,6 +58,35 @@ class HelpScreenTest {
         text("finds the same song on YouTube Music").assertExists()
         compose.onNodeWithContentDescription("Back").performClick()
         assertEquals(listOf("back"), events)
+    }
+
+    @Test fun `at the first start a button leads on, and there is no arrow`() {
+        onDone = { events += "done" }
+        show()
+        compose.onNodeWithContentDescription("Back").assertDoesNotExist()
+        compose.onNodeWithText("Got it").performClick()
+        assertEquals(listOf("done"), events)
+    }
+
+    @Test fun `opened by hand it has no such button`() {
+        show()
+        compose.onNodeWithText("Got it").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Back").assertExists()
+    }
+
+    @Test @Config(qualifiers = "w360dp-h640dp") fun `the button is always in sight and covers nothing at the end`() {
+        RuntimeEnvironment.setFontScale(2f)
+        onDone = {}
+        show()
+        val button = compose.onNodeWithText("Got it")
+        button.assertIsDisplayed()
+        val top = button.getUnclippedBoundsInRoot().top
+        assertTrue("$top", top > 500.dp)
+        repeat(40) { compose.onRoot().performTouchInput { swipeUp(centerY, 0f) } }
+        button.assertIsDisplayed()
+        assertEquals(top, button.getUnclippedBoundsInRoot().top)
+        val end = text("From other sites Ferry gets what everyone can see").getUnclippedBoundsInRoot().bottom
+        assertTrue("$end is above $top", end < top && end > top - 100.dp)
     }
 
     @Test fun `the examples offer nothing to press`() {
