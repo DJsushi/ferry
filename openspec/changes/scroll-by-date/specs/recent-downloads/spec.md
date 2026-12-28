@@ -108,19 +108,23 @@ while the scale stays. Each change of the scale SHALL change them and come with 
 - **THEN** the new labels stand in their places at once
 
 ### Requirement: Hint for pulling inwards
-Until the user has changed the scale once, Ferry SHALL show a short hint near the finger that pulling inwards gives bigger steps, but SHALL do so for the first three times the handle is held only. The
-hint SHALL disappear as soon as the scale changes, and SHALL NOT cover the plate.
+Until the user has reached the large scale once, Ferry SHALL show a short hint near the finger that pulling inwards gives bigger steps, but SHALL do so for the first three times the handle is held only. At the
+medium scale the hint SHALL say that pulling further gives even bigger ones. It SHALL disappear as soon as the large scale is reached, and SHALL NOT cover the plate.
 
 #### Scenario: First time
 - **WHEN** the user holds the handle for the first time
 - **THEN** a moment later the hint "Pull inwards for bigger steps" shows, with a dot that moves inwards
 
+#### Scenario: Halfway
+- **WHEN** the hint shows and the user pulls inwards to the medium scale
+- **THEN** the hint stays and says "Pull further for even bigger steps"
+
 #### Scenario: Understood
-- **WHEN** the user pulls inwards until the scale changes
+- **WHEN** the user pulls inwards to the large scale
 - **THEN** the hint disappears and never shows again, also after Ferry was closed
 
 #### Scenario: Ignored
-- **WHEN** the user has held the handle three times without pulling inwards
+- **WHEN** the user has held the handle three times without reaching the large scale
 - **THEN** the hint does not show the fourth time
 
 ### Requirement: No back while holding

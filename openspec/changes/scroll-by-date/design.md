@@ -68,8 +68,10 @@ of them are within reach, else days, and those without room are left out. The fi
 When the scale changes, the labels move as if it was zoomed: old ones go on to their new height while they fade, new ones come from their old height. With animations off they change at once.
 
 ### The hint
-A pill near the finger, "Pull inwards for bigger steps", with a dot that slides inwards. It comes 350 ms after the handle was grabbed and goes with the first change of the scale. From then on it never shows again. Without such
-a change it shows for the first three times the handle is held, so that it does not become a nuisance. A flag in Ferry's settings store keeps this. With animations off the dot stands still.
+A pill near the finger, "Pull inwards for bigger steps", with a dot that slides inwards. It comes 350 ms after the handle was grabbed. At the medium scale it says "Pull further for even bigger steps", and it goes when the large
+scale is reached. From then on it never shows again. Until then it shows for the first three times the handle is held, so that it does not become a nuisance. A flag in Ferry's settings store keeps this. With animations off the dot stands still.
+The user asked for the second step on 2026-12-28, after the mock-up, where the hint still goes with the first change.
+*Alternative:* let it go with the first change of the scale. Then nobody is told that there is a third scale.
 *Alternative:* explain it on the help page. Nobody looks there for a gesture they do not know of.
 
 ### Back while holding
