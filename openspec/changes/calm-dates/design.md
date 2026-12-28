@@ -23,6 +23,10 @@ Recent entries are looked for by day, older ones rather by month, as `show-dates
 ### The time of older entries goes
 "14 Nov, 18:05" would take a third of the title's width on a small phone, and a second line for the time is what looks crowded now. The list is ordered by time in any case.
 
+### Level with the button
+Beside the title alone the time hangs above the middle of the button, which shows most where title and details are short. The user noticed it in the mock-up on 2026-12-28. Halfway up the row both stand on one line.
+The second line loses about 45 dp to it. What it says of a file fits beside that at 360 dp, but for a deleted one "Sent" or "Saved" is cut off there.
+
 ### Rows without a button keep its space
 Else the text jumps to the edge there. The titles of these rows lose 36 dp. While the user selects, all buttons are gone and all texts stand at the edge, as before.
 

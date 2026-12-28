@@ -3,13 +3,13 @@
 ## Why
 
 The rows of older entries carry two short texts at their end, the date beside the title and the time below it, while recent rows have the time in the date's place. In rows without a button both stand further out. So the right side of
-the list looks restless, and the second text takes width from the details.
+the list looks restless.
 
 The details themselves are one long text, "open.spotify.com · Sent · Audio · 320k · MP3", which has to be read word by word.
 
 ## What Changes
 
-- Each row shows one short text at the end of its title line: the time below the header of a day, the date below that of a month. The second line has its whole width for the details.
+- Each row shows one short text beside its two lines, level with the button: the time below the header of a day, the date below that of a month.
 - The time of day of entries older than a week is no longer in the list. The page of a share still shows it. A single file has no page, so its time cannot be looked up any more.
 - The text stands at the same place in rows without a button, as those of deleted files that Ferry has no link for.
 - The site's logo stands in a corner of the picture, in its own colour, in place of the address in the second line.

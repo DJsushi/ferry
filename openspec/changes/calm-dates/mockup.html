@@ -86,8 +86,8 @@ return[has('deleted')&&[icon('gone'),'Deleted'],!corner&&[name],(corner?!audio:h
 .filter(Boolean).map(p=>`<span>${p.join('')}</span>`).join('')}
 const draw=(id,look)=>{const old=look=='now';let last='';document.getElementById(id).innerHTML=all.map(([d,t,title,more,n,gone])=>{
 const h=head(d),week=ago(d)<7,top=h==last?'':`<h3>${h}</h3>`;last=h
-return top+`<div class="row${gone?' gone'+(old?' edge':''):''}"><div class="pic">${look=='corner'?`${disc(from(more))}${icon(from(more))}</div>`:''}${n?`<i>${n}</i>`:''}</div><div class="text"><div class="line"><b>${title}</b><time>${week?t:short(d)}</time></div>${
-old?`<div class="line"><span>${more}</span>${week?'':`<time>${t}</time>`}</div>`:`<div class="bits${look=='chips'?' chip':''}">${parts(more,look)}</div>`}</div>${gone?(old?'':'<div class="btn"></div>'):send}</div>`}).join('')}
+return top+`<div class="row${gone?' gone'+(old?' edge':''):''}"><div class="pic">${look=='corner'?`${disc(from(more))}${icon(from(more))}</div>`:''}${n?`<i>${n}</i>`:''}</div><div class="text"><div class="line"><b>${title}</b>${old?`<time>${week?t:short(d)}</time>`:''}</div>${
+old?`<div class="line"><span>${more}</span>${week?'':`<time>${t}</time>`}</div>`:`<div class="bits${look=='chips'?' chip':''}">${parts(more,look)}</div>`}</div>${old?'':`<time>${week?t:short(d)}</time>`}${gone?(old?'':'<div class="btn"></div>'):send}</div>`}).join('')}
 draw('a','now');draw('b','corner')
 const two=document.getElementById('two'),pick=['now','corner','icons','chips'].map(i=>document.getElementById(i))
 for(const b of pick)b.onclick=()=>{two.dataset.on=b.id;if(b.id!='now')draw('b',b.id);for(const o of pick)o.setAttribute('aria-pressed',o==b)}

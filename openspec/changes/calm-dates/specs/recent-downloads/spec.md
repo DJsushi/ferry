@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Time on each row
-Each row SHALL show when it was last used, in the phone's language and its 12 or 24 hour clock: the time below the header of a day, the date without the year below that of a month. It SHALL be one text at the end of the title's line, at the same
+Each row SHALL show when it was last used, in the phone's language and its 12 or 24 hour clock: the time below the header of a day, the date without the year below that of a month. It SHALL be one text beside both lines, at half the height of the row like the button, and at the same
 place whether the row has a button or not. A
 group SHALL show the time of its file used last.
 
@@ -97,7 +97,7 @@ whose logo Ferry does not have SHALL be named at the start of the second line in
 - **THEN** its second line starts with the site's address
 
 ### Requirement: Details at a glance
-The second line of a row SHALL show, each with an icon: that files were deleted, if so; type, quality and format; and whether it was sent or saved. A photo SHALL have "Photo" in place of quality and format. What does not fit SHALL be cut off at the end.
+The second line of a row SHALL show, each with an icon: that files were deleted, if so; type, quality and format; and whether it was sent or saved. A photo SHALL have "Photo" in place of quality and format. What does not fit SHALL be cut off at the end with "…".
 A screen reader SHALL read the type too.
 
 #### Scenario: Video
