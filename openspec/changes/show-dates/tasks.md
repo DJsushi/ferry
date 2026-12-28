@@ -19,11 +19,17 @@
 
 ## 4. Integration
 
-- [ ] 4.1 Look at a full and a nearly empty list on the emulator at 360 x 640 dp, with the largest text, in light and dark; show the user the screenshots
-- [ ] 4.2 Run the full test suite and look at the list in the minified release build
+- [x] 4.1 Look at a full and a nearly empty list on the emulator at 360 x 640 dp, with the largest text, in light and dark; show the user the screenshots
+- [x] 4.2 Run the full test suite and look at the list in the minified release build
 
 ## Follow-ups
 
 - [ ] 3.3 needs a yes. Two more checks in `RecentScreenTest`, from `keep-links`, expect the number in the second line: "3 items · 1 deleted · instagram.com · Sent" and "3 items · Files deleted · instagram.com · Sent".
   By the spec they would become "1 deleted · instagram.com · Sent" and "Files deleted · instagram.com · Sent". Until then groups with a deleted file keep their number there, and a screen reader hears it from there only. All
   other groups follow the spec. After the yes: drop `|| gone == 0` in `groupDetails` and `&& files.none { it.gone }` where the row gets its `count`, both in `RecentScreen.kt`.
+- [ ] The user looks at the screenshots of 4.1. Seen on the emulator only, with made-up titles and without pictures: a full list, a page of a share and a nearly empty list at 360 x 640 dp, light and dark, normal and largest
+  text. With the largest text about ten letters of a title are left beside the time.
+- [ ] On a phone with TalkBack: a group's row is read with its number once. On the emulator the number was found on the picture as "9 items", but not listened to.
+- When the first rows of the list are removed and brought back with "Undo", the list stays where it was and they are above it, out of sight until the user scrolls up. A list that is longer than the screen did this before
+  this change too.
+- Checked with 5,000 entries in the minified build: scrolling is as smooth as before.
