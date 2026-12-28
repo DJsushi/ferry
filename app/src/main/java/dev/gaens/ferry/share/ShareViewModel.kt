@@ -16,6 +16,7 @@ import dev.gaens.ferry.media.Choice
 import dev.gaens.ferry.media.MediaInfo
 import dev.gaens.ferry.media.Options
 import dev.gaens.ferry.resolve.LinkResolver
+import dev.gaens.ferry.resolve.Listing
 import dev.gaens.ferry.resolve.LoginNeeded
 import dev.gaens.ferry.resolve.MediaItem
 import dev.gaens.ferry.resolve.ReadLinks
@@ -72,6 +73,8 @@ class ShareViewModel(
     /** A confirmed save that waits for the storage permission (Android 9 and older). */
     var pendingSave: FetchRequest? = null
     private lateinit var link: SharedLink
+    /** [link] as [links] knows it. */
+    private var address: SharedLink? = null
     private lateinit var action: ShareAction
     private var reading: Job? = null
     /** A default whose link is still being read here, so that no job knows of it yet. */
@@ -101,11 +104,12 @@ class ShareViewModel(
             }
             unread = default
             state.value = if (default != null && action == ShareAction.SEND) SheetState.Fetching(null, null) else SheetState.Loading
-            val address = canonical(link)
+            val address = canonical(link).also { address = it }
             val known = known(address)
             if (accounts != null && known != null && known.any { it.account }) return@launch needAccount(accounts)
-            val shown = known != null && (default == null || asks(known))
-            if (known != null && shown) show(ready(known, default))
+            var shown = known != null && (default == null || asks(known))
+            // Known only in part when the last share ended before the whole list was there.
+            if (known != null && shown) show(ready(known, default, loading = known.isPart()))
             if (known != null && !shown) {
                 val item = known.single()
                 if (Options.fit(default!!, item.info) in downloaded(item.id)) {
@@ -113,20 +117,40 @@ class ShareViewModel(
                     return@launch fetch(known, known, default)
                 }
             }
+            var loaded: List<MediaItem>? = null
             val items = try {
-                resolver.resolve(address)
+                resolver.resolve(address, known.orEmpty()) { part ->
+                    withContext(Dispatchers.Main.immediate) {
+                        // What is known stays until the new reading is complete, or it would shrink and grow again.
+                        if (!shown || known == null || known.isPart() && part.size > known.size) {
+                            show(ready(part, default, loading = true))
+                            loaded = part
+                            shown = true
+                        }
+                    }
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.w("FerryShare", "resolve failed", e)
-                if (shown) return@launch // the sheet goes on with what it has
+                if (shown) { // the sheet goes on with what it has
+                    loaded?.let { keep(address, it) }
+                    return@launch loadingEnds()
+                }
                 unread = null
                 return@launch if (e is LoginNeeded && accounts != null) needAccount(accounts) else fail(e)
             }
+            // Broke off before it came as far as the last time.
+            if (known != null && shown && items.isPart() && items.size < known.size) return@launch loadingEnds()
             keep(address, items)
             goOn(address, items, default, shown)
         }
     }
+
+    /** Whether more of this playlist could be loaded. */
+    private fun List<MediaItem>.isPart() = this[0].total != null && size < Listing.MAX_ITEMS
+
+    private fun loadingEnds() = state.update { if (it is SheetState.Ready) it.copy(loading = false) else it }
 
     private fun fail(e: Exception) {
         end.value = ShareEnd.Message((e as? ShareFailure)?.messageRes ?: R.string.link_unreadable)
@@ -139,8 +163,8 @@ class ShareViewModel(
             return fetch(items, items, default)
         }
         if (!shown) show(ready(items, default))
-        val sized = coroutineScope { items.map { async { it.copy(info = askSizes(it)) } }.awaitAll() }
-        keep(address, sized)
+        // Only a list's own items have no formats yet, and there may be thousands.
+        val sized = if (items.all { it.listed }) items else coroutineScope { items.map { async { it.copy(info = askSizes(it)) } }.awaitAll() }.also { keep(address, it) }
         val ready = ready(sized, default)
         // The user may have pressed the button meanwhile.
         state.update { if (it is SheetState.Ready) ready else it }
@@ -211,11 +235,11 @@ class ShareViewModel(
         state.value = ready
     }
 
-    private suspend fun ready(items: List<MediaItem>, default: Choice?): SheetState.Ready {
+    private suspend fun ready(items: List<MediaItem>, default: Choice?, loading: Boolean = false): SheetState.Ready {
         val offer = Options.offer(items.map { it.info })
         val video = items.map { it.info }.filterNot { it.photo }.maxByOrNull { it.heights.maxOrNull() ?: 0 }
         val initial = if (default != null && video != null) Options.fit(default, video) else offer.initial
-        return SheetState.Ready(items, offer.copy(initial = initial), items.associate { it.id to downloaded(it.id) })
+        return SheetState.Ready(items, offer.copy(initial = initial), items.associate { it.id to downloaded(it.id) }, loading)
     }
 
     private suspend fun keep(address: SharedLink, items: List<MediaItem>) {
@@ -248,10 +272,12 @@ class ShareViewModel(
 
     /** The sheet's action button. */
     fun confirm(picked: List<MediaItem>, choice: Choice, remember: Boolean) {
-        reading?.cancel() // at most a second read or the sizes, and the job should not wait for the engine
-        val items = (state.value as? SheetState.Ready)?.items ?: picked
+        reading?.cancel() // at most a second read, the rest of a list or the sizes, and the job should not wait for the engine
+        val ready = state.value as? SheetState.Ready
+        val items = ready?.items ?: picked
         state.value = if (action == ShareAction.SEND) SheetState.Fetching(picked.first(), null, picked.size) else SheetState.Closed
         viewModelScope.launch {
+            if (ready?.loading == true) address?.let { keep(it, items) } // where the job looks for the picks
             // Before the end: closing the activity would cancel the write.
             if (remember) defaults.set(SiteDefault(link.site, action, choice))
             fetch(items, picked, choice)

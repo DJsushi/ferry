@@ -8,11 +8,11 @@
 
 ## 2. Loading
 
-- [ ] 2.1 Let a reading report parts, and read YouTube's and SoundCloud's playlists part by part with `--lazy-playlist`; verify unit tests written first on saved output: parts in order, the total, an item listed twice, a failure after the first part; and on the emulator that the first items show before the last are read
-- [ ] 2.2 Read Spotify playlists of up to 10,000 songs in parts; verify unit tests written first: 500 songs, more than 10,000, a failure at song 700
-- [ ] 2.3 Ask only for the details of songs not known from the last time; verify a unit test written first: two of 502 songs are new, two requests
-- [ ] 2.4 Keep a known playlist whole while it is read again, and what is loaded when "Download" stops the loading; verify tests of `ShareViewModel` written first: no shrinking, a reading that breaks off, a download of picks from a part
-- [ ] 2.5 Keep TikTok profiles at 300; verify a unit test of the engine's options written first
+- [x] 2.1 Let a reading report parts, and read YouTube's and SoundCloud's playlists part by part with `--lazy-playlist`; verify unit tests written first on saved output: parts in order, the total, an item listed twice, a failure after the first part; and on the emulator that the first items show before the last are read
+- [x] 2.2 Read Spotify playlists of up to 10,000 songs in parts; verify unit tests written first: 500 songs, more than 10,000, a failure at song 700
+- [x] 2.3 Ask only for the details of songs not known from the last time; verify a unit test written first: two of 502 songs are new, two requests
+- [x] 2.4 Keep a known playlist whole while it is read again, and what is loaded when "Download" stops the loading; verify tests of `ShareViewModel` written first: no shrinking, a reading that breaks off, a download of picks from a part
+- [x] 2.5 Keep TikTok profiles at 300; verify a unit test of the engine's options written first
 
 ## 3. The sheet and the list
 

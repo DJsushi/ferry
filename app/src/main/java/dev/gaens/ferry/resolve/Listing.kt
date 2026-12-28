@@ -6,17 +6,32 @@ import com.yausername.youtubedl_android.mapper.VideoInfo
 import dev.gaens.ferry.media.MediaInfo
 import dev.gaens.ferry.media.Options
 import dev.gaens.ferry.media.Stream
+import dev.gaens.ferry.resolve.soundcloud.SoundCloudSet
 
 /** Reads what yt-dlp prints about a link with [OPTIONS]: one line of JSON per item. */
 object Listing {
     /** Playlist videos come without formats, because reading each would take seconds. */
     val OPTIONS = listOf("--dump-json", "--flat-playlist", "--no-playlist", "--ignore-errors")
-    // shortcut: a longer playlist ends here, load more on demand when someone needs it
-    const val MAX_ITEMS = 300
+    /** As many as a Spotify playlist can hold. A channel can have more, and some lists have no end. */
+    const val MAX_ITEMS = 10_000
+    /** For the sites whose lists yt-dlp reads item by item with all formats, as it does with TikTok's profiles: a request for about 30. */
+    private const val MAX_READ = 300
+    /** `MediaItem.total` where the site does not tell it. */
+    const val UNKNOWN = 0
+    private val YOUTUBE = setOf("youtube.com", "youtu.be", "music.youtube.com")
+
+    /** Whether yt-dlp lists the playlists of [site] page by page, for [Playlist]. */
+    fun inParts(site: String) = site in YOUTUBE || SoundCloudSet.covers(site)
+
+    /** Where a playlist of [site] ends. */
+    fun limit(site: String) = if (inParts(site)) listOf("--playlist-end", "$MAX_ITEMS", "--lazy-playlist") else listOf("--playlist-end", "$MAX_READ")
+
 
     private val JSON = YoutubeDL.objectMapper
     /** Sites with sound only, for items whose formats are not known yet. */
     private val AUDIO_SITES = listOf("Soundcloud", "Bandcamp", "Audiomack", "Mixcloud")
+
+    private val HEIGHTS = Options.HEIGHTS.toSet()
 
     private val PHOTO_SITES = listOf("Instagram", "twitter")
 
@@ -32,7 +47,7 @@ object Listing {
         .distinctBy { it.id } // a playlist may hold a video twice
         .toList()
 
-    private fun item(json: JsonNode, url: String, site: String): MediaItem {
+    internal fun item(json: JsonNode, url: String, site: String): MediaItem {
         val pictures = json["thumbnails"]?.mapNotNull { it.text("url") }.orEmpty()
         val index = json["playlist_index"]?.asInt(1) ?: 1
         if (json.text("_type") in listOf("url", "url_transparent")) {
@@ -42,7 +57,7 @@ object Listing {
                 // SoundCloud's sets come without titles, but a track's address holds its name.
                 title = json.text("title") ?: own.substringBefore('?').substringAfterLast('/').replace('-', ' ').takeIf { key == "Soundcloud" }.orEmpty(),
                 thumbnail = json.text("thumbnail") ?: pictures.lastOrNull(), site = site,
-                hasVideo = AUDIO_SITES.none { key.startsWith(it) }, heights = Options.HEIGHTS.toSet(), audioCodec = null, videoCodec = null,
+                hasVideo = AUDIO_SITES.none { key.startsWith(it) }, heights = HEIGHTS, audioCodec = null, videoCodec = null,
                 duration = json["duration"]?.asInt()?.takeIf { it > 0 },
             )
             return MediaItem(own, info, id = json.text("id")?.let { "${key.lowercase()} $it" } ?: own, post = json.text("playlist_title"), listed = true)

@@ -138,6 +138,13 @@ class ListingTest {
         assertEquals(emptyList<MediaItem>(), x("", "[twitter] Extracting URL\nnot base64!\n"))
     }
 
+    @Test fun `only sites that list a playlist page by page are asked for a whole one`() {
+        for (site in listOf("youtube.com", "youtu.be", "music.youtube.com", "soundcloud.com", "on.soundcloud.com"))
+            assertEquals(site, listOf("--playlist-end", "10000", "--lazy-playlist"), Listing.limit(site))
+        for (site in listOf("tiktok.com", "vm.tiktok.com", "instagram.com", "x.com", "facebook.com"))
+            assertEquals(site, listOf("--playlist-end", "300"), Listing.limit(site))
+    }
+
     @Test fun `one choice fits each item`() {
         val hd = Choice(MediaType.VIDEO, Quality.Height(1080), Format.MP4)
         val videos = Listing.parse(out("instagram_videos"), POST, "instagram.com")

@@ -15,13 +15,13 @@ import org.junit.Test
 
 class FetchRequestTest {
     private val choice = Choice(MediaType.VIDEO, Quality.Height(720), Format.MP4)
-    private val items = (1..Listing.MAX_ITEMS).map {
+    private val items = (1..MAX_PICKS).map {
         MediaItem("https://example.com/${"x".repeat(200)}/$it", MediaInfo("Title $it", null, "example.com", true, setOf(720), null, null), id = "site $it")
     }
 
     @Test fun `a job's input holds a whole playlist`() {
         val request = FetchRequest.of(ShareAction.SAVE, choice, "https://example.com/list", items, items)
-        assertEquals(Listing.MAX_ITEMS, request.picks.toSet().size)
+        assertEquals(MAX_PICKS, request.picks.toSet().size)
         assertEquals(request, FetchRequest.from(request.toData())) // WorkManager throws above 10 KB
     }
 

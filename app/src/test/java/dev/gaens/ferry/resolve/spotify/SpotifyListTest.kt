@@ -20,14 +20,15 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class SpotifyListTest {
     private fun file(name: String) = File("src/test/resources/spotify/$name").readText()
+    private val parts = mutableListOf<List<MediaItem>>()
     private val asked = Collections.synchronizedList(mutableListOf<String>())
 
     /** Reads a list from saved answers; [rest] and [song] stand in for Spotify's player addresses. */
     private fun read(
         type: String, page: String?, rest: () -> String? = { throw IOException("429") }, song: (String) -> String? = { file("song.json") },
-        public: () -> String? = { """<meta name="music:song_count" content="150"/>""" },
+        public: () -> String? = { """<meta name="music:song_count" content="150"/>""" }, known: List<MediaItem> = emptyList(),
     ): List<MediaItem> = runBlocking {
-        SpotifyList.read(SharedLink.Kind.SpotifyList(type, "abc")) { address, token ->
+        SpotifyList.read(SharedLink.Kind.SpotifyList(type, "abc"), known, { parts += it }) { address, token ->
             asked += address
             when {
                 address == "https://open.spotify.com/embed/$type/abc" -> page
@@ -97,7 +98,7 @@ class SpotifyListTest {
         assertEquals(184, items[100].info.duration)
         assertEquals("All Out 80s", items[149].post)
         assertTrue(items.all { it.total == null })
-        assertTrue(asked.any { it.endsWith("/playlist/v2/playlist/abc?from=100&length=200") })
+        assertTrue(asked.any { it.endsWith("/playlist/v2/playlist/abc?from=100&length=9900") })
         assertTrue("https://open.spotify.com/playlist/abc" !in asked)
     }
 
@@ -136,11 +137,49 @@ class SpotifyListTest {
         assertNull(items[0].total)
     }
 
-    @Test fun `no more than 300 songs, and the total is told`() {
-        val ids = (0 until 200).joinToString(",") { """{"uri": "spotify:track:${"%022d".format(it)}"}""" }
-        val items = read("playlist", file("playlist.embed.html"), { """{"length": 500, "contents": {"items": [$ids]}}""" }, ::songNumbered)
-        assertEquals(300, items.size)
-        assertEquals(500, items[0].total)
+    /** What Spotify tells about a playlist of [length] songs after the first 100. */
+    private fun rest(length: Int) =
+        (100 until minOf(length, 10_000)).joinToString(",", """{"length": $length, "contents": {"items": [""", "]}}") { """{"uri": "spotify:track:${id(it)}"}""" }
+    private fun id(n: Int) = "%022d".format(n)
+    private val song = file("song.json")
+    private fun long(length: Int, known: List<MediaItem> = emptyList(), song: (String) -> String? = { this.song }) =
+        read("playlist", file("playlist.embed.html"), { rest(length) }, song, known = known)
+    private fun details() = asked.filter { "/metadata/" in it }
+
+    @Test fun `a playlist with 500 songs comes in parts, in Spotify's order`() {
+        val items = long(500)
+        assertEquals(500, items.size)
+        assertEquals((100 until 500).map { "spotify ${id(it)}" }, items.drop(100).map { it.id })
+        assertTrue(items.all { it.total == null })
+        assertEquals(listOf(100, 200, 300, 400), parts.map { it.size })
+        for (part in parts) assertEquals(items.take(part.size).map { it.id }, part.map { it.id })
+        assertTrue(parts.all { it[0].total == 500 })
+        assertEquals(1, asked.count { "/playlist/v2/" in it })
+    }
+
+    @Test fun `no more than 10,000 songs, and the total is told`() {
+        val items = long(11_000)
+        assertEquals(10_000, items.size)
+        assertEquals(11_000, items[0].total)
+    }
+
+    @Test fun `when Spotify refuses at song 700 the ones before it stay, and it is asked no more`() {
+        val from = SpotifyList.hex(id(700))
+        val items = long(2000) { address -> if (address.substringAfterLast('/').substringBefore('?') >= from) throw IOException("429") else song }
+        assertEquals(700, items.size)
+        assertEquals(2000, items[0].total)
+        val refused = details().count { it.substringAfterLast('/').substringBefore('?') >= from }
+        assertTrue("$refused", refused <= 2 * 8 + 8) // each twice, of those that were under way
+    }
+
+    @Test fun `only new songs are asked for`() {
+        val known = long(500)
+        asked.clear()
+        parts.clear()
+        val items = long(502, known)
+        assertEquals(502, items.size)
+        assertEquals(listOf(500, 501).map { SpotifyList.hex(id(it)) }, details().map { it.substringAfterLast('/').substringBefore('?') }.sorted())
+        assertEquals(known, items.take(500))
     }
 
     @Test fun `a song listed twice is offered once`() {

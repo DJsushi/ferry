@@ -110,8 +110,8 @@ import kotlinx.coroutines.launch
 /** What the sheet shows: still reading the link, the item with its offer, or a send under way. */
 sealed interface SheetState {
     data object Loading : SheetState
-    /** [downloaded] are the choices whose file Ferry already has, for each `MediaItem.id`. */
-    data class Ready(val items: List<MediaItem>, val offer: Offer, val downloaded: Map<String, Set<Choice>> = emptyMap()) : SheetState {
+    /** [downloaded] are the choices whose file Ferry already has, for each `MediaItem.id`. While [loading], more [items] come in at the end. */
+    data class Ready(val items: List<MediaItem>, val offer: Offer, val downloaded: Map<String, Set<Choice>> = emptyMap(), val loading: Boolean = false) : SheetState {
         val item get() = items.first()
     }
     /**

@@ -52,6 +52,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import dev.gaens.ferry.R
+import dev.gaens.ferry.resolve.Listing
 import dev.gaens.ferry.resolve.MediaItem
 import dev.gaens.ferry.resolve.tellApart
 import dev.gaens.ferry.search.Finds
@@ -157,5 +158,5 @@ fun PickAll(items: List<MediaItem>, picks: Collection<String>, searching: Boolea
 
 /** What to say when [items] are not all there is. */
 fun part(items: List<MediaItem>): (@Composable () -> String)? = items[0].let { first ->
-    first.total?.let { { stringResource(R.string.first_of, items.size, it) } } ?: if (first.top) ({ stringResource(R.string.most_played) }) else null
+    first.total?.let { { if (it == Listing.UNKNOWN) stringResource(R.string.first_ones, items.size) else stringResource(R.string.first_of, items.size, it) } } ?: if (first.top) ({ stringResource(R.string.most_played) }) else null
 }

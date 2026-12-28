@@ -10,6 +10,9 @@ import dev.gaens.ferry.media.SizeEstimate
 import dev.gaens.ferry.resolve.MediaItem
 import dev.gaens.ferry.share.ShareAction
 
+/** How many items one share can fetch: 100 songs take a phone about 40 minutes, and Android lets a job run for six hours a day. */
+const val MAX_PICKS = 100
+
 /**
  * One item to fetch: the URL yt-dlp gets, and what Ferry knows better than yt-dlp does. A null
  * [cover], [artist], [album], [year] or [number] leaves the source's own.

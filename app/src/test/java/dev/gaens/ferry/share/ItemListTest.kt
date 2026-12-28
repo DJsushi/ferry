@@ -328,6 +328,11 @@ class ItemListTest {
         compose.onNode(hasText("The first 4 of 150") and hasAnyAncestor(hasScrollToNodeAction())).assertIsDisplayed()
     }
 
+    @Test fun `where the site does not tell how many there are, it says only how many are offered`() {
+        share(album.map { it.copy(total = 0) })
+        there("The first 4")
+    }
+
     @Test fun `an artist's songs are the most played`() {
         share(album.map { it.copy(top = true) })
         there("The artist's most played songs")

@@ -64,7 +64,8 @@ class ShareActivity : ComponentActivity() {
                     { if (it.account) StreamSizes.ask(it.info, SignedInPage.agent(applicationContext)) else StreamSizes.ask(it.info) },
                     RecentDownloads.of(applicationContext)::choices, ReadLinks.of(applicationContext), Resolver::canonical,
                     Accounts.of(applicationContext), { Resolver.withAccount(applicationContext, it) },
-                ) { Resolver.resolve(applicationContext, it) }
+                    resolver = Resolver.of(applicationContext),
+                )
             }
         }
     }

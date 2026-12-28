@@ -14,7 +14,10 @@ class ReadLinks(private val dir: File) {
     fun put(url: String, items: List<MediaItem>) {
         runCatching {
             dir.mkdirs()
-            ObjectOutputStream(file(url).outputStream().buffered()).use { it.writeObject(items.toTypedArray()) }
+            // Two may write at once: the reading that has just ended, and a download that begins with what is on screen.
+            val new = File.createTempFile("new", null, dir)
+            ObjectOutputStream(new.outputStream().buffered()).use { it.writeObject(items.toTypedArray()) }
+            new.renameTo(file(url))
         }
     }
 
