@@ -3,16 +3,16 @@
 ## 1. The movement first
 
 - [x] 1.1 Archive `show-dates`, which this change builds on; verify that `openspec validate scroll-by-date --strict` passes afterwards
-- [ ] 1.2 The user tries `mockup.html` on a phone and says whether plate, labels, distances and hint are right; note what changes in `design.md`. Nothing below starts before. Tried on 2026-12-28 and found right, but for snapping and
-  arrows, which were added then, and a small scale twice as fast, for which the user chose the factor 3. Waits for the yes to build
+- [x] 1.2 The user tries `mockup.html` on a phone and says whether plate, labels, distances and hint are right; note what changes in `design.md`. Done on 2026-12-28, with snapping, arrows and the small scale at 3. The user said yes to
+  building
 - [ ] 1.3 Write the pure parts: place for a row and back, taken from the prototype; one scale through a height and a place, and back; the change between scales; which labels are shown; where the plate stands and how far it gives way. Verify unit tests written
-  first: ends of the list, exact at the small scale, there and back, no jump when moving sideways or changing the scale, no switching back and forth, days, months, years, one year only, the plate never further in than 14 dp past its last place
+  first: ends of the list, exact at the small scale, there and back, no jump when moving sideways or changing the scale, no switching back and forth, rows added while held, a part without a date, days, months, years, one year only, the plate never further in than 14 dp past its last place
 - [ ] 1.4 Build handle, plate, labels and hint with these, and give the user a test build with a long made-up list; verify that they are content with it on a phone, and note the final numbers in `design.md`. Nothing below starts before
 
 ## 2. Handle
 
 - [ ] 2.1 Show the handle from three screens on and hide it after two seconds; verify UI tests written first: long, short, a share's page, results of a search, above "Paste link", right-to-left languages
-- [ ] 2.2 Scroll by jumping to rows; verify a UI test written first for the scenarios about scrolling, and measure on the emulator with 5,000 rows that fast scrolling does not stutter
+- [ ] 2.2 Scroll by jumping to rows; verify UI tests written first for the scenarios about scrolling, also that running rows are as high as others with normal and largest text, and measure on the emulator with 5,000 rows that fast scrolling does not stutter
 - [ ] 2.3 Reserve the handle's area and ignore back while it is held; verify UI tests written first, and by hand with gestures and with buttons, from both edges, also right as the handle appears and vanishes
 
 ## 3. Plate, labels and hint

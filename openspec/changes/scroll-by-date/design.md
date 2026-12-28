@@ -7,7 +7,8 @@ See proposal.md for the motivation. What is there already:
 - All animations in Ferry go through `Motion`, which turns them off with Ferry's setting or Android's.
 - The "Paste link" button stands at the bottom right, and each row has its button at the right edge.
 - Swiping inwards from either edge is Android's back gesture. Since Android 10 an app can reserve up to 200 dp of each edge for itself.
-- `RecentScreen` has three scroll states: groups, files and the results of a search.
+- `RecentScreen` has three scroll states: groups, files and the results of a search. Rows and headers come from `parts`, keyed by `headerKey`; at the end stands an empty item of 88 dp for "Paste link".
+- Running shares stand above the first date under a header "Downloading", and items being retried show in their old place. Both are `RunningRow`s and came after the prototype.
 
 What was tried, and what was wrong:
 
@@ -17,8 +18,8 @@ What was tried, and what was wrong:
 | A flat blob above the finger, its speed growing steadily, its label changing between day, month and year | not centred, too long and too narrow; the label changed all the time, and nobody could tell the speed |
 | A round blob of 86 dp with one to three arrows, built as a prototype on the branch `scroll-by-date` | on a phone the thumb covered the month |
 
-The user liked the plain plate that the last one showed with animations off, and the labels with years in Google Photos. `mockup.html` beside this file puts both together and holds the exact sizes, springs and times. The user tried
-it on 2026-12-28: plate, distances, labels and hint are right. The plate then followed the finger all the way inwards; snapping and the arrows were added after that.
+The user liked the plain plate that the last one showed with animations off, and the labels with years in Google Photos. `mockup.html` beside this file puts both together and holds the exact sizes, springs and times, with the slowest speed at 3; its switch for that was only for choosing. The user tried
+it on 2026-12-28: plate, distances, labels and hint are right. The plate then followed the finger all the way inwards; snapping, the arrows and the faster small scale were added after that, and the user agreed.
 
 ## Goals / Non-Goals
 
@@ -37,8 +38,11 @@ The list moves with the finger's way up or down, multiplied by a factor that dep
 | medium | 34 dp | 24 dp | the middle of the other two, as a ratio |
 | large | 68 dp | 58 dp | what is left of the list divided by what is left of the finger's way, so the end can always be reached |
 
-A scale is laid once, when it begins: through the finger's height and the place of the list at that moment, with one factor above and one below. Until the next change each height stands for one place. So the labels stand still
+A scale is laid once, when it begins: through the finger's height and the place of the list at that moment, with one factor above and one below. Until the next change each height stands for one place. A finger above or below the handle's way counts as at its end. So the labels stand still
 while the finger moves, and moving back leads back to the same row. The prototype worked the factor out anew at each movement, and labels would have drifted.
+When rows come or go meanwhile, such as a finished download, the topmost row stays where it is and the same scale is laid anew from there, with new labels. The plate does not snap and nothing vibrates.
+
+In languages from right to left all of this is mirrored: the handle is at the left edge, and inwards is to the right.
 *Alternative:* the finger's height is the place in the list, as in Google Photos. Simpler, and enough for months, but in a list of 2,000 rows each dp skips about three.
 *Alternative:* 1.5 or 5 for the small scale. Tried in the mock-up: 1.5 is no faster than a swipe, and at 5 a row is only 11 dp of the finger's way. The user chose 3, which is 19 dp.
 *Alternative:* a joystick, where holding still scrolls on. Stopping at a date would be a matter of luck.
@@ -58,8 +62,8 @@ where the scale began. So one feels that there is more to come, and at the third
 *Alternative:* follow the finger all the way, so that it never covers the plate. Tried: it stretches too far, and nothing tells which scale is on.
 
 ### The labels
-They stand in a column with the plate and mark where each day, month or year begins. Shown is the finest unit of which at least 60 % and at least four labels find room, 34 dp apart. Where none does, months are shown, or days in a list of
-less than four months, and those without room are left out. The first month of each year also says the year and is kept before others. No label shows within 15 dp of the plate.
+They stand in a column with the plate and mark where each day, month or year begins. Shown is the finest unit of which at least 60 % and at least four labels find room, 34 dp apart. Where none does, months are shown if at least four
+of them are within reach, else days, and those without room are left out. The first month of each year also says the year and is kept before others. No label shows within 15 dp of the plate.
 
 When the scale changes, the labels move as if it was zoomed: old ones go on to their new height while they fade, new ones come from their old height. With animations off they change at once.
 
@@ -75,12 +79,15 @@ Without the handle on the screen, back works from both edges as ever.
 
 ### Jump by row, not by distance
 Scrolling a lazy list by a long distance builds every row on the way. All rows are equally high, and so are all headers, so the place is computed and the list jumps to the row and its offset.
+Running rows have the same least height, 56 dp, but another content; whether they are really as high as the others, also with the largest text, is checked first. If not, their height counts on its own.
+"Downloading" is a part like any other, without a label. While it is at the top, the plate and the handle say the month of the first row with a date.
 
 ### When it appears
-From three screens of content on. It ends above "Paste link". It does not take part in selecting: a selection stays while scrolling with it. Screen readers do not see it, as they move by headings.
+From three screens of content on, which is about 30 to 35 rows on a normal phone. Rows count, not files, so "Files" gets there sooner than "Groups". It ends above "Paste link". It does not take part in selecting: a selection stays while scrolling with it. Screen readers do not see it, as they move by headings.
 
 ### What is taken from the prototype
-The branch `scroll-by-date` has tested code for the places of rows, the change between speeds, jumping and ignoring back. That is taken over by hand; the blob, its springs and the test build are not. The branch can go once this is built.
+The branch `scroll-by-date` has tested code for the places of rows, the change between speeds, jumping and ignoring back. That is taken over by hand, as
+`RecentScreen` has changed much since; the blob, its springs and the test build are not. The branch can go once this is built.
 
 ## Risks / Trade-offs
 

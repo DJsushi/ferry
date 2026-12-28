@@ -55,6 +55,14 @@ of the finger SHALL always lead to the same place.
 - **WHEN** rows are selected and the user scrolls with the handle
 - **THEN** they stay selected and no others are
 
+#### Scenario: Download finishes meanwhile
+- **WHEN** the user holds the handle still in last spring and a download adds a row at the top
+- **THEN** the rows on the screen stay where they are, and the labels are true for the longer list
+
+#### Scenario: Running downloads
+- **WHEN** a share is being downloaded and the user scrolls to the very top with the handle
+- **THEN** its row is on the screen, and the plate says the month of the first row with a date
+
 ### Requirement: Plate beside the finger
 While the handle is held, a plate SHALL tell the month and year of the topmost row, in the same form at every scale. It SHALL show the scale with one, two or three arrows and with a place of its own for each, further inwards for a larger
 one, into which it snaps. Between these places it SHALL give way to the finger only a little, and beyond the last one it SHALL stop. The finger SHALL NOT cover it until it is pulled in further than the large scale needs.
