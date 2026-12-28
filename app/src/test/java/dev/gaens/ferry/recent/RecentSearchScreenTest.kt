@@ -1,0 +1,231 @@
+package dev.gaens.ferry.recent
+
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
+import androidx.test.espresso.Espresso
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.gaens.ferry.Tabs
+import dev.gaens.ferry.media.Choice
+import dev.gaens.ferry.media.Format
+import dev.gaens.ferry.media.MediaType
+import dev.gaens.ferry.media.Options
+import dev.gaens.ferry.media.Quality
+import dev.gaens.ferry.share.ShareAction
+import dev.gaens.ferry.ui.theme.FerryTheme
+import kotlinx.coroutines.launch
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+/** The search in the list of recent downloads. */
+@RunWith(AndroidJUnit4::class)
+@Config(qualifiers = "w360dp-h800dp")
+class RecentSearchScreenTest {
+    @get:Rule val compose = createComposeRule()
+    private val tester by lazy { StateRestorationTester(compose) }
+
+    private val mp4 = Choice(MediaType.VIDEO, Quality.Height(720), Format.MP4)
+    private val mp3 = Choice(MediaType.AUDIO, Quality.Bitrate(320), Format.MP3)
+    private var jobs = 0
+    private var time = 1_000_000L
+    /** Each older than the one before. */
+    private fun file(title: String, site: String = "youtube.com", choice: Choice = mp4, action: ShareAction = ShareAction.SEND, job: Int = ++jobs, post: String? = null, artist: String? = null) =
+        Download(title, title, site, null, choice, action, time--, "$title.x", "", job, post, artist = artist, link = "https://$title", shared = "https://share/$job")
+    private fun Download.gone() = copy(location = null)
+
+    private val videos = (1..40).map { file("Video $it,") }
+    private val harbour = file("Harbour Lights", "open.spotify.com", mp3, ShareAction.SAVE, artist = "Mira Holt")
+    private val photos = (1..9).map { file("Boat $it", "instagram.com", Options.PHOTO, job = 90, post = "Harbour towns by natgeo") }
+    private val songs = (1..50).map { file("Song $it,", "open.spotify.com", mp3, ShareAction.SAVE, job = 91, post = "A playlist") }
+
+    private var downloads by mutableStateOf<List<Download>?>(null)
+    private var grouped by mutableStateOf(true)
+    private var asked by mutableStateOf<Int?>(null)
+    private val events = mutableListOf<String>()
+
+    private fun show(vararg files: List<Download>) {
+        downloads = files.toList().flatten()
+        tester.setContent {
+            val scope = rememberCoroutineScope()
+            FerryTheme {
+                Tabs(
+                    recent = {
+                        RecentScreen(
+                            downloads, grouped, { grouped = it }, { events += "open ${it.item}" }, { files -> events += "send ${files.joinToString { it.item }}" },
+                            onRemove = { files, undone ->
+                                events += "remove ${files.joinToString { it.item }}"
+                                val before = downloads
+                                downloads = downloads!! - files.toSet()
+                                scope.launch { if (undone()) downloads = before }
+                            },
+                            onAgain = { link, action -> events += "again $action $link" },
+                            asked = asked, onAsked = { asked = null },
+                        )
+                    },
+                    settings = { Text("the settings") }, asked = asked,
+                )
+            }
+        }
+    }
+
+    private fun button(name: String) = compose.onNodeWithContentDescription(name)
+    private fun text(text: String) = compose.onNodeWithText(text, substring = true)
+    private val field get() = compose.onNode(hasSetTextAction())
+    private fun list() = compose.onNode(hasScrollToIndexAction())
+    private fun top(text: String) = text(text).getUnclippedBoundsInRoot().top
+    private fun back() { compose.waitForIdle(); Espresso.pressBack(); compose.waitForIdle() }
+    /** The finding runs beside the drawing. */
+    private fun appears(text: String) = compose.waitUntil(5000) { compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+    private fun leaves(text: String) = compose.waitUntil(5000) { compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isEmpty() }
+    private fun search(text: String) {
+        button("Search").performClick()
+        field.performTextInput(text)
+    }
+
+    // Opening and leaving
+
+    @Test fun `the search opens ready to type in, over the whole list where it is, and leaves it there`() {
+        show(videos, listOf(harbour))
+        for (mode in listOf("Groups", "Files")) {
+            text(mode).performClick()
+            list().performScrollToIndex(20)
+            val place = top("Video 22,")
+            button("Search").performClick()
+            field.assertIsFocused()
+            text("Groups").assertDoesNotExist()
+            button("Paste link").assertDoesNotExist()
+            button("How Ferry works").assertDoesNotExist()
+            text("Video 22,").assertExists()
+            field.performTextInput("harbour")
+            leaves("Video 22,")
+            text("Harbour Lights").assertExists()
+            back()
+            field.assertDoesNotExist()
+            text(mode).assertExists()
+            button("Paste link").assertExists()
+            text("Harbour Lights").assertDoesNotExist()
+            assertEquals(place, top("Video 22,"))
+        }
+    }
+
+    @Test fun `also when only the open search was scrolled`() {
+        show(videos)
+        list().performScrollToIndex(20)
+        val place = top("Video 22,")
+        button("Search").performClick()
+        list().performTouchInput { swipeDown() }
+        field.assertIsNotFocused() // which closes the keyboard
+        text("Video 22,").assertDoesNotExist()
+        button("Back").performClick()
+        assertEquals(place, top("Video 22,"))
+    }
+
+    @Test fun `a new search starts empty`() {
+        show(videos, listOf(harbour))
+        search("harbour")
+        leaves("Video 1,")
+        button("Back").performClick()
+        button("Search").performClick()
+        text("Video 1,").assertExists()
+        text("harbour").assertDoesNotExist()
+    }
+
+    @Test fun `an empty list has no search, nor has a share's page`() {
+        show(emptyList())
+        button("Search").assertDoesNotExist()
+        downloads = photos + videos
+        button("Search").assertExists()
+        text("Harbour towns").performClick()
+        button("Search").assertDoesNotExist()
+    }
+
+    @Test fun `each letter leads to the top of the results`() {
+        show(videos, songs)
+        grouped = false
+        search("video")
+        leaves("Song 1,")
+        list().performScrollToIndex(30)
+        field.performTextInput(" 3")
+        appears("Video 3,")
+        list().performScrollToIndex(9)
+        field.performTextClearance()
+        text("Video 1,").assertExists()
+    }
+
+    @Test fun `a file or a share's page leads back to the same results`() {
+        show(videos, photos, listOf(harbour))
+        search("harbour")
+        leaves("Video 1,")
+        text("Harbour Lights").performClick()
+        assertEquals(listOf("open Harbour Lights"), events)
+        text("Harbour towns").performClick()
+        text("Boat 9").assertExists()
+        text("Harbour Lights").assertDoesNotExist()
+        back()
+        field.assertIsNotFocused()
+        compose.onNode(hasSetTextAction()).assertExists()
+        text("Harbour Lights").assertExists()
+        text("Harbour towns").assertExists()
+        text("Video 1,").assertDoesNotExist()
+        back()
+        text("Video 1,").assertExists()
+    }
+
+    @Test fun `a turned screen keeps the search, the place in the results and that in the list`() {
+        show(videos, songs)
+        grouped = false
+        list().performScrollToIndex(20)
+        val place = top("Video 22,")
+        search("song")
+        leaves("Video 22,")
+        list().performScrollToIndex(30)
+        val found = top("Song 32,")
+        val files = downloads
+        downloads = null // as it is read again
+        tester.emulateSavedInstanceStateRestore()
+        downloads = files
+        appears("Song 32,")
+        assertEquals(found, top("Song 32,"))
+        field.assertExists()
+        back()
+        assertEquals(place, top("Video 22,"))
+    }
+
+    @Test fun `a notification ends the search, whether its share has a page or not`() {
+        show(videos, photos, listOf(harbour))
+        for (job in listOf(90, harbour.job)) {
+            search("video 7")
+            leaves("Harbour")
+            asked = job
+            compose.waitForIdle()
+            if (job == 90) {
+                text("Boat 9").assertExists()
+                back()
+            }
+            field.assertDoesNotExist()
+            text("Groups").assertExists()
+            text("Video 1,").assertExists()
+        }
+    }
+}

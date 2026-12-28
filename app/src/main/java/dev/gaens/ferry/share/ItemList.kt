@@ -19,8 +19,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -31,8 +29,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -43,7 +39,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
@@ -54,7 +49,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -65,6 +59,7 @@ import dev.gaens.ferry.R
 import dev.gaens.ferry.resolve.MediaItem
 import dev.gaens.ferry.resolve.tellApart
 import dev.gaens.ferry.search.Search
+import dev.gaens.ferry.search.SearchField
 import dev.gaens.ferry.ui.backSwipe
 import dev.gaens.ferry.ui.pageMotion
 import dev.gaens.ferry.ui.rememberDragSelect
@@ -124,7 +119,7 @@ private fun Page(
         Column {
             Row(Modifier.padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClose) { Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back)) }
-                if (named) SearchField(query, items.any { it.info.artist != null }, Modifier.weight(1f).padding(end = 12.dp), ::type)
+                if (named) SearchField(query, stringResource(if (items.any { it.info.artist != null }) R.string.search_artist else R.string.search_title), Modifier.weight(1f).padding(end = 12.dp), ::type)
                 else Text(items[0].post.orEmpty(), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Box(Modifier.weight(1f)) {
@@ -147,18 +142,6 @@ private fun Page(
         }
         Finds(query, found.size)
     }
-}
-
-@Composable
-private fun SearchField(query: String, artists: Boolean, modifier: Modifier, onQuery: (String) -> Unit) {
-    val focus = LocalFocusManager.current
-    TextField(
-        query, onQuery, modifier.fillMaxWidth(), singleLine = true, shape = MaterialTheme.shapes.extraLarge,
-        label = { Text(stringResource(if (artists) R.string.search_artist else R.string.search_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        trailingIcon = if (query.isEmpty()) null else ({ IconButton({ onQuery("") }) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.clear_search)) } }),
-        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search), keyboardActions = KeyboardActions { focus.clearFocus() },
-        colors = TextFieldDefaults.colors(focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent),
-    )
 }
 
 /** Tells a screen reader how many items a search left, once typing pauses. */

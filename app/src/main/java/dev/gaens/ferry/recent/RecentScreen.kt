@@ -24,15 +24,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -70,8 +73,12 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -93,6 +100,7 @@ import dev.gaens.ferry.media.Format
 import dev.gaens.ferry.media.MediaType
 import dev.gaens.ferry.media.Options
 import dev.gaens.ferry.media.Quality
+import dev.gaens.ferry.search.SearchField
 import dev.gaens.ferry.share.Choices
 import dev.gaens.ferry.share.Picture
 import dev.gaens.ferry.share.ShareAction
@@ -110,7 +118,9 @@ import dev.gaens.ferry.ui.selectable
 import dev.gaens.ferry.ui.spatial
 import dev.gaens.ferry.ui.swipeCorner
 import dev.gaens.ferry.ui.theme.FerryTheme
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -138,22 +148,69 @@ fun RecentScreen(
     /** The job of the group whose page is open. */
     var openJob by rememberSaveable { mutableStateOf<Int?>(null) }
     val open = groups.find { it[0].job == openJob }
+    var searching by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    val filtering = searching && query.isNotBlank()
+    /** What the search found last. */
+    var results by remember { mutableStateOf<Results?>(null) }
+    /** Whether the screen was turned during a search, whose results are not there again yet. */
+    var restoring by remember { mutableStateOf(filtering) }
+    val shown = results.takeIf { filtering }
     var selected by rememberSaveable { mutableStateOf(emptyList<String>()) }
-    val pickedRows = rows(open ?: downloads.orEmpty().takeIf { !grouped }, groups).filterKeys { it in selected }.values
+    val pickedRows = (shown?.rows.takeIf { open == null } ?: rows(open ?: downloads.orEmpty().takeIf { !grouped }, groups)).filterKeys { it in selected }.values
     val picked = pickedRows.flatten()
     val toSend = picked.filterNot { it.gone }
     val selecting = picked.isNotEmpty()
-    val back = { if (selecting) selected = emptyList() else openJob = null }
-    BackHandler(selecting, back)
+    BackHandler(selecting) { selected = emptyList() }
     val pages = remember { SeekableTransitionState(open?.get(0)?.job) }
     val swipe = backSwipe(pages, open?.get(0)?.job, null, enabled = open != null && !selecting) { openJob = null }
 
     // Kept while a group's page is open, so that going back leads to the same place.
     val groupsState = rememberLazyListState()
     val filesState = rememberLazyListState()
+    val now = now(clock)
+
+    // The search has a place of its own, so that leaving it leads back to where the list was.
+    val resultsState = rememberLazyListState()
+    /** Whether the results of a new text are still to come. */
+    var toTop by remember { mutableStateOf(false) }
+    val focusField = remember { FocusRequester() }
+    /** Whether the field is to come up ready to type in. */
+    var typing by remember { mutableStateOf(false) }
+    fun startSearch() {
+        val state = if (grouped) groupsState else filesState
+        resultsState.requestScrollToItem(state.firstVisibleItemIndex, state.firstVisibleItemScrollOffset)
+        searching = true
+        typing = true
+    }
+    fun type(text: String) {
+        query = text
+        toTop = true
+        if (text.isBlank()) resultsState.requestScrollToItem(0) // the whole list shows at once
+    }
+    fun endSearch() {
+        searching = false
+        query = ""
+    }
+    BackHandler(searching && !selecting && open == null) { endSearch() }
+    val focus = LocalFocusManager.current
+    LaunchedEffect(resultsState.isScrollInProgress) { if (resultsState.isScrollInProgress) focus.clearFocus() } // closes the keyboard
+    var search by remember { mutableStateOf<RecentSearch?>(null) }
+    LaunchedEffect(searching, downloads) {
+        search = if (searching && downloads != null) withContext(Dispatchers.Default) { RecentSearch(downloads) } else null
+    }
+    LaunchedEffect(search, query, grouped, now) {
+        if (filtering) results = search?.let { withContext(Dispatchers.Default) { it.results(query, grouped, now) } } ?: return@LaunchedEffect
+        else results = null
+        if (toTop) resultsState.requestScrollToItem(0)
+        toTop = false
+        restoring = false
+    }
+
     LaunchedEffect(asked, downloads == null) {
         if (asked == null || downloads == null) return@LaunchedEffect
         selected = emptyList()
+        endSearch() // the share may not be among its results
         // A single file has no page, and none may open later when more of a running save are there.
         openJob = asked.takeIf { groups.any { it.size > 1 && it[0].job == asked } }
         if (openJob == null) (if (grouped) groupsState else filesState).requestScrollToItem(0)
@@ -167,7 +224,6 @@ fun RecentScreen(
     DisposableEffect(Unit) { onDispose { snackbar.currentSnackbarData?.dismiss() } }
     val resources = LocalResources.current
     val context = LocalContext.current
-    val now = now(clock)
     fun again(row: List<Download>) {
         val link = row.link() ?: return Toast.makeText(context, R.string.link_not_stored, Toast.LENGTH_LONG).show()
         onAgain(link, row.action())
@@ -185,7 +241,7 @@ fun RecentScreen(
 
     Scaffold(
         // Each page has its own top bar, which takes care of the top.
-        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
+        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.union(WindowInsets.ime).only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
         floatingActionButton = {
             // While the buttons leave nothing is picked any more, but they keep their count.
             var count by remember { mutableIntStateOf(0) }
@@ -196,7 +252,7 @@ fun RecentScreen(
             val exit = scaleOut(spatial()) + fadeOut(fastEffects())
             Box(contentAlignment = Alignment.BottomEnd) {
                 val paste = stringResource(R.string.paste_link)
-                AnimatedVisibility(!selecting && open == null, enter = enter, exit = exit) {
+                AnimatedVisibility(!selecting && !searching && open == null, enter = enter, exit = exit) {
                     ExtendedFloatingActionButton(text = { Text(paste) }, icon = { Icon(painterResource(R.drawable.ic_paste), paste) }, onClick = onPaste)
                 }
                 AnimatedVisibility(buttons, enter = enter, exit = exit) { Row(verticalAlignment = Alignment.CenterVertically) {
@@ -227,21 +283,27 @@ fun RecentScreen(
             var group by remember { mutableStateOf<List<Download>?>(null) }
             if (job != null) groups.find { it[0].job == job }?.let { group = it }
             val selecting = selecting && job == openJob
+            val searching = searching && job == null
             val corner by swipeCorner(swipe)
             Surface(Modifier.fillMaxSize(), RoundedCornerShape(corner), MaterialTheme.colorScheme.background, shadowElevation = corner / 5) {
                 Column {
+                    val field = with(LocalDensity.current) { MaterialTheme.typography.run { bodySmall.lineHeight.toDp() + bodyLarge.lineHeight.toDp() } }
                     CenterAlignedTopAppBar(
+                        expandedHeight = if (searching) maxOf(64.dp, field + 24.dp) else 64.dp, // the field is higher with large text
                         title = {
-                            // Null for the list, which has the switch there.
+                            // Null for the list, which has the switch or the search there.
                             val title = if (!selecting) group?.let { groupTitle(it) }
                             else if (picked.size == pickedRows.size || toSend.isEmpty()) stringResource(R.string.selected_count, pickedRows.size)
                             else stringResource(R.string.selected_files_count, pickedRows.size, toSend.size)
                             // A new count alone does not fade, or it would flicker with every tap.
-                            Fade(title to selecting, key = { (text, selecting) -> if (selecting) "selecting" else text }) { (text) ->
+                            Fade(Triple(title, selecting, searching), key = { (text, selecting, searching) -> if (selecting) "selecting" else if (searching) "searching" else text }) { (text, _, searching) ->
                                 // Equally high, so that nothing moves up or down while they fade.
                                 Box(Modifier.heightIn(min = 48.dp), Alignment.Center) {
                                     if (text != null) Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    else Choices(
+                                    else if (searching) {
+                                        SearchField(query, stringResource(R.string.search_recent), Modifier.focusRequester(focusField), ::type)
+                                        LaunchedEffect(Unit) { if (typing) focusField.requestFocus(); typing = false }
+                                    } else Choices(
                                         R.string.recent_title, listOf(true, false), grouped,
                                         { stringResource(if (it) R.string.groups else R.string.files) }, modifier = Modifier.widthIn(min = 240.dp),
                                     ) { openJob = null; onGrouped(it) }
@@ -249,24 +311,30 @@ fun RecentScreen(
                             }
                         },
                         navigationIcon = {
-                            Fade(if (selecting) R.drawable.ic_remove else if (group != null) R.drawable.ic_back else null) { icon ->
-                                if (icon != null) IconButton(back) {
-                                    Icon(painterResource(icon), stringResource(if (icon == R.drawable.ic_back) R.string.back else R.string.stop_selecting))
+                            Fade(if (selecting) R.drawable.ic_remove else if (group != null || searching) R.drawable.ic_back else if (downloads.isNullOrEmpty()) null else R.drawable.ic_search) { icon ->
+                                if (icon != null) IconButton({
+                                    if (selecting) selected = emptyList() else if (group != null) openJob = null else if (searching) endSearch() else startSearch()
+                                }) {
+                                    Icon(painterResource(icon), stringResource(when (icon) { R.drawable.ic_back -> R.string.back; R.drawable.ic_search -> R.string.search; else -> R.string.stop_selecting }))
                                 }
                             }
                         },
                         actions = {
-                            Fade(!selecting && group == null) { if (it) IconButton(onHelp) { Icon(painterResource(R.drawable.ic_help), stringResource(R.string.help_title)) } }
+                            Fade(!selecting && !searching && group == null) { if (it) IconButton(onHelp) { Icon(painterResource(R.drawable.ic_help), stringResource(R.string.help_title)) } }
                         },
                     )
                     AnimatedContent(grouped, transitionSpec = { fadeThrough() }, label = "mode") { grouped ->
-                        val rows = remember(group, downloads, grouped) { rows(group ?: downloads.orEmpty().takeIf { !grouped }, groups) }
+                        val whole = remember(group, downloads, grouped) { rows(group ?: downloads.orEmpty().takeIf { !grouped }, groups) }
                         // Only the lists have headers.
-                        val parts = remember(rows, now, group == null) { rows.toList().groupBy { (_, files) -> if (group == null) headerKey(files.used(), now) else null } }
-                        val state = if (group != null) rememberLazyListState() else if (grouped) groupsState else filesState
+                        val wholeParts = remember(whole, now, group == null) { if (group == null) whole.parts(now) else mapOf(null to whole.toList()) }
+                        val found = shown.takeIf { group == null }
+                        val rows = found?.rows ?: whole
+                        val parts = found?.parts ?: wholeParts
+                        val state = if (group != null) rememberLazyListState() else if (searching) resultsState else if (grouped) groupsState else filesState
                         val drag = rememberDragSelect(state, rows.keys.toList(), covered = BUTTONS) { selected = it }
-                        LazyColumn(Modifier.fillMaxSize().then(drag.follow), state, padding) {
-                            if (downloads?.isEmpty() == true) item {
+                        // Without its rows it would forget its place.
+                        if (downloads != null && !restoring) LazyColumn(Modifier.fillMaxSize().then(drag.follow), state, padding) {
+                            if (downloads.isEmpty()) item {
                                 Column(moving().padding(16.dp)) {
                                     Text(stringResource(R.string.no_downloads), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     Steps(Modifier.padding(top = 32.dp))
@@ -306,8 +374,11 @@ fun RecentScreen(
 }
 
 /** What each row stands for, by its key: one of the [files], or a whole group where those are null. */
-private fun rows(files: List<Download>?, groups: List<List<Download>>): Map<String, List<Download>> =
+internal fun rows(files: List<Download>?, groups: List<List<Download>>): Map<String, List<Download>> =
     files?.associate { it.key to listOf(it) } ?: groups.associateBy { "${it[0].job}" }
+
+/** The rows below each header, by its key. */
+internal fun Map<String, List<Download>>.parts(now: Long) = toList().groupBy { (_, files) -> headerKey(files.used(), now) }
 
 /** The time when the list was last opened, or the day, the clock or the time zone changed. */
 @Composable

@@ -147,6 +147,8 @@
     <string name="done_count">Done · %d</string>
     <string name="search_artist">Search title or artist</string>
     <string name="search_title">Search title</string>
+    <string name="search">Search</string>
+    <string name="search_recent">Search title, artist or site</string>
     <string name="clear_search">Clear search</string>
     <string name="found_count">%d found</string>
     <string name="nothing_found">Nothing found</string>

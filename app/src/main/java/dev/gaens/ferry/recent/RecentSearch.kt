@@ -20,6 +20,11 @@ private val CHIPS = listOf(MediaType.VIDEO, MediaType.AUDIO, MediaType.PHOTO).ma
 /** The matched parts of the title of a file and of that of its post. */
 data class Marks(val title: List<IntRange>, val post: List<IntRange>)
 
+/** The rows of the list that a search left, also below their headers as in [parts]. */
+class Results(val rows: Map<String, List<Download>>, now: Long) {
+    val parts = rows.parts(now)
+}
+
 /** Finds [files] by text and chips. Slow to create when there are thousands. */
 class RecentSearch(private val files: List<Download>) {
     private val apps = files.map { SupportedApp.of(it.site)?.label }
@@ -41,6 +46,11 @@ class RecentSearch(private val files: List<Download>) {
         val kinds = chosen.groupBy { it.kind }.values
         return search.find(query).filterKeys { i -> kinds.all { kind -> kind.any { it in chips[i] } } }
             .entries.associate { (i, parts) -> files[i].key to Marks(parts[0], parts[1]) }
+    }
+
+    fun results(query: String, grouped: Boolean, now: Long): Results {
+        val found = find(query, emptySet())
+        return Results(rows(files.takeIf { !grouped }, files.groups()).only(found.keys), now)
     }
 }
 
