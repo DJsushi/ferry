@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -13,7 +14,9 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
@@ -23,6 +26,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -422,5 +426,97 @@ class RecentSearchScreenTest {
         compose.waitUntil(5000) { compose.mainClock.advanceTimeBy(100); said("13 found").fetchSemanticsNodes().isNotEmpty() }
         field.performTextInput("xyz")
         compose.waitUntil(5000) { compose.mainClock.advanceTimeBy(100); said("Nothing found").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    // Selecting
+
+    private fun longPress(title: String) = text(title).performTouchInput { longClick() }
+
+    @Test fun `all deleted ones are removed by dragging over them, and come back with undo`() {
+        val old = (1..4).map { file("Old $it", "reddit.com").gone() }
+        show(old.take(2) + videos.take(3) + old.drop(2))
+        openChips("Deleted")
+        choose("Deleted")
+        leaves("Video 1,")
+        val way = top("Old 4") - top("Old 1")
+        text("Old 1").performTouchInput {
+            down(center)
+            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+            moveBy(Offset(0f, way.toPx()))
+            up()
+        }
+        compose.onNodeWithText("4 selected").assertExists()
+        button("Remove").performClick()
+        assertEquals(listOf("remove Old 1, Old 2, Old 3, Old 4"), events)
+        appears("Nothing found")
+        chip("Deleted").assertIsSelected()
+        compose.onNodeWithText("Undo").performClick()
+        appears("Old 4")
+        text("Video 1,").assertDoesNotExist()
+        back()
+        for (i in 1..4) text("Old $i").assertExists()
+        for (i in 1..3) text("Video $i,").assertExists()
+    }
+
+    @Test fun `while selecting neither the text nor the chips can change, and back leads to the results`() {
+        show(mixed)
+        openChips("Spotify")
+        choose("Spotify")
+        field.performTextInput("harbour")
+        leaves("Harbour towns")
+        for (end in listOf({ back() }, { button("Stop selecting").performClick(); Unit })) {
+            longPress("Harbour Lights")
+            compose.onNodeWithText("1 selected").assertExists()
+            field.assertDoesNotExist()
+            chip("Spotify").assertIsNotEnabled().assertIsSelected()
+            chip("Video").assertIsNotEnabled()
+            end()
+            compose.onNodeWithText("harbour").assertExists()
+            field.assertIsNotFocused()
+            chip("Spotify").assertIsEnabled().assertIsSelected()
+            text("Harbour Lights").assertExists()
+            text("Harbour towns").assertDoesNotExist()
+        }
+    }
+
+    @Test fun `a selection of results is sent, a whole share and a single file`() {
+        show(videos, photos, songs)
+        search("harbour")
+        leaves("Video 1,")
+        longPress("Harbour towns")
+        compose.onNodeWithText("1 selected · 9 files").assertExists()
+        button("Send 9").performClick()
+        assertEquals(listOf("send ${photos.joinToString { it.item }}"), events)
+        field.performTextReplacement("song 17")
+        appears("Song 17,")
+        longPress("Song 17,")
+        button("Send 1").performClick()
+        assertEquals("send Song 17,", events.last())
+    }
+
+    @Test fun `files selected on a share's page lead back to the results too`() {
+        show(videos, photos)
+        search("natgeo")
+        leaves("Video 1,")
+        text("Harbour towns").performClick()
+        longPress("Boat 2")
+        compose.onNodeWithText("1 selected").assertExists()
+        back()
+        text("Boat 2").assertExists()
+        back()
+        compose.onNodeWithText("natgeo").assertExists()
+        text("Video 1,").assertDoesNotExist()
+    }
+
+    @Test fun `a turned screen keeps the selection in the results`() {
+        show(videos, listOf(harbour))
+        search("harbour")
+        leaves("Video 1,")
+        longPress("Harbour Lights")
+        tester.emulateSavedInstanceStateRestore()
+        appears("1 selected")
+        back()
+        compose.onNodeWithText("harbour").assertExists()
+        text("Video 1,").assertDoesNotExist()
     }
 }

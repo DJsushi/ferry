@@ -341,7 +341,7 @@ fun RecentScreen(
                             Fade(!selecting && !searching && group == null) { if (it) IconButton(onHelp) { Icon(painterResource(R.drawable.ic_help), stringResource(R.string.help_title)) } }
                         },
                     )
-                    Appear(searching && chips.isNotEmpty()) { Chips(chips, chosen) { ask(chips = if (it in chosen) chosen - it else chosen + it) } }
+                    Appear(searching && chips.isNotEmpty()) { Chips(chips, chosen, enabled = !selecting) { ask(chips = if (it in chosen) chosen - it else chosen + it) } }
                     AnimatedContent(grouped, transitionSpec = { fadeThrough() }, label = "mode") { grouped ->
                         val whole = remember(group, downloads, grouped) { rows(group ?: downloads.orEmpty().takeIf { !grouped }, groups) }
                         // Only the lists have headers.
@@ -402,13 +402,13 @@ fun RecentScreen(
 private val CHIPS = listSaver<Set<Chip>, String>({ chips -> chips.flatMap { listOf(it.kind.name, it.value) } }, { it.chunked(2) { (kind, value) -> Chip(Kind.valueOf(kind), value) }.toSet() })
 
 @Composable
-private fun Chips(chips: List<Chip>, chosen: Set<Chip>, onClick: (Chip) -> Unit) = Row(
+private fun Chips(chips: List<Chip>, chosen: Set<Chip>, enabled: Boolean, onClick: (Chip) -> Unit) = Row(
     Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), Arrangement.spacedBy(8.dp),
 ) {
     for (chip in chips) key(chip) {
         val on = chip in chosen
         FilterChip(
-            on, { onClick(chip) }, { Text(label(chip)) },
+            on, { onClick(chip) }, { Text(label(chip)) }, enabled = enabled,
             leadingIcon = if (on) ({ Icon(painterResource(R.drawable.ic_check), null, Modifier.size(FilterChipDefaults.IconSize)) }) else null,
         )
     }
