@@ -1,0 +1,13 @@
+# What Android compiles at installation, beside the rules that the libraries bring: the list of recent downloads, its rows and its handle.
+HSPLdev/gaens/ferry/media/**->**(**)**
+HSPLdev/gaens/ferry/recent/**->**(**)**
+HSPLdev/gaens/ferry/running/**->**(**)**
+HSPLdev/gaens/ferry/search/**->**(**)**
+HSPLdev/gaens/ferry/share/**->**(**)**
+HSPLdev/gaens/ferry/ui/**->**(**)**
+Ldev/gaens/ferry/media/**;
+Ldev/gaens/ferry/recent/**;
+Ldev/gaens/ferry/running/**;
+Ldev/gaens/ferry/search/**;
+Ldev/gaens/ferry/share/**;
+Ldev/gaens/ferry/ui/**;
