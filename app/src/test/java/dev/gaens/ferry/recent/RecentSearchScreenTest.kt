@@ -5,17 +5,26 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
@@ -33,6 +42,7 @@ import dev.gaens.ferry.share.ShareAction
 import dev.gaens.ferry.ui.theme.FerryTheme
 import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -227,5 +237,103 @@ class RecentSearchScreenTest {
             text("Groups").assertExists()
             text("Video 1,").assertExists()
         }
+    }
+
+    // Chips
+
+    private fun chip(name: String) = compose.onNode(hasText(name) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected))
+    /** Opens the search and waits for its chips. */
+    private fun openChips(one: String) {
+        button("Search").performClick()
+        compose.waitUntil(5000) { compose.onAllNodes(hasText(one) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected)).fetchSemanticsNodes().isNotEmpty() }
+    }
+    private fun choose(name: String) = chip(name).performScrollTo().performClick()
+    private val mixed get() = videos.take(2) + photos + harbour + file("Thunder", "reddit.com", mp3) + file("Lightning", "reddit.com", Options.PHOTO) + file("Rain", "reddit.com").gone()
+
+    @Test fun `chips of one kind widen, of different kinds narrow`() {
+        show(mixed)
+        openChips("Reddit")
+        choose("Audio")
+        appears("Thunder")
+        leaves("Video 1,")
+        text("Harbour Lights").assertExists()
+        choose("Photo")
+        appears("Lightning")
+        choose("Reddit")
+        leaves("Harbour")
+        for (title in listOf("Thunder", "Lightning")) text(title).assertExists()
+        text("Rain").assertDoesNotExist()
+        choose("Audio")
+        leaves("Thunder")
+        back()
+        openChips("Reddit")
+        chip("Photo").assertIsNotSelected() // forgotten with the search
+        text("Video 1,").assertExists()
+    }
+
+    @Test fun `deleted ones without text, and what was done`() {
+        show(mixed)
+        openChips("Deleted")
+        choose("Deleted")
+        leaves("Thunder")
+        button("Download again").performClick()
+        assertEquals(listOf("again SEND https://Rain"), events)
+        choose("Deleted")
+        choose("Saved")
+        appears("Harbour Lights")
+        leaves("Video 1,")
+        text("Thunder").assertDoesNotExist()
+    }
+
+    @Test fun `text and chip`() {
+        show(mixed)
+        openChips("Spotify")
+        choose("Spotify")
+        field.performTextInput("harbour")
+        leaves("Harbour towns")
+        text("Harbour Lights").assertExists()
+    }
+
+    @Test fun `a screen reader tells which chips are chosen`() {
+        show(mixed)
+        openChips("Video")
+        chip("Video").assertIsNotSelected().assertHasClickAction()
+        chip("Video").assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox))
+        choose("Video")
+        chip("Video").assertIsSelected()
+        chip("Audio").assertIsNotSelected()
+    }
+
+    @Test fun `only what can tell the entries apart is offered`() {
+        show(videos, listOf(file("Snow", "reddit.com")))
+        openChips("YouTube")
+        for (name in listOf("Video", "Audio", "Sent", "Deleted")) chip(name).assertDoesNotExist()
+        assertTrue(chip("YouTube").getUnclippedBoundsInRoot().left < chip("Reddit").getUnclippedBoundsInRoot().left)
+    }
+
+    @Test fun `a chip in the way can be cleared`() {
+        show(mixed)
+        openChips("Photo")
+        choose("Photo")
+        field.performTextInput("video 1")
+        appears("Nothing found")
+        text("Clear filters").performClick()
+        appears("Video 1,")
+        chip("Photo").assertIsNotSelected()
+        text("Clear filters").assertDoesNotExist()
+        field.performTextInput("zebra")
+        appears("Nothing found")
+        text("Clear filters").assertDoesNotExist()
+    }
+
+    @Test fun `a turned screen keeps the chips`() {
+        show(mixed)
+        openChips("Reddit")
+        choose("Reddit")
+        leaves("Video 1,")
+        tester.emulateSavedInstanceStateRestore()
+        appears("Thunder")
+        chip("Reddit").assertIsSelected()
+        text("Video 1,").assertDoesNotExist()
     }
 }

@@ -19,6 +19,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,15 +41,19 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Badge
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.SmallFloatingActionButton
@@ -67,6 +72,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -106,6 +112,8 @@ import dev.gaens.ferry.share.Picture
 import dev.gaens.ferry.share.ShareAction
 import dev.gaens.ferry.share.choiceSummary
 import dev.gaens.ferry.share.rememberThumbnail
+import dev.gaens.ferry.share.typeLabel
+import dev.gaens.ferry.ui.Appear
 import dev.gaens.ferry.ui.Fade
 import dev.gaens.ferry.ui.backSwipe
 import dev.gaens.ferry.ui.effects
@@ -150,7 +158,8 @@ fun RecentScreen(
     val open = groups.find { it[0].job == openJob }
     var searching by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
-    val filtering = searching && query.isNotBlank()
+    var chosen by rememberSaveable(stateSaver = CHIPS) { mutableStateOf(emptySet<Chip>()) }
+    val filtering = searching && (query.isNotBlank() || chosen.isNotEmpty())
     /** What the search found last. */
     var results by remember { mutableStateOf<Results?>(null) }
     /** Whether the screen was turned during a search, whose results are not there again yet. */
@@ -183,14 +192,16 @@ fun RecentScreen(
         searching = true
         typing = true
     }
-    fun type(text: String) {
+    fun ask(text: String = query, chips: Set<Chip> = chosen) {
         query = text
+        chosen = chips
         toTop = true
-        if (text.isBlank()) resultsState.requestScrollToItem(0) // the whole list shows at once
+        if (text.isBlank() && chips.isEmpty()) resultsState.requestScrollToItem(0) // the whole list shows at once
     }
     fun endSearch() {
         searching = false
         query = ""
+        chosen = emptySet()
     }
     BackHandler(searching && !selecting && open == null) { endSearch() }
     val focus = LocalFocusManager.current
@@ -199,13 +210,16 @@ fun RecentScreen(
     LaunchedEffect(searching, downloads) {
         search = if (searching && downloads != null) withContext(Dispatchers.Default) { RecentSearch(downloads) } else null
     }
-    LaunchedEffect(search, query, grouped, now) {
-        if (filtering) results = search?.let { withContext(Dispatchers.Default) { it.results(query, grouped, now) } } ?: return@LaunchedEffect
+    LaunchedEffect(search, query, chosen, grouped, now) {
+        if (filtering) results = search?.let { withContext(Dispatchers.Default) { it.results(query, chosen, grouped, now) } } ?: return@LaunchedEffect
         else results = null
         if (toTop) resultsState.requestScrollToItem(0)
         toTop = false
         restoring = false
     }
+
+    var chips by remember { mutableStateOf(emptyList<Chip>()) }
+    search?.let { search -> chips = remember(search, chosen) { search.chips(chosen) } } // they stay while they fold up
 
     LaunchedEffect(asked, downloads == null) {
         if (asked == null || downloads == null) return@LaunchedEffect
@@ -301,7 +315,7 @@ fun RecentScreen(
                                 Box(Modifier.heightIn(min = 48.dp), Alignment.Center) {
                                     if (text != null) Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     else if (searching) {
-                                        SearchField(query, stringResource(R.string.search_recent), Modifier.focusRequester(focusField), ::type)
+                                        SearchField(query, stringResource(R.string.search_recent), Modifier.focusRequester(focusField)) { ask(it) }
                                         LaunchedEffect(Unit) { if (typing) focusField.requestFocus(); typing = false }
                                     } else Choices(
                                         R.string.recent_title, listOf(true, false), grouped,
@@ -323,6 +337,7 @@ fun RecentScreen(
                             Fade(!selecting && !searching && group == null) { if (it) IconButton(onHelp) { Icon(painterResource(R.drawable.ic_help), stringResource(R.string.help_title)) } }
                         },
                     )
+                    Appear(searching && chips.isNotEmpty()) { Chips(chips, chosen) { ask(chips = if (it in chosen) chosen - it else chosen + it) } }
                     AnimatedContent(grouped, transitionSpec = { fadeThrough() }, label = "mode") { grouped ->
                         val whole = remember(group, downloads, grouped) { rows(group ?: downloads.orEmpty().takeIf { !grouped }, groups) }
                         // Only the lists have headers.
@@ -338,6 +353,12 @@ fun RecentScreen(
                                 Column(moving().padding(16.dp)) {
                                     Text(stringResource(R.string.no_downloads), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     Steps(Modifier.padding(top = 32.dp))
+                                }
+                            }
+                            else if (rows.isEmpty()) item {
+                                Column(moving().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                                    Text(stringResource(R.string.nothing_found), Modifier.padding(vertical = 8.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    if (chosen.isNotEmpty()) OutlinedButton({ ask(chips = emptySet()) }) { Text(stringResource(R.string.clear_filters)) }
                                 }
                             }
                             // Anew when the time zone or the 12 or 24 hours changed.
@@ -371,6 +392,29 @@ fun RecentScreen(
             }
         }
     }
+}
+
+private val CHIPS = listSaver<Set<Chip>, String>({ chips -> chips.flatMap { listOf(it.kind.name, it.value) } }, { it.chunked(2) { (kind, value) -> Chip(Kind.valueOf(kind), value) }.toSet() })
+
+@Composable
+private fun Chips(chips: List<Chip>, chosen: Set<Chip>, onClick: (Chip) -> Unit) = Row(
+    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), Arrangement.spacedBy(8.dp),
+) {
+    for (chip in chips) key(chip) {
+        val on = chip in chosen
+        FilterChip(
+            on, { onClick(chip) }, { Text(label(chip)) },
+            leadingIcon = if (on) ({ Icon(painterResource(R.drawable.ic_check), null, Modifier.size(FilterChipDefaults.IconSize)) }) else null,
+        )
+    }
+}
+
+@Composable
+private fun label(chip: Chip) = when (chip.kind) {
+    Kind.TYPE -> typeLabel(MediaType.valueOf(chip.value))
+    Kind.ACTION -> stringResource(if (chip.value == ShareAction.SAVE.name) R.string.saved else R.string.filter_sent)
+    Kind.FILE -> stringResource(R.string.filter_deleted)
+    Kind.SITE -> chip.value
 }
 
 /** What each row stands for, by its key: one of the [files], or a whole group where those are null. */

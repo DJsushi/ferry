@@ -423,7 +423,7 @@ fun <T> Choices(
     }
 }
 
-@Composable private fun typeLabel(type: MediaType) = typeLabel(LocalResources.current, type)
+@Composable internal fun typeLabel(type: MediaType) = typeLabel(LocalResources.current, type)
 @Composable private fun formatLabel(format: Format) = formatLabel(LocalResources.current, format)
 @Composable private fun qualityLabel(quality: Quality) = qualityLabel(LocalResources.current, quality)
 

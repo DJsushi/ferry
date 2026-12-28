@@ -48,8 +48,8 @@ class RecentSearch(private val files: List<Download>) {
             .entries.associate { (i, parts) -> files[i].key to Marks(parts[0], parts[1]) }
     }
 
-    fun results(query: String, grouped: Boolean, now: Long): Results {
-        val found = find(query, emptySet())
+    fun results(query: String, chosen: Set<Chip>, grouped: Boolean, now: Long): Results {
+        val found = find(query, chosen)
         return Results(rows(files.takeIf { !grouped }, files.groups()).only(found.keys), now)
     }
 }

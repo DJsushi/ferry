@@ -151,6 +151,9 @@
     <string name="search_recent">Search title, artist or site</string>
     <string name="clear_search">Clear search</string>
     <string name="found_count">%d found</string>
+    <string name="filter_sent">Sent</string>
+    <string name="filter_deleted">Deleted</string>
+    <string name="clear_filters">Clear filters</string>
     <string name="nothing_found">Nothing found</string>
     <string name="first_of">The first %1$d of %2$d</string>
     <string name="most_played">The artist\'s most played songs</string>
