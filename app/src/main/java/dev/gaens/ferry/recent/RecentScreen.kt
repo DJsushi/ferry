@@ -59,6 +59,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -259,6 +260,8 @@ fun RecentScreen(
                                     Steps(Modifier.padding(top = 32.dp))
                                 }
                             }
+                            // Anew when the time zone or the 12 or 24 hours changed.
+                            group?.let { item { key(now) { Dates(it, moving()) } } }
                             for ((header, rows) in parts) {
                                 if (header != null) stickyHeader(header) { Header(context.header(rows[0].second.used(), now), moving()) }
                                 items(rows, key = { (key) -> key }) { (key, files) ->
@@ -320,6 +323,15 @@ private fun Header(text: String, modifier: Modifier) = Text(
     modifier.fillMaxWidth().semantics { heading() }.background(MaterialTheme.colorScheme.background).padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 4.dp),
     style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
 )
+
+/** When a share was last used, and the day it was first downloaded if that was another one and is known of all its [files]. */
+@Composable
+private fun Dates(files: List<Download>, modifier: Modifier) = Column(modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
+    val context = LocalContext.current
+    val first = if (files.any { it.first == null }) null else files.minOf { it.first!! }
+    for (text in listOfNotNull(context.fullDate(files.used()), context.firstDay(first, files.used())?.let { stringResource(R.string.first_downloaded, it) }))
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
 
 /** The space that the buttons take at the bottom. */
 private val BUTTONS = 88.dp

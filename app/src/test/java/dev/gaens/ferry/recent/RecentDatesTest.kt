@@ -317,4 +317,30 @@ class RecentDatesTest {
         text("Video 12,").assertIsOff()
         compose.onRoot().performTouchInput { up() }
     }
+
+    @Test fun `a share's page has its date once`() {
+        show(post("2026-11-14 16:37", first = "2026-11-14 16:30"))
+        text("A post").performClick()
+        text("14 November 2026").assertExists()
+        text("Saturday").assertExists()
+        compose.onAllNodesWithText("16:37", substring = true).assertCountEquals(1)
+        compose.onAllNodesWithText("14 Nov", substring = true).assertCountEquals(1)
+        text("First downloaded").assertDoesNotExist()
+        text("One").assertTextEquals("One", "reddit.com · Sent · Video · 720p · MP4")
+    }
+
+    @Test fun `a share that was sent again on another day has both dates`() {
+        show(post("2026-11-14 16:37", first = "2026-11-03 10:00"))
+        text("A post").performClick()
+        text("14 November 2026").assertExists()
+        text("First downloaded on 3 November 2026").assertExists()
+        assertTrue(top("First downloaded") < top("One"))
+    }
+
+    @Test fun `without a known first time there is only the date of the last use`() {
+        show(post("2026-11-14 16:37", first = "2026-11-03 10:00").mapIndexed { i, file -> if (i == 0) file.copy(first = null) else file })
+        text("A post").performClick()
+        text("14 November 2026").assertExists()
+        text("First downloaded").assertDoesNotExist()
+    }
 }
