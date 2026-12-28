@@ -11,12 +11,12 @@
 
 - [x] 2.1 Show running shares at the top of both lists, and hide their finished files there; verify UI tests written first, one for each scenario, also with an otherwise empty list, during a search and while selecting
 - [x] 2.2 Show the page of a running share with its buttons; verify UI tests written first: each state of an item, the end while the page is open, and what a screen reader reads
-- [ ] 2.3 Lead the notification to this page; verify unit tests written first, and on the emulator with a save, a send and a single video
+- [x] 2.3 Lead the notification to this page; verify unit tests written first, and on the emulator with a save, a send and a single video
 
 ## 3. Integration
 
-- [ ] 3.1 On the emulator, save ten items, cancel two, kill Ferry halfway and let Android start the job again; verify that eight are there once
-- [ ] 3.2 Look at list and page at 360 x 640 dp, with the largest text, in light and dark, and with animations off
+- [x] 3.1 On the emulator, save ten items, cancel two, kill Ferry halfway and let Android start the job again; verify that eight are there once
+- [x] 3.2 Look at list and page at 360 x 640 dp, with the largest text, in light and dark, and with animations off
 - [ ] 3.3 Run the full test suite, repeat 3.1 in the minified release build, and check the size of the APKs
 - [ ] 3.4 Check that `retry-failed-downloads` still fits what was built. It repeats and changes "Running shares in the list" and "Cancel single items" from here and "Chips" from `recent-search`: copy over whatever changed in these three while building, or it is lost when that plan is archived; verify that `openspec validate retry-failed-downloads --strict` passes
 
