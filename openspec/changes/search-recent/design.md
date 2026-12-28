@@ -51,6 +51,17 @@ The number of selected rows takes the place of the field, and the chips cannot b
 ### Not on the main thread
 With 5,000 entries each letter means a look at each of them. The texts are prepared once when the search opens, and the finding runs beside the drawing; an answer that is overtaken by
 the next letter is dropped.
+Measured on 2026-12-28 on the emulator (x86_64) in the minified release build as installed, with 5,000 made-up entries in 1,580 shares:
+
+| | Time beside the drawing |
+|---|---|
+| Preparing the texts when the search opens | 58 to 73 ms |
+| First letter, 1,850 rows left | 47 to 57 ms, with "Files" on 84 ms |
+| Further letters | 13 to 51 ms |
+| A letter with which nothing matches exactly, so that typos are tried | 44 to 60 ms |
+
+Preparing took 1,560 ms at first, nearly all of it for taking accents off single letters. Plain letters now skip that, and a text that several entries share is prepared once.
+No frame waits for any of this: the longest frame after a letter keeps the main thread busy for 29 to 43 ms, which is the drawing of a screen full of new rows, and takes as long with 300 entries (35 to 45 ms).
 
 ## Risks / Trade-offs
 

@@ -15,7 +15,7 @@
 
 ## 3. Integration
 
-- [ ] 3.1 Measure on the emulator with 5,000 entries how long opening the search and typing a letter take; verify that no frame waits for it, and note the numbers in `design.md`
+- [x] 3.1 Measure on the emulator with 5,000 entries how long opening the search and typing a letter take; verify that no frame waits for it, and note the numbers in `design.md`
 - [ ] 3.2 Look at it on the emulator at 360 x 640 dp with the keyboard open, with the largest text, in light and dark
 - [ ] 3.3 Run the full test suite, search in the minified release build, and check that the list of a playlist's songs still finds as before
 

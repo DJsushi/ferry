@@ -4,7 +4,9 @@ import java.text.Normalizer
 
 /** Finds [items], each of them so many texts, by what the user types. */
 class Search(items: List<List<String>>) {
-    private val items = items.map { texts -> texts.map(::Text) }
+    /** Many items share a site, a post or an artist. */
+    private val texts = items.flatten().toSet().associateWith(::Text)
+    private val items = items.map { it.map(texts::getValue) }
 
     /** The found items by their index, in their order, with the matched parts of each text. Those with typos only when nothing matches exactly. */
     fun find(query: String): Map<Int, List<List<IntRange>>> {
@@ -37,11 +39,13 @@ class Search(items: List<List<String>>) {
             while (at < text.length) {
                 val end = text.offsetByCodePoints(at, 1)
                 val char = text.substring(at, end)
-                val letters = Normalizer.normalize(char, Normalizer.Form.NFKD).lowercase().replace(MARKS, "")
+                // These have no accents, and there may be thousands of texts.
+                val ascii = text[at] < '\u0080'
+                val letters = if (ascii) char.lowercase() else Normalizer.normalize(char, Normalizer.Form.NFKD).lowercase().replace(MARKS, "")
                 when {
                     letters.isEmpty() -> word?.places?.let { if (it.isNotEmpty()) it[it.lastIndex] = it.last().first until end }
                     letters in APOSTROPHES -> {}
-                    NOT_WORD.containsMatchIn(letters) -> word = null
+                    if (ascii) !text[at].isLetterOrDigit() else NOT_WORD.containsMatchIn(letters) -> word = null
                     else -> {
                         if (word == null) word = Word().also { words += it }
                         word.letters += letters
