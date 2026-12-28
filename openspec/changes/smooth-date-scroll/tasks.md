@@ -44,6 +44,16 @@ The strip of the test app, 2026-12-28, on the same phone, two runs each in turns
 - [ ] 3.6 Add the rules for the compiler; verify that they are in the release APK, and compare a phone or emulator that compiles only by such rules
 - [ ] 3.7 Compare with the goal. If it is missed, tell the user the numbers and ask before anything else
 
+The strip in Ferry itself, 2026-12-28, on the same phone, one run each; the UI thread in the last 120 frames:
+
+| Scale | Frames before | Frames with the strip | UI thread before, median / 95th | UI thread with the strip, median / 95th |
+|---|---|---|---|---|
+| Small | 474 | 474 | 3 / 8 ms | 3 / 7 ms |
+| Medium | 356 | 432 | 7 / 17 ms | 6 / 12 ms |
+| Large | 114 | 408 | 30 / 43 ms | 7 / 11 ms |
+
+The goal of 10 ms is missed at the medium and the large scale, and at the large one there are fewer frames than in the test app. Why is not known yet.
+
 ## 4. Integration
 
 - [ ] 4.1 Run the full test suite and look at it in the minified release: the strip in both lists and in a search, running downloads at the top, both ends, light and dark, right to left, large text
