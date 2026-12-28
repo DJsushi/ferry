@@ -16,8 +16,11 @@
 
 ## 4. Integration
 
-- [ ] 4.1 Run the full test suite and try it in the minified release on the emulator with a share of 100 files, also at 360 dp and with the largest text
+- [x] 4.1 Run the full test suite and try it in the minified release on the emulator with a share of 100 files, also at 360 dp and with the largest text
 
 ## Follow-ups
 
 - The pictures in `docs/` for the README show the old icons.
+- [ ] When some items of a share failed and all others were saved, its search offers "Saved" beside "Failed", as the list does, since nothing was sent or saved of a failed one. "Saved" hardly helps there. Decide whether to leave it out.
+- [ ] Not looked at on Android 9, on a phone and with TalkBack itself.
+- Before this change the page of a share came back at its top after a turned screen. Now it comes back where it was, as its place is kept beside its search.
