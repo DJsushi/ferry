@@ -31,3 +31,5 @@
 ## Follow-ups
 
 - The first prototype, with the blob, is on the local branch `scroll-by-date`; its last commit ("DO NOT MERGE") holds the test build that installs beside Ferry, which 1.4 can use again. Nothing of it is on `master`.
+- 1.4 is built on the local branch `scroll-by-date-2` and waits for the user's verdict on a phone. Its last commit ("DO NOT MERGE") is the test build; the commits before it go to `master` once the user is content.
+- The stored flag for the hint is not built yet (3.3): the test build counts in memory only.
