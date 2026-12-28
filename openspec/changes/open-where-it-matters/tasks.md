@@ -17,6 +17,13 @@
 
 ## 4. Integration
 
-- [ ] 4.1 Run the full test suite and repeat 2.2 and 3.3 in the minified release build
+- [x] 4.1 Run the full test suite and repeat 2.2 and 3.3 in the minified release build
 
 ## Follow-ups
+
+- [ ] On a phone: look at the first start after a fresh installation, and tap the notification of a running and of a finished save. Seen on the emulator only (Android 17, the first start also on Android 9).
+- In one of five recorded first starts, the one right after the emulator had booted, the screen was black for about 0.3 s between Android's start screen and the help. In the others the help faded in from the start screen, as
+  the list does. The list was never seen before the help.
+- On a new phone that Android filled from a backup, the help stays away if it was confirmed before. If the backup comes from a version without this help screen, it appears once. By the code, not tried.
+- A send that is still running has nothing in the list, so its notification opens the list. So does a save that has fewer than two files so far.
+- Android 17 removes Ferry's notifications when Ferry is updated, so none of an older version was left to tap.
