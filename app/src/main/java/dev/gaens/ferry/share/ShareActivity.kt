@@ -62,7 +62,7 @@ class ShareActivity : ComponentActivity() {
                     SiteDefaults.of(applicationContext), { id, request -> Fetches.send(applicationContext, id, request) },
                     // The addresses of a post read with the account go to no other browser.
                     { if (it.account) StreamSizes.ask(it.info, SignedInPage.agent(applicationContext)) else StreamSizes.ask(it.info) },
-                    RecentDownloads.of(applicationContext)::choices, ReadLinks.of(applicationContext), Resolver::canonical,
+                    { RecentDownloads.of(applicationContext).choices(it) }, RecentDownloads.of(applicationContext)::done, ReadLinks.of(applicationContext), Resolver::canonical,
                     Accounts.of(applicationContext), { Resolver.withAccount(applicationContext, it) },
                     resolver = Resolver.of(applicationContext),
                 )

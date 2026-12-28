@@ -52,7 +52,10 @@ class ShareLoadingTest {
     private val parts = Channel<List<MediaItem>>(Channel.UNLIMITED)
     private val result = CompletableDeferred<List<MediaItem>>()
     private var known: List<MediaItem>? = null
-    private val model by lazy { ShareViewModel(defaults, links = links, resolver = object : LinkResolver {
+    /** For which items the files and the entries of the list were asked for. */
+    private val asked = mutableListOf<Set<String>>()
+    private val done = mutableListOf<Pair<Int, ShareAction>>()
+    private val model by lazy { ShareViewModel(defaults, downloaded = { ids -> asked += ids; mapOf("youtube 1" to setOf(mp3)) }, done = { ids, action -> done += ids.size to action; mapOf("youtube 2" to setOf(mp3)) }, links = links, resolver = object : LinkResolver {
         override suspend fun resolve(link: SharedLink) = error("asked without parts")
         override suspend fun resolve(link: SharedLink, known: List<MediaItem>, onPart: suspend (List<MediaItem>) -> Unit): List<MediaItem> {
             this@ShareLoadingTest.known = known
@@ -178,5 +181,15 @@ class ShareLoadingTest {
         val request: FetchRequest = (model.end.value as ShareEnd.Save).request
         assertEquals(picked.map { it.id.hashCode() }, request.picks)
         assertTrue(links.get(link.url)!!.map { it.id }.containsAll(picked.map { it.id })) // before the job starts
+    }
+
+    @Test fun `what is downloaded of a long list is there when the sheet opens, and whether the files are there soon after`() {
+        links.put(link.url, items(1..250))
+        start()
+        await("the known items") { count == 250 }
+        assertEquals(mapOf("youtube 2" to setOf(mp3)), ready!!.done)
+        assertEquals(listOf(250 to ShareAction.SAVE), done)
+        await("the files") { ready!!.downloaded.isNotEmpty() }
+        assertEquals(listOf(250), asked.map { it.size })
     }
 }

@@ -126,6 +126,23 @@ class RecentDownloadsTest {
         assertEquals(mapOf("a" to setOf(p720), "spotify 2" to setOf(p1080)), it.choices(setOf("a", "b", "c", "spotify 2")))
     }
 
+    @Test fun `for a save only saved items count as done, for a send both, in the choice that came out and the one asked for`() = reopened {
+        it.add(listOf(download("a"), download("b", action = SAVE).copy(asked = p1080), download("c", action = SAVE)), now)
+        val asked = setOf("a", "b", "d")
+        assertEquals(mapOf("b" to setOf(p720, p1080)), it.done(asked, SAVE))
+        assertEquals(mapOf("a" to setOf(p720), "b" to setOf(p720, p1080)), it.done(asked, SEND))
+    }
+
+    @Test fun `an item whose file is gone is still done, and one that was removed is not`() = reopened {
+        it.add(listOf(download("a", action = SAVE).copy(asked = p1080), download("b", action = SAVE)), now)
+        saved.clear()
+        it.clean(now)
+        assertEquals(emptyMap<String, Set<Choice>>(), it.choices(setOf("a", "b")))
+        assertEquals(mapOf("a" to setOf(p720, p1080), "b" to setOf(p720)), it.done(setOf("a", "b"), SAVE))
+        it.remove(it.entriesWith(MutableStateFlow(0)).first().first.filter { d -> d.item == "b" })
+        assertEquals(setOf("a"), it.done(setOf("a", "b"), SAVE).keys)
+    }
+
     @Test fun `save and send can use each other's file, their own first`() = reopened {
         it.add(download("a", action = SEND), now)
         assertEquals(SEND, it.reuse("a", p720, SAVE, null, now)?.action)

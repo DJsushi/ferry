@@ -178,6 +178,16 @@ class RecentDownloads(
     }
 
     /**
+     * The choices in which the list has each of these [items], also those without a file: what came out, and what was asked for. For a save only
+     * saved ones, as a sent file is not in the phone's library. Items without any are left out.
+     */
+    suspend fun done(items: Set<String>, action: ShareAction): Map<String, Set<Choice>> = withContext(Dispatchers.IO) {
+        val prefs = store.data.first()
+        (prefs.downloads(items) + prefs.records(gone = true, items)).filter { action == ShareAction.SEND || it.action == ShareAction.SAVE }
+            .byItem(items) { setOfNotNull(it.choice, it.asked) }
+    }
+
+    /**
      * The download whose file [action] can use, counted as used now; null when there is none.
      * One of the same action goes first. [job] is the notification id of the job that hands it over.
      * Without one for [item], a file of the same [song] does, which then counts as [item]'s too.
@@ -312,7 +322,7 @@ class RecentDownloads(
 
         private fun Preferences.downloads(items: Set<String>? = null) = records(gone = false, items)
 
-        /** What [choices] tells about each of the [items]. */
+        /** The [choices] for each of the [items]. */
         private fun List<Download>.byItem(items: Set<String>, choices: (Download) -> Set<Choice>): Map<String, Set<Choice>> =
             flatMap { d -> d.ids.filter(items::contains).map { it to choices(d) } }.groupBy({ it.first }, { it.second }).mapValues { it.value.flatten().toSet() }
 

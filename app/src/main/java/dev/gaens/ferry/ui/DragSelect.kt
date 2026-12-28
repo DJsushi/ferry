@@ -134,12 +134,12 @@ class DragSelect(private val list: LazyListState) {
 
 /**
  * What is selected while a finger that long pressed the row [from] is at the row [to]: what was selected [before] and all
- * rows between the two, or without those if [from] was selected. Null when one of the two is not among the [rows] any more.
+ * rows between the two, the nearest to [from] first, or without those if [from] was selected. Null when one of the two is not among the [rows] any more.
  */
 fun dragged(rows: List<String>, before: List<String>, from: String, to: String): List<String>? {
     val ends = listOf(rows.indexOf(from), rows.indexOf(to))
     if (-1 in ends) return null
-    val passed = rows.subList(ends.min(), ends.max() + 1).toSet()
+    val passed = rows.subList(ends.min(), ends.max() + 1).let { if (ends[0] > ends[1]) it.asReversed() else it }.toSet()
     return if (from in before) before - passed else (before + passed).distinct()
 }
 

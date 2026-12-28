@@ -57,6 +57,8 @@ class ShareViewModel(
     private val askSizes: suspend (MediaItem) -> MediaInfo = { it.info },
     /** The choices whose file is already there, for each `MediaItem.id` that has any. */
     private val downloaded: suspend (items: Set<String>) -> Map<String, Set<Choice>> = { emptyMap() },
+    /** The choices that Ferry lists as downloaded for this action, with or without a file. */
+    private val done: suspend (items: Set<String>, ShareAction) -> Map<String, Set<Choice>> = { _, _ -> emptyMap() },
     private val links: ReadLinks? = null,
     /** The link as [links] knows it. */
     private val canonical: suspend (SharedLink) -> SharedLink = { it },
@@ -250,7 +252,9 @@ class ShareViewModel(
         val video = items.map { it.info }.filterNot { it.photo }.maxByOrNull { it.heights.maxOrNull() ?: 0 }
         val initial = if (default != null && video != null) Options.fit(default, video) else offer.initial
         val before = (state.value as? SheetState.Ready)?.downloaded.orEmpty()
-        return SheetState.Ready(items, offer.copy(initial = initial), if (items.size > MAX_PICKS) before else downloaded(items.ids()), loading)
+        val long = items.size > MAX_PICKS
+        val done = if (long || loading) done(items.ids(), action) else emptyMap()
+        return SheetState.Ready(items, offer.copy(initial = initial), if (long) before else downloaded(items.ids()), loading, done)
     }
 
     private suspend fun keep(address: SharedLink, items: List<MediaItem>) {

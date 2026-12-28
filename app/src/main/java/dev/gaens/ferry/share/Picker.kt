@@ -46,6 +46,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import dev.gaens.ferry.R
+import dev.gaens.ferry.fetch.MAX_PICKS
+import dev.gaens.ferry.resolve.Listing
 import dev.gaens.ferry.resolve.MediaItem
 import dev.gaens.ferry.resolve.spotify.SpotifyList
 import dev.gaens.ferry.resolve.tellApart
@@ -68,19 +70,24 @@ private fun Modifier.outset(by: Dp) = layout { content, limits ->
     layout(row.width - 2 * by.roundToPx(), row.height) { row.place(-by.roundToPx(), 0) }
 }
 
-/** The items of a link that holds several, as a strip of thumbnails. */
+/** How many items the link of [items] holds, as far as that is known. */
+private fun held(items: List<MediaItem>) = maxOf(items[0].total ?: Listing.UNKNOWN, items.size)
+
+/** The items of a link that holds several, as a strip of thumbnails. [done] are downloaded. */
 @Composable
-fun Picker(items: List<MediaItem>, loading: Boolean, picks: Collection<String>, onToggle: (id: String) -> Unit, onPick: (ids: List<String>, on: Boolean) -> Unit, onShowAll: () -> Unit) {
+fun Picker(items: List<MediaItem>, loading: Boolean, picks: List<String>, done: (MediaItem) -> Boolean, onToggle: (id: String) -> Unit, onPick: (ids: List<String>, on: Boolean) -> Unit, onShowAll: () -> Unit) {
     val named = remember(items) { tellApart(items.map { it.info.title }) }
     Column {
         Text(items[0].post ?: items[0].info.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         val notes = listOfNotNull(
-            stringResource(R.string.picked_count, items[0].info.site, picks.size, items.size), if (loading) loaded(items) else part(items)?.invoke(),
+            if (held(items) <= MAX_PICKS) stringResource(R.string.picked_count, items[0].info.site, picks.size, items.size)
+            else stringResource(R.string.picked_of_most, items[0].info.site, held(items), picks.size, MAX_PICKS),
+            if (loading) loaded(items) else part(items)?.invoke(),
             if (items[0].listed && items[0].info.site == "open.spotify.com") stringResource(R.string.from_youtube_music) else null,
         )
         notes.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         FlowRow(Modifier.fillMaxWidth().outset(ButtonDefaults.TextButtonContentPadding.calculateLeftPadding(LayoutDirection.Ltr)), Arrangement.SpaceBetween) {
-            PickAll(items, picks, searching = false, onPick)
+            PickAll(items, loading, picks, done, searching = false, onPick)
             if (hasList(items)) TextButton(onShowAll) { Text(stringResource(R.string.show_all)) }
         }
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

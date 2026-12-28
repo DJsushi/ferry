@@ -21,9 +21,9 @@
 
 ## 4. The limit
 
-- [ ] 4.1 Keep picks to 100, with "37 of 100 picked" and the message; verify UI tests written first: tap, drag down and up, unpick at the limit, message once per drag, a post with five photos unchanged. Commit as `feat!:` with a `BREAKING CHANGE:` line
+- [x] 4.1 Keep picks to 100, with "37 of 100 picked" and the message; verify UI tests written first: tap, drag down and up, unpick at the limit, message once per drag, a post with five photos unchanged. Commit as `feat!:` with a `BREAKING CHANGE:` line
 - [x] 4.2 Keep the choice a download was asked with in its record; verify unit tests written first: a video in 720p asked for in 1080p, a record of an older version
-- [ ] 4.3 Turn "Pick all" into "Pick next 100" where not all fit; verify unit tests of the rule written first, one for each scenario of the requirement, also with entries whose file is gone and with entries that were removed, and UI tests for the label and "Undo"
+- [x] 4.3 Turn "Pick all" into "Pick next 100" where not all fit; verify unit tests of the rule written first, one for each scenario of the requirement, also with entries whose file is gone and with entries that were removed, and UI tests for the label and "Undo"
 
 ## 5. Integration
 

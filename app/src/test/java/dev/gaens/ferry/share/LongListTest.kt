@@ -4,13 +4,16 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -19,10 +22,15 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.gaens.ferry.media.Choice
+import dev.gaens.ferry.media.Format
 import dev.gaens.ferry.media.MediaInfo
+import dev.gaens.ferry.media.MediaType
 import dev.gaens.ferry.media.Options
+import dev.gaens.ferry.media.Quality
 import dev.gaens.ferry.resolve.MediaItem
 import dev.gaens.ferry.ui.theme.FerryTheme
 import org.junit.Assert.assertEquals
@@ -40,12 +48,13 @@ class LongListTest {
     private fun items(numbers: IntRange, total: Int? = null) = numbers.map {
         MediaItem("https://youtu.be/$it", MediaInfo("Part $it", null, "youtube.com", true, setOf(720), null, null, 60), id = "youtube $it", post = "Series", listed = true, total = total)
     }
-    private fun ready(items: List<MediaItem>, loading: Boolean = false) = SheetState.Ready(items, Options.offer(items.map { it.info }), loading = loading)
+    private fun ready(items: List<MediaItem>, loading: Boolean = false, done: Map<String, Set<Choice>> = emptyMap()) =
+        SheetState.Ready(items, Options.offer(items.map { it.info }), loading = loading, done = done)
     private var state by mutableStateOf<SheetState>(SheetState.Loading)
     private var confirmed = emptyList<String>()
 
-    private fun share(items: List<MediaItem>, loading: Boolean = false) {
-        state = ready(items, loading)
+    private fun share(items: List<MediaItem>, loading: Boolean = false, done: Map<String, Set<Choice>> = emptyMap()) {
+        state = ready(items, loading, done)
         compose.setContent { FerryTheme { ShareSheet(ShareAction.SAVE, state, { picked, _, _ -> confirmed = picked.map { it.info.title } }, {}, {}) } }
     }
     /** In the uppermost window: the sheet stays beneath the list. */
@@ -139,5 +148,155 @@ class LongListTest {
         there("Part 19")
         there("Part 190")
         gone("Part 1500")
+    }
+
+    @Test fun `two taps in the same moment both count`() {
+        share(items(1..200))
+        tap("Show all")
+        val taps = (1..2).map { node("Part $it").fetchSemanticsNode().config[SemanticsActions.OnClick].action!! }
+        compose.runOnUiThread { taps.forEach { it() } }
+        there("Done · 2")
+    }
+
+    @Test fun `a picked item that is not in the list any more does not count`() {
+        share(items(1..200))
+        tap("Show all")
+        for (n in 1..3) tap("Part $n")
+        state = ready(items(2..200))
+        there("Done · 2")
+    }
+
+    // At most 100
+
+    private val most = "100 is the most at a time"
+    private fun drag(from: String, vararg to: String) {
+        val start = node(from).getUnclippedBoundsInRoot().top
+        val ways = to.map { node(it).getUnclippedBoundsInRoot().top - start }
+        node(from).performTouchInput {
+            down(center)
+            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+            ways.forEach { moveTo(center + Offset(0f, it.toPx())) }
+            up()
+        }
+    }
+
+    @Test fun `a long playlist says how many it holds and how many of the 100 are picked`() {
+        share(items(1..500))
+        compose.onNodeWithText("youtube.com · 500 items · 0 of 100 picked").assertExists()
+        tap("Pick next 100")
+        compose.onNodeWithText("youtube.com · 500 items · 100 of 100 picked").assertExists()
+        compose.onNodeWithText("Download 100", substring = true).assertIsEnabled()
+    }
+
+    @Test fun `with 100 picks a tap on another item changes nothing and says why`() {
+        share(items(1..200))
+        tap("Pick next 100")
+        tap("Show all")
+        scrollTo("Part 103")
+        tap("Part 102")
+        node("Part 102").assertIsOff()
+        there(most)
+        there("Done · 100")
+        tap("Part 100")
+        there("Done · 99")
+        tap("Part 102")
+        node("Part 102").assertIsOn()
+        there("Done · 100")
+    }
+
+    /** Leaves Part 1 to 95 picked and shows Part 98 to 103. */
+    private fun with95() {
+        share(items(1..200))
+        tap("Pick next 100")
+        tap("Show all")
+        for (n in 96..100) { scrollTo("Part $n"); tap("Part $n") }
+        scrollTo("Part 98")
+        there("Done · 95")
+    }
+
+    @Test fun `a drag down picks the nearest rows until there are 100`() {
+        with95()
+        drag("Part 98", "Part 103")
+        for (n in 98..102) node("Part $n").assertIsOn()
+        node("Part 103").assertIsOff()
+        there("Done · 100")
+        there(most)
+    }
+
+    @Test fun `a drag up picks the nearest rows until there are 100`() {
+        with95()
+        drag("Part 103", "Part 98")
+        for (n in 99..103) { scrollTo("Part $n"); node("Part $n").assertIsOn() }
+        scrollTo("Part 98")
+        node("Part 98").assertIsOff()
+        there("Done · 100")
+    }
+
+    @Test fun `a drag that goes back and forth over the limit says it once`() {
+        with95()
+        drag("Part 98", "Part 103", "Part 100", "Part 103", "Part 99", "Part 103")
+        there("Done · 100")
+        there(most)
+        compose.mainClock.advanceTimeBy(5000)
+        gone(most) // no second one was waiting
+        drag("Part 103", "Part 102")
+        there(most)
+    }
+
+    // "Pick next 100"
+
+    private val mp4 = Choice(MediaType.VIDEO, Quality.Best, Format.MP4)
+    private val p1080 = mp4.copy(quality = Quality.Height(1080))
+    private fun done(numbers: IntRange, vararg choices: Choice) = numbers.associate { "youtube $it" to choices.toSet() }
+
+    @Test fun `the button goes on after what is downloaded in the chosen quality, and Undo brings the picks back`() {
+        share(items(1..500), done = done(1..100, mp4))
+        tap("Show all")
+        for (n in 1..3) tap("Part $n")
+        tap("Pick next 97")
+        there("97 picked")
+        node("Part 4").assertIsOff()
+        there("Done · 100")
+        there("Pick none")
+        tap("Undo")
+        there("Done · 3")
+        tap("Done · 3")
+        tap("480p")
+        tap("Pick next 97")
+        compose.onNodeWithText("Download 100", substring = true).performClick()
+        assertEquals((1..100).map { "Part $it" }, confirmed)
+    }
+
+    @Test fun `a video that has less than the chosen quality counts as downloaded in both`() {
+        val p720 = mp4.copy(quality = Quality.Height(720))
+        share(items(1..500), done = done(1..100, p720, p1080))
+        tap("720p")
+        tap("Pick next 100")
+        compose.onNodeWithText("Download 100", substring = true).performClick()
+        assertEquals((101..200).map { "Part $it" }, confirmed)
+    }
+
+    @Test fun `with everything downloaded there is no button, but single items can be picked`() {
+        share(items(1..150), done = done(1..150, mp4))
+        compose.onNodeWithText("Pick", substring = true).assertDoesNotExist()
+        tap("Show all")
+        tap("Part 2")
+        there("Done · 1")
+        there("Pick none")
+    }
+
+    @Test fun `while the first 100 of more are there, the button does not say all`() {
+        share(items(1..100, 500), loading = true)
+        there("Pick next 100")
+        gone("Pick all")
+    }
+
+    @Test fun `a search that finds more than fit offers what fits`() {
+        share(items(1..200))
+        tap("Pick next 100")
+        tap("Show all")
+        for (n in 1..4) tap("Part $n")
+        field.performTextInput("part 1")
+        there("Pick next 4")
     }
 }

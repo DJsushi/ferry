@@ -117,6 +117,8 @@
     <string name="missing">Missing: %s</string>
     <string name="missing_more">Missing: %1$s and %2$d more</string>
     <string name="picked_count">%1$s · %2$d of %3$d picked</string>
+    <string name="picked_of_most">%1$s · %2$,d items · %3$d of %4$d picked</string>
+    <string name="most_at_a_time">%d is the most at a time</string>
     <string name="about_size">about %s</string>
     <plurals name="videos">
         <item quantity="one">%d video</item>
@@ -142,6 +144,7 @@
     <string name="show_all">Show all</string>
     <string name="pick_all">Pick all</string>
     <string name="pick_none">Pick none</string>
+    <string name="pick_next">Pick next %d</string>
     <string name="pick_one">Pick this one</string>
     <string name="unpick_one">Unpick this one</string>
     <string name="pick_these">Pick these %d</string>

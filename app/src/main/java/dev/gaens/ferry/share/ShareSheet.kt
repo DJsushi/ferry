@@ -49,6 +49,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -82,6 +83,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.gaens.ferry.R
 import dev.gaens.ferry.account.Site
+import dev.gaens.ferry.fetch.MAX_PICKS
 import dev.gaens.ferry.media.Choice
 import dev.gaens.ferry.media.Format
 import dev.gaens.ferry.media.MediaInfo
@@ -110,8 +112,14 @@ import kotlinx.coroutines.launch
 /** What the sheet shows: still reading the link, the item with its offer, or a send under way. */
 sealed interface SheetState {
     data object Loading : SheetState
-    /** [downloaded] are the choices whose file Ferry already has, for each `MediaItem.id`. While [loading], more [items] come in at the end. */
-    data class Ready(val items: List<MediaItem>, val offer: Offer, val downloaded: Map<String, Set<Choice>> = emptyMap(), val loading: Boolean = false) : SheetState {
+    /**
+     * [downloaded] are the choices whose file Ferry already has, for each `MediaItem.id`. [done] are those it lists as downloaded for this action, also
+     * without a file; only a list that does not fit into one download needs them. While [loading], more [items] come in at the end.
+     */
+    data class Ready(
+        val items: List<MediaItem>, val offer: Offer, val downloaded: Map<String, Set<Choice>> = emptyMap(), val loading: Boolean = false,
+        val done: Map<String, Set<Choice>> = emptyMap(),
+    ) : SheetState {
         val item get() = items.first()
     }
     /**
@@ -233,19 +241,41 @@ fun SheetContent(
     val ready = last
     // They begin with the first items that come and stay when others do, also when a new one is on top now.
     var picks by rememberSaveable(ready == null) { mutableStateOf(if (ready == null || hasList(ready.items)) emptyList() else listOf(ready.item.id)) }
+    val picked = remember(ready?.items, picks) { val ids = picks.toSet(); ready?.items?.filter { it.id in ids }.orEmpty() }
+    LaunchedEffect(ready?.items) {
+        // An item may have left the list. What changes the picks takes them as they are at that moment: the next tap may come before this is drawn again.
+        val ids = ready?.items?.mapTo(HashSet()) { it.id } ?: return@LaunchedEffect
+        if (!ids.containsAll(picks)) picks = picks.filter { it in ids }
+    }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val resources = LocalResources.current
-    val byHand = { new: List<String> ->
-        snackbar.currentSnackbarData?.dismiss() // "Undo" would wipe out these picks
-        picks = new
+    /** All that picks something comes through here. Of too many the first ones are taken, and with [tell] the user hears why. */
+    fun change(new: List<String>, tell: Boolean = true): Boolean {
+        val fitting = new.take(MAX_PICKS)
+        if (fitting.size < new.size && tell) scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            snackbar.showSnackbar(resources.getString(R.string.most_at_a_time, MAX_PICKS), duration = SnackbarDuration.Short)
+        }
+        if (fitting.toSet() == picks.toSet()) return false
+        picks = fitting
         onChange()
+        return true
+    }
+    fun byHand(new: List<String>, tell: Boolean = true) {
+        // "Undo" would wipe out these picks.
+        if (change(new, tell)) snackbar.currentSnackbarData?.let { if (it.visuals.actionLabel != null) it.dismiss() }
     }
     val toggle = { id: String -> byHand(if (id in picks) picks - id else picks + id) }
+    var told by remember { mutableStateOf(false) }
+    val drag = { new: List<String>, starts: Boolean ->
+        if (starts) told = false
+        byHand(new, tell = !told)
+        if (new.size > MAX_PICKS) told = true
+    }
     val pick = { ids: List<String>, on: Boolean ->
         val before = picks
-        picks = if (on) (picks + ids).distinct() else picks - ids.toSet()
-        onChange()
+        change(if (on) (picks + ids).distinct() else picks - ids.toSet())
         scope.launch {
             snackbar.currentSnackbarData?.dismiss()
             val message = resources.getString(if (on) R.string.picked_these else R.string.unpicked_these, ids.size)
@@ -254,18 +284,19 @@ fun SheetContent(
         Unit
     }
     var showAll by rememberSaveable { mutableStateOf(false) }
-    val picked = remember(ready?.items, picks) { val ids = picks.toSet(); ready?.items?.filter { it.id in ids }.orEmpty() }
-    val shown = remember(picked) { picked.map { it.id } } // without those that are not in the list any more
     val several = ready != null && ready.items.size > 1
     var choice by rememberSaveable(ready == null, saver = ChoiceSaver) { mutableStateOf(ready?.offer?.initial) }
     var rememberChoice by rememberSaveable { mutableStateOf(false) }
+    val done = remember(ready?.done, choice) {
+        { item: MediaItem -> ready?.done?.get(item.id)?.let { had -> (choice ?: ready.offer.initial).let { it in had || Options.fit(it, item.info) in had } } == true }
+    }
 
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
         // On a small screen this part scrolls, and the button stays in reach.
         Box(Modifier.weight(1f, fill = false)) {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Fade(several && state is SheetState.Ready, resize = true) { picking ->
-                    if (picking && ready != null) Picker(ready.items, ready.loading, shown, toggle, pick, onShowAll = { showAll = true })
+                    if (picking && ready != null) Picker(ready.items, ready.loading, picks, done, toggle, pick, onShowAll = { showAll = true })
                     else Preview(state.item, thumbnail, (state as? SheetState.Fetching)?.count ?: 1)
                 }
                 Appear(state == SheetState.Loading) { LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp)) }
@@ -331,7 +362,7 @@ fun SheetContent(
             }
         }
     }
-    if (ready != null && several) ItemList(showAll && state is SheetState.Ready, ready.items, ready.loading, shown, snackbar, toggle, byHand, pick, onClose = { showAll = false })
+    if (ready != null && several) ItemList(showAll && state is SheetState.Ready, ready.items, ready.loading, picks, done, snackbar, toggle, drag, pick, onClose = { showAll = false })
 }
 
 @Composable

@@ -53,6 +53,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import dev.gaens.ferry.R
+import dev.gaens.ferry.fetch.MAX_PICKS
 import dev.gaens.ferry.resolve.Listing
 import dev.gaens.ferry.resolve.MediaItem
 import dev.gaens.ferry.resolve.tellApart
@@ -66,11 +67,11 @@ import dev.gaens.ferry.ui.swipeCorner
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** All items of a link on a screen of their own, which moves over the sheet while [open] and back off it. [onDrag] gets all picks, the others only what changes. */
+/** All items of a link on a screen of their own, which moves over the sheet while [open] and back off it. [onDrag] gets all picks, the nearest to where it began first, the others only what changes. */
 @Composable
 fun ItemList(
-    open: Boolean, items: List<MediaItem>, loading: Boolean, picks: List<String>, snackbar: SnackbarHostState,
-    onToggle: (id: String) -> Unit, onDrag: (picks: List<String>) -> Unit, onPick: (ids: List<String>, on: Boolean) -> Unit, onClose: () -> Unit,
+    open: Boolean, items: List<MediaItem>, loading: Boolean, picks: List<String>, done: (MediaItem) -> Boolean, snackbar: SnackbarHostState,
+    onToggle: (id: String) -> Unit, onDrag: (picks: List<String>, starts: Boolean) -> Unit, onPick: (ids: List<String>, on: Boolean) -> Unit, onClose: () -> Unit,
 ) {
     val pages = remember { SeekableTransitionState(open) }
     if (!open && !pages.currentState && !pages.targetState) return
@@ -88,7 +89,7 @@ fun ItemList(
         rememberTransition(pages, label = "list").AnimatedContent(transitionSpec = { pageMotion(swipe, forward = targetState) }) { shown ->
             val corner by swipeCorner(swipe)
             if (shown) Surface(Modifier.fillMaxSize(), RoundedCornerShape(corner), MaterialTheme.colorScheme.background, shadowElevation = corner / 5) {
-                Page(items, loading, picks, snackbar, onToggle, onDrag, onPick, onClose)
+                Page(items, loading, picks, done, snackbar, onToggle, onDrag, onPick, onClose)
             } else Box(Modifier.fillMaxSize())
         }
     }
@@ -96,8 +97,8 @@ fun ItemList(
 
 @Composable
 private fun Page(
-    items: List<MediaItem>, loading: Boolean, picks: List<String>, snackbar: SnackbarHostState,
-    onToggle: (id: String) -> Unit, onDrag: (picks: List<String>) -> Unit, onPick: (ids: List<String>, on: Boolean) -> Unit, onClose: () -> Unit,
+    items: List<MediaItem>, loading: Boolean, picks: List<String>, done: (MediaItem) -> Boolean, snackbar: SnackbarHostState,
+    onToggle: (id: String) -> Unit, onDrag: (picks: List<String>, starts: Boolean) -> Unit, onPick: (ids: List<String>, on: Boolean) -> Unit, onClose: () -> Unit,
 ) {
     val named = remember(items) { tellApart(items.map { it.info.title }) }
     val mixed = remember(items) { items.any { it.info.photo != items[0].info.photo || it.info.hasVideo != items[0].info.hasVideo } }
@@ -122,12 +123,13 @@ private fun Page(
                 else Text(items[0].post.orEmpty(), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Box(Modifier.weight(1f)) {
-                val drag = rememberDragSelect(state, rows.ids, onSelect = onDrag)
+                var starts by remember { mutableStateOf(false) }
+                val drag = rememberDragSelect(state, rows.ids) { onDrag(it, starts); starts = false }
                 LazyColumn(Modifier.fillMaxSize().then(drag.follow), state) {
                     val part = if (query.isEmpty() && !loading) part(items) else null
                     if (part != null) item { Text(part(), Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     items(found, key = { (_, item) -> item.id }) { (i, item, parts) ->
-                        ListRow(item, name(item, named, i, items.size), parts, named, mixed, item.id in picks, { drag.start(item.id, picks) }) { onToggle(item.id) }
+                        ListRow(item, name(item, named, i, items.size), parts, named, mixed, item.id in picks, { starts = true; drag.start(item.id, picks) }) { onToggle(item.id) }
                     }
                     if (found.isEmpty()) item { Text(stringResource(R.string.nothing_found), Modifier.padding(16.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
@@ -140,7 +142,7 @@ private fun Page(
                 Modifier.padding(horizontal = 16.dp).padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             FlowRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
-                PickAll(rows.items, picks, searching = found.size < items.size, onPick)
+                PickAll(rows.items, loading, picks, done, searching = found.size < items.size, onPick)
                 Button(onClose) { Text(if (picks.isEmpty()) stringResource(R.string.done) else stringResource(R.string.done_count, picks.size)) }
             }
         }
@@ -188,17 +190,21 @@ private class Finder {
     }
 }
 
-/** Picks or unpicks all of [items], which are what a search left while [searching]. */
+/** Picks or unpicks [items], which are what a search left while [searching], or the next ones of them that are not [done] where not all fit. */
 @Composable
-fun PickAll(items: List<MediaItem>, picks: Collection<String>, searching: Boolean, onPick: (ids: List<String>, on: Boolean) -> Unit) {
-    if (items.isEmpty()) return Box(Modifier) {} // keeps the button beside it in its place
-    val ids = remember(items) { items.map { it.id } }
-    val all = remember(ids, picks) { picks.toSet().containsAll(ids) }
-    TextButton({ onPick(ids, !all) }) {
+fun PickAll(items: List<MediaItem>, loading: Boolean, picks: List<String>, done: (MediaItem) -> Boolean, searching: Boolean, onPick: (ids: List<String>, on: Boolean) -> Unit) {
+    val more = loading && !searching && items[0].total.let { it == Listing.UNKNOWN || it != null && it > MAX_PICKS }
+    val button = remember(items, picks, done, more) {
+        val byId = items.associateBy { it.id }
+        pickButton(items.map { it.id }, picks, more) { done(byId.getValue(it)) }
+    } ?: return Box(Modifier) {} // keeps the button beside it in its place
+    val (ids, on, next) = button
+    TextButton({ onPick(ids, on) }) {
         Text(when {
-            !searching -> stringResource(if (all) R.string.pick_none else R.string.pick_all)
-            items.size == 1 -> stringResource(if (all) R.string.unpick_one else R.string.pick_one)
-            else -> stringResource(if (all) R.string.unpick_these else R.string.pick_these, items.size)
+            next -> stringResource(R.string.pick_next, ids.size)
+            !searching -> stringResource(if (on) R.string.pick_all else R.string.pick_none)
+            ids.size == 1 -> stringResource(if (on) R.string.pick_one else R.string.unpick_one)
+            else -> stringResource(if (on) R.string.pick_these else R.string.unpick_these, ids.size)
         })
     }
 }
