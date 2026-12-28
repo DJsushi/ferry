@@ -2,7 +2,7 @@
 
 ## 1. Before anything is built
 
-- [ ] 1.1 The user reads the proposal and says yes to building
+- [x] 1.1 The user reads the proposal and says yes to building
 
 ## 2. Measuring
 
