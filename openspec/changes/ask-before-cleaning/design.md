@@ -26,6 +26,10 @@ Nobody but Ferry can delete a copy of a sent file, and nobody but the user a sav
 ### Both in one share
 There is one place for what became of the files. "2 cleaned up · 1 missing" would be too long for it, so the row says "3 missing", which is true for all, and the page tells them apart.
 
+### All missing files of a group at once
+The user wants one button for it (2026-12-28). It stands on the group's page, above the files, where "Retry all" stands for failed ones, and works like that: same type, quality and format, each file back in its place, no sheet and no share menu. The row in the list keeps its send button for the files that are left.
+*Alternative:* open the sheet with the link of the whole share. Whoever misses three of a hundred songs would have to find them there.
+
 ### The brush is Material's `cleaning_services`
 Material's `brush` is one for painting and stands for editing in other apps.
 
@@ -37,7 +41,3 @@ With one chip "File missing" for both, rows would show up that say "Cleaned up".
 - [After moving to a new phone the list may come along without the files, and sent ones then say "Cleaned up"] → "Download again" helps the same way.
 - [Files may reach the new period while the question shows] → those go as well, as they would a moment later.
 - [The brush is hard to make out at that size] → looked at on the emulator, and the words stand beside it.
-
-## Open Questions
-
-- "Download again" for all missing files of a group at once? Now a group without any file has it for the whole share, but one with some files left has it only file by file on its page.

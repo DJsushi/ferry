@@ -23,8 +23,13 @@ These existing tests expect "Deleted". Only that word, or the chip for it, chang
 - [ ] 3.1 Tell cleaned up from missing; verify unit tests written first: sent, saved, some and all of a share, both in one share, with failed ones
 - [ ] 3.2 Show it with the brush, and add the chip; verify UI tests written first: each scenario, what a screen reader reads, "Download again" on a cleaned-up file and on a group
 
-## 4. Integration
+## 4. Download all again
 
-- [ ] 4.1 Run the full test suite and try it in the minified release on the emulator: a shorter period with files that are too old, also after an update from the last release, light and dark
+- [ ] 4.1 Fetch the missing files of a share the way a retry does; verify tests written first: each scenario, sent and saved, one that fails, one without a link, a link that needs an account
+- [ ] 4.2 Show the button on the page; verify UI tests written first: one missing, several, all, together with failed ones, while selecting
+
+## 5. Integration
+
+- [ ] 5.1 Run the full test suite and try it in the minified release on the emulator: a shorter period with files that are too old, also after an update from the last release, light and dark
 
 ## Follow-ups

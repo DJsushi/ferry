@@ -97,6 +97,22 @@ A screen reader SHALL read the type, and "Sent" too.
 
 ## ADDED Requirements
 
+### Requirement: Download all missing files again
+From two files on that are gone and have a link, the page of a group SHALL offer to download them all again. Like a retry, this SHALL use the type, quality and format each had, without opening the sheet, and SHALL touch no other file. Each file SHALL
+return to its old place in the group. The share menu SHALL NOT open by itself.
+
+#### Scenario: Three of nine
+- **WHEN** Ferry cleaned up three of nine sent photos, and the user presses the button on the group's page
+- **THEN** only these three are downloaded, and the group has all nine again in their old order
+
+#### Scenario: One is offline
+- **WHEN** one of the three was removed from the site
+- **THEN** two are back, and the third is a failed row with its reason
+
+#### Scenario: One missing
+- **WHEN** only one file of a group is gone
+- **THEN** its own row has "Download again", and there is no button for all
+
 ### Requirement: Question before a lower limit deletes files
 When a new period or space would delete sent files at once, Ferry SHALL ask first, with the number of files and their size, and say that they can be downloaded again only as long as their posts are online. Only after a yes SHALL the setting change and the files go. Else
 both SHALL stay as they were. When nothing would be deleted, Ferry SHALL NOT ask.
