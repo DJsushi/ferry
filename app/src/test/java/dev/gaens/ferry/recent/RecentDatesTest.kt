@@ -20,6 +20,7 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -30,6 +31,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Dp
@@ -265,6 +267,23 @@ class RecentDatesTest {
         assertEquals(344.dp, inside("13:31").getUnclippedBoundsInRoot().right)
         text("New").performTouchInput { longClick() }
         for (time in listOf("14:32", "13:31")) assertEquals(344.dp, inside(time).getUnclippedBoundsInRoot().right)
+    }
+
+    private fun Dp.near(other: Dp) = assertEquals(other.value, value, 0.5f)
+    private fun halfway(text: String) = inside(text).getUnclippedBoundsInRoot().run { (top + bottom) / 2 }
+
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real fonts
+    @Test fun `the time is level with the button, in the list and in the results of a search`() {
+        show(listOf(file("Old", "2026-11-14 18:05")))
+        for (search in listOf(false, true)) {
+            if (search) {
+                compose.onNodeWithContentDescription("Search").performClick()
+                compose.onNode(hasSetTextAction()).performTextInput("Old")
+                compose.waitForIdle()
+            }
+            val button = compose.onNodeWithContentDescription("Send").getUnclippedBoundsInRoot()
+            halfway("14 Nov").near((button.top + button.bottom) / 2)
+        }
     }
 
     @Test fun `a group's row says its number only on the picture, where a screen reader reads it`() {

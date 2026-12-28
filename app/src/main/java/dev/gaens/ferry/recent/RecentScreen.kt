@@ -667,7 +667,7 @@ private fun source(file: Download) = stringResource(if (file.action == ShareActi
 
 /**
  * [checked] is null unless the user is selecting. A group has the [thumbnails] of all its files. One that is [gone] is grey and has
- * [onAgain], where that is possible, in place of [onSend]. A screen reader hears [count] for the number on the pictures. A search found the [marks] in the title. At the end stands the [time].
+ * [onAgain], where that is possible, in place of [onSend]. A screen reader hears [count] for the number on the pictures. A search found the [marks] in the title. Beside both lines stands the [time].
  * The [problem] stands before the [details]. Where nothing but failures are, the row is [broken] and has a button with the [offer] in place of the others.
  */
 @Composable
@@ -690,14 +690,15 @@ fun Entry(
         }
         Pictures(thumbnails, gone, count, broken)
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
-            Line(marked(title, marks), time, MaterialTheme.typography.bodyLarge, if (gone && !broken) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified)
+            Line(marked(title, marks), MaterialTheme.typography.bodyLarge, if (gone && !broken) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified)
             val error = SpanStyle(MaterialTheme.colorScheme.error)
             Line(buildAnnotatedString {
                 if (problem != null) withStyle(error) { append(problem) }
                 if (problem != null && details.isNotEmpty()) append(" · ")
                 append(details)
-            }, null, MaterialTheme.typography.bodySmall, MaterialTheme.colorScheme.onSurfaceVariant)
+            }, MaterialTheme.typography.bodySmall, MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        if (time != null) Text(time, Modifier.padding(start = 8.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1)
         if (button != null) AnimatedVisibility(checked == null, enter = expandHorizontally(spatial()) + fadeIn(effects()), exit = shrinkHorizontally(spatial()) + fadeOut(fastEffects())) {
             if (offer != null && gone && onAgain == null) TextButton(button) { Text(offer.first) }
             else IconButton(button) {
@@ -708,12 +709,8 @@ fun Entry(
     }
 }
 
-/** A [text] that is cut off where it does not fit beside the [time]. */
 @Composable
-private fun Line(text: AnnotatedString, time: String?, style: TextStyle, color: Color) = Row {
-    Text(text, Modifier.weight(1f).alignByBaseline(), color, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    if (time != null) Text(time, Modifier.padding(start = 8.dp).alignByBaseline(), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1)
-}
+private fun Line(text: AnnotatedString, style: TextStyle, color: Color) = Text(text, color = color, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis)
 
 /** One picture or several; [pale] where there is no file, and with a sign for what is [broken]. */
 @Composable
