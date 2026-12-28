@@ -94,7 +94,7 @@
     <string name="files_deleted">Files deleted</string>
     <string name="deleted_count">%d deleted</string>
     <string name="download_again">Download again</string>
-    <string name="link_not_stored">Ferry has no link for this. Share it again to get it back.</string>
+    <string name="link_not_stored">Ferry didn\'t store this link yet. Share it again to get it back.</string>
     <string name="no_app_opens">No app can open this file</string>
     <string name="already_downloaded">Already downloaded</string>
     <string name="keep_for">Keep unused sent files for</string>

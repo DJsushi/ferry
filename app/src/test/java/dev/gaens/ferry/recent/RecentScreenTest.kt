@@ -553,7 +553,7 @@ class RecentScreenTest {
         for (title in listOf("A video", "Post by natgeo")) {
             ShadowToast.reset()
             text(title).performClick()
-            assertTrue("no link for this" in ShadowToast.getTextOfLatestToast())
+            assertTrue("store this link yet" in ShadowToast.getTextOfLatestToast())
         }
         assertEquals(emptyList<String>(), events)
     }
