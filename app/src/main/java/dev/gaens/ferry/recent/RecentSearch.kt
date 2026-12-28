@@ -21,18 +21,18 @@ private val CHIPS = listOf(MediaType.VIDEO, MediaType.AUDIO, MediaType.PHOTO).ma
 /** The matched parts of the title of a file and of that of its post. */
 data class Marks(val title: List<IntRange>, val post: List<IntRange>)
 
-/** The rows of the list that a search left, also below their headers as in [parts]. */
-class Results(val rows: Map<String, List<Download>>, private val marks: Map<String, Marks>, now: Long) {
-    val parts = rows.parts(now)
+/** The rows of the list that a search left, also below their headers as in [parts]. A page, where [now] is null, has no headers. */
+class Results(val rows: Map<String, List<Download>>, private val marks: Map<String, Marks>, now: Long?) {
+    val parts: Map<out String?, List<Pair<String, List<Download>>>> = if (now == null) mapOf(null to rows.toList()) else rows.parts(now)
 
     /** What to mark in the title of the row with these [files]. */
     fun marks(files: List<Download>): List<IntRange> = marks[files[0].key]?.let { if (files.size == 1) it.title else it.post }.orEmpty()
 }
 
-/** Finds [files] by text and chips. Slow to create when there are thousands. */
-class RecentSearch(private val files: List<Download>) {
+/** Finds [files] by text and chips, on the [page] of their share only by what may differ there. Slow to create when there are thousands. */
+class RecentSearch(private val files: List<Download>, private val page: Boolean = false) {
     private val apps = files.map { SupportedApp.of(it.site)?.label }
-    private val search = Search(files.mapIndexed { i, it -> listOf(it.title, it.post.orEmpty(), it.artist.orEmpty(), it.site, apps[i].orEmpty()) })
+    private val search = Search(files.mapIndexed { i, it -> if (page) listOf(it.title, "", it.artist.orEmpty()) else listOf(it.title, it.post.orEmpty(), it.artist.orEmpty(), it.site, apps[i].orEmpty()) })
     /** All that each file fits. */
     private val chips = files.mapIndexed { i, it ->
         setOfNotNull(
@@ -57,6 +57,7 @@ class RecentSearch(private val files: List<Download>) {
 
     fun results(query: String, chosen: Set<Chip>, grouped: Boolean, now: Long): Results {
         val found = find(query, chosen)
+        if (page) return Results(rows(files, emptyList()).filterKeys { it in found }, found, null)
         return Results(rows(files.takeIf { !grouped }, files.groups()).only(found.keys), found, now)
     }
 }

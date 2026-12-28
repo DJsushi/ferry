@@ -83,6 +83,33 @@ class RecentSearchTest {
         assertEquals(mapOf(photos[0].key to Marks(listOf(0..4), listOf(10..15))), RecentSearch(all).find("natgeo boats", emptySet()))
     }
 
+    // On the page of a share
+
+    private val walk = listOf("Old harbour" to Options.PHOTO, "Gulls" to Options.PHOTO, "Waves" to video).map { (title, choice) ->
+        file(title, "instagram.com", choice, job = 95, post = "Harbour walk", artist = "Mira Holt")
+    }
+    private fun page(query: String, vararg chips: Chip, files: List<Download> = walk) = RecentSearch(files, page = true).results(query, chips.toSet(), grouped = true, now = 0)
+
+    @Test fun `on its page a share is searched by title and artist only`() {
+        assertEquals("not by the title of the post", listOf(walk[0].key), page("harbour").rows.keys.toList())
+        assertEquals("a typo", listOf(walk[0].key), page("harbor").rows.keys.toList())
+        assertEquals("nor by the site", emptySet<String>(), page("instagram").rows.keys)
+        assertEquals(walk.map { it.key }, page("holt").rows.keys.toList())
+        assertEquals(listOf(4..10), page("harbour").marks(listOf(walk[0])))
+    }
+
+    @Test fun `what is found on a page keeps its order and is a row for each file, without headers`() {
+        val files = walk.reversed()
+        val found = page("holt", files = files)
+        assertEquals(files.map { it.key to listOf(it) }, found.rows.toList())
+        assertEquals(mapOf(null to found.rows.toList()), found.parts)
+    }
+
+    @Test fun `only chips that tell the files of the share apart are offered`() {
+        assertEquals(listOf(videos, pictures), RecentSearch(walk, page = true).chips(emptySet()))
+        assertEquals(listOf(walk[2].key), page("", videos).rows.keys.toList())
+    }
+
     private fun chips(files: List<Download>, vararg chosen: Chip) = RecentSearch(files).chips(chosen.toSet())
 
     @Test fun `the chips stand by kind, the most frequent site first`() = assertEquals(
