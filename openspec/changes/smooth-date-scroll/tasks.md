@@ -23,6 +23,17 @@ Before, 2026-12-28, on a fast phone with 120 Hz, compiled as a whole, charging a
 - The numbers vary: a first run right after installing had about half as many frames (222, 52, 43). So compare only runs made in turns, and more than one.
 - At the large scale the UI thread spends 27 % on composing rows anew, 18 % on laying out text, 11 % on drawing icons, 8 % on applying these changes and 8 % on telling an accessibility service about them, which was on. The shares overlap. `AnimatedVisibility` takes 4 %, the pictures 3 %, formatting dates 2 %.
 
+The strip of the test app, 2026-12-28, on the same phone, two runs each in turns with the state before; the UI thread in the last 120 frames:
+
+| Scale | Frames before | Frames with the strip | UI thread before, median / 95th | UI thread with the strip, median / 95th |
+|---|---|---|---|---|
+| small, no strip | 476, 476 | 477, 478 | 3 / 7 to 8 ms | 3 / 6 ms |
+| medium | 357, 353 | 437, 429 | 7 / 14 to 16 ms | 6 / 8 ms |
+| large | 115, 114 | 454, 465 | 31 / 42 to 44 ms | 6 / 7 to 8 ms |
+
+- The strip ran at 21 screens a second, and the list stood 40 to 120 ms after the last gap.
+- Over a whole flight 95 of 100 frames took the UI thread 8 to 10 ms at most, single ones up to 25 ms. The whole frame is still hardly ever done within 8 ms, as at the small scale.
+
 ## 3. Faster
 
 - [x] 3.1 Do not load pictures that fly past; verify a test written first: each scenario
