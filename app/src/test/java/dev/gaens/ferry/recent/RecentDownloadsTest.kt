@@ -419,6 +419,21 @@ class RecentDownloadsTest {
         assertEquals(Download("a", "A", "x.com", null, p720, SEND, 5, "a.mp4", "video/mp4", 3), reopened { it.all.first().single() })
     }
 
+    @Test fun `the choice it was asked with survives a reload, and an entry of an older version has none`() {
+        reopened { it.add(listOf(download("a").copy(asked = p1080), download("b")), now) }
+        assertEquals(mapOf("a" to p1080, "b" to null), reopened { it.all.first().associate { d -> d.item to d.asked } })
+    }
+
+    @Test fun `a file that is used again keeps the choice it was first asked with, a file in another quality does not`() = reopened {
+        it.add(download("a").copy(asked = p1080), now)
+        it.add(download("a"), now)
+        assertEquals(p1080, it.all.first().single().asked)
+        File(sent, it.all.first().single().location!!).delete()
+        it.clean(now)
+        it.add(download("a", choice = p720.copy(quality = Quality.Height(480))), now)
+        assertNull(it.all.first().single().asked)
+    }
+
     @Test fun `links, artist and first time survive a reload`() {
         val song = download("spotify 1").copy(link = "https://open.spotify.com/track/1", shared = "https://open.spotify.com/playlist/1", artist = "Band", first = now - day)
         reopened { it.add(song, now) }

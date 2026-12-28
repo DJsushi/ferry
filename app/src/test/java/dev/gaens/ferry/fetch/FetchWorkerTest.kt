@@ -387,6 +387,20 @@ class FetchWorkerTest {
     /** Its own link and the one it was shared with. */
     private suspend fun links() = listed().map { it.link to it.shared }
 
+    @Test fun `a video of a playlist that has only 720p remembers that 1080p was asked for`() = runBlocking {
+        val list = "https://www.youtube.com/playlist?list=$post"
+        val listed = video.copy(info = video.info.copy(site = "youtube.com", heights = setOf(1080, 720, 480)), listed = true)
+        ReadLinks.of(app).put(list, listOf(listed, listed.copy(id = "other")))
+        saveVideo {}
+        FetchWorker.item = { _, _, _ -> video }
+        fun choice(height: Int) = Choice(MediaType.VIDEO, Quality.Height(height), Format.MP4)
+        for ((asked, kept) in listOf(1080 to choice(1080), 720 to choice(1080))) {
+            val request = FetchRequest(ShareAction.SAVE, choice(asked), list, picks = listOf(video.id.hashCode()))
+            assertEquals(Result.success(), TestListenableWorkerBuilder<FetchWorker>(app).setInputData(request.toData()).build().doWork())
+            assertEquals(listOf(choice(720) to kept), listed().map { it.choice to it.asked })
+        }
+    }
+
     @Test fun `a video keeps the link it was shared with, without tracking parameters`() = runBlocking {
         val before = System.currentTimeMillis()
         saveVideo {}

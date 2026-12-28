@@ -129,7 +129,7 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
                         if (item in fetched) item.saved?.let { recent.record(it.copy(others = item.ids.drop(1))) }
                         else {
                             // Not to be stopped halfway: Ferry would not know the file and save it again.
-                            if (saves) withContext(NonCancellable) { delivered += save(item, link, picks[0].post, i, start - i) }
+                            if (saves) withContext(NonCancellable) { delivered += save(item, request.choice, link, picks[0].post, i, start - i) }
                             fetched += item
                         }
                         ItemState.DONE
@@ -146,7 +146,7 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
             }
             // Before the files are handed over: after that a cancel could no longer take them back.
             val picture = if (saves || id !in Fetches.onScreen) notifications.picture(share.thumbnail) else null
-            if (saves) recent.clean() else delivered += send(fetched, link, picks[0].post, failures)
+            if (saves) recent.clean() else delivered += send(fetched, request.choice, link, picks[0].post, failures)
             if (delivered.isEmpty()) throw failures.first()
             done(request.action, title(), picture, delivered, failures, missing.filter { it.isNotBlank() }.take(Notifications.NAMED))
         } catch (e: CancellationException) {
@@ -369,15 +369,17 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         dir.mkdirs()
     }
 
-    /** Puts one file of a save where it belongs and lists it. [used] falls from item to item, so that the list keeps the post's order. */
-    private suspend fun save(item: Fetched, link: SharedLink, post: String?, place: Int, used: Long): Delivered {
+    /** Puts one file of a save where it belongs and lists it. [asked] is the choice for the whole job. [used] falls from item to item, so that the list keeps the post's order. */
+    private suspend fun save(item: Fetched, asked: Choice, link: SharedLink, post: String?, place: Int, used: Long): Delivered {
         val saved = deliver(item, ShareAction.SAVE, link)
-        item.saved = saved.download?.copy(used = used, post = post, place = place)?.also { recent.record(it) }
+        item.saved = saved.download?.copy(used = used, post = post, place = place)?.asked(asked)?.also { recent.record(it) }
         return saved
     }
 
+    private fun Download.asked(choice: Choice) = copy(asked = choice.takeIf { it != this.choice } ?: asked)
+
     /** Puts all files of a send where they belong; a cancel takes back those already there. */
-    private suspend fun send(fetched: List<Fetched>, link: SharedLink, post: String?, failures: MutableList<Exception>): List<Delivered> {
+    private suspend fun send(fetched: List<Fetched>, asked: Choice, link: SharedLink, post: String?, failures: MutableList<Exception>): List<Delivered> {
         val delivered = mutableListOf<Delivered>()
         try {
             fetched.forEach { item -> attempt(failures) { deliver(item, ShareAction.SEND, link) }?.let { delivered += it } }
@@ -387,7 +389,7 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         }
         val now = System.currentTimeMillis()
         // The first pick counts as used last, so the list and the share menu keep the post's order.
-        recent.add(delivered.mapNotNull { it.download }.mapIndexed { i, it -> it.copy(used = now - i, post = post, place = i) }, now, ShareAction.SEND)
+        recent.add(delivered.mapNotNull { it.download }.mapIndexed { i, it -> it.copy(used = now - i, post = post, place = i).asked(asked) }, now, ShareAction.SEND)
         return delivered
     }
 

@@ -63,6 +63,8 @@ data class Download(
     val artist: String? = null,
     /** When it was downloaded for the first time. */
     val first: Long? = null,
+    /** The choice in the sheet, where [choice] had to be another one: a video may have no 1080p. */
+    val asked: Choice? = null,
 ) {
     val ids get() = listOf(item) + others
 
@@ -289,6 +291,7 @@ class RecentDownloads(
             write(if (before.isEmpty()) d else d.copy(
                 others = (d.others + before.flatMap { it.ids }).distinct() - d.item,
                 first = before.map { it.first ?: 0 }.min().takeIf { it > 0 }, // unknown if one of them has none
+                asked = d.asked ?: before.find { it.choice == d.choice }?.asked,
             ))
         }
 
@@ -299,6 +302,7 @@ class RecentDownloads(
                 d.location?.let { "location" to it }, "mimeType" to d.mimeType, "job" to d.job,
                 "post" to d.post, "place" to d.place, "song" to d.song, "others" to d.others,
                 "link" to d.link, "shared" to d.shared, "artist" to d.artist, "first" to d.first,
+                d.asked?.let { "asked" to it.encode() },
             ).toMap())
         }
 
@@ -332,6 +336,7 @@ class RecentDownloads(
                 post = text("post"), place = json["place"]?.asInt() ?: 0,
                 song = text("song"), others = json["others"]?.map { it.asText() }.orEmpty(),
                 link = text("link"), shared = text("shared"), artist = text("artist"), first = json["first"]?.takeUnless { it.isNull }?.asLong(),
+                asked = text("asked")?.let(Choice::decode),
             )
         }.getOrNull()
     }
