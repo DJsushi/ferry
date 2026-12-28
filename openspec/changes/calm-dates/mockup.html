@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Ferry calmer rows</title>
-<meta name="claude:search" content="Mock-up of an Android download list, before and after a change to its rows. Phone screens show the same made-up entries and can be scrolled. A switch picks how the second line of a row looks: with the logo of the site on the picture, with icons or with chips. Looks like a Material Design phone app.">
+<meta name="claude:search" content="Mock-up of an Android download list, before and after a change to its rows. Phone screens show the same made-up entries and can be scrolled. A switch picks how the second line of a row looks: with a mark for saved files only, with one for sent files too, or with chips. Looks like a Material Design phone app.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap">
 <style>
@@ -16,7 +16,7 @@ body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 Roboto,syste
 main{max-width:900px;margin:auto;padding:24px 16px 40px}
 h1{font-size:32px;line-height:1.05;margin:0 0 8px}p{margin:0 0 16px;max-width:62ch}
 #pick{display:flex;max-width:400px;margin:0 auto 20px}
-#pick button{flex:1;min-height:44px;border:1px solid var(--ink);border-left-width:0;background:none;color:inherit;font:500 16px Roboto,sans-serif;cursor:pointer}
+#pick button{flex:1;min-height:44px;border:1px solid var(--ink);border-left-width:0;background:none;color:inherit;font:500 14px Roboto,sans-serif;padding:0 4px;cursor:pointer}
 #pick button:first-child{display:none}#pick button:nth-child(2){border-left-width:1px;border-radius:22px 0 0 22px}#pick button:last-child{border-radius:0 22px 22px 0}
 #pick button[aria-pressed=true]{background:var(--ink);color:var(--page)}
 #pick button:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
@@ -49,9 +49,9 @@ time{flex:none;padding-left:8px}.btn{flex:none;width:48px;height:48px;display:gr
 <body>
 <main>
 <h1>Calmer rows in the list</h1>
-<p>Pick how the second line looks. The headers stay, and each row has one time or date. All entries are made up, and the lists scroll.</p>
-<div id="pick"><button id="now" aria-pressed="false">Now</button><button id="corner" aria-pressed="true">Corner</button><button id="icons" aria-pressed="false">Icons</button><button id="chips" aria-pressed="false">Chips</button></div>
-<div id="two" data-on="corner"><section><h2>Now</h2><div class="phone"><div class="top"><span>Groups</span><span>Files</span></div><div class="list" id="a" tabindex="0" aria-label="The list now"></div></div></section>
+<p>Pick how the second line looks. “Only saved” marks what is in the gallery or in the music; what was sent has no mark. The headers stay, and each row has one time or date. All entries are made up, and the lists scroll.</p>
+<div id="pick"><button id="now" aria-pressed="false">Now</button><button id="only" aria-pressed="true">Only saved</button><button id="corner" aria-pressed="false">Sent + saved</button><button id="chips" aria-pressed="false">Chips</button></div>
+<div id="two" data-on="only"><section><h2>Now</h2><div class="phone"><div class="top"><span>Groups</span><span>Files</span></div><div class="list" id="a" tabindex="0" aria-label="The list now"></div></div></section>
 <section><h2>New</h2><div class="phone"><div class="top"><span>Groups</span><span>Files</span></div><div class="list" id="b" tabindex="0" aria-label="The new list"></div></div></section></div>
 </main>
 <script>
@@ -79,17 +79,18 @@ const colours={reddit:'#ff4500',spotify:'#1db954',youtube:'#f00',instagram:'#ff0
 // Two logos are discs themselves. The others stand white on their colour.
 const disc=site=>['reddit','spotify'].includes(site)?`<div class="logo round" style="color:${colours[site]}">`:`<div class="logo" style="color:#fff;background:${colours[site]}">`
 const from=more=>Object.keys(colours).find(site=>more.includes(site))
+const corner=look=>look=='only'||look=='corner'
 // The parts of the second line in the new looks, from the text there is now.
 const parts=(more,look)=>{
-const has=t=>more.includes(t),site=from(more),name=site=='youtube'?'YouTube':site=='tiktok'?'TikTok':site[0].toUpperCase()+site.slice(1),corner=look=='corner',audio=has('Audio')
-return[!corner&&[name],(corner?!audio:has('Video'))&&[icon('video'),corner?'1080p · MP4':'1080p'],audio&&[icon('audio'),corner?'320k · MP3':'MP3'],has('deleted')?[icon('gone'),'Deleted']:has('Saved')?[icon('saved'),'Saved']:[icon('sent'),'Sent']]
+const has=t=>more.includes(t),site=from(more),name=site=='youtube'?'YouTube':site=='tiktok'?'TikTok':site[0].toUpperCase()+site.slice(1),corner=look!='chips',audio=has('Audio')
+return[!corner&&[name],(corner?!audio:has('Video'))&&[icon('video'),corner?'1080p · MP4':'1080p'],audio&&[icon('audio'),corner?'320k · MP3':'MP3'],has('deleted')?[icon('gone'),'Deleted']:has('Saved')?[icon('saved'),'Saved']:look!='only'&&[icon('sent'),'Sent']]
 .filter(Boolean).map(p=>`<span>${p.join('')}</span>`).join(look=='chips'?'':'<span>·</span>')}
 const draw=(id,look)=>{const old=look=='now';let last='';document.getElementById(id).innerHTML=all.map(([d,t,title,more,n,gone])=>{
 const h=head(d),week=ago(d)<7,top=h==last?'':`<h3>${h}</h3>`;last=h
-return top+`<div class="row${gone?' gone'+(old?' edge':''):''}"><div class="pic">${look=='corner'?`${disc(from(more))}${icon(from(more))}</div>`:''}${n?`<i>${n}</i>`:''}</div><div class="text"><div class="line"><b>${title}</b>${old?`<time>${week?t:short(d)}</time>`:''}</div>${
+return top+`<div class="row${gone?' gone'+(old?' edge':''):''}"><div class="pic">${corner(look)?`${disc(from(more))}${icon(from(more))}</div>`:''}${n?`<i>${n}</i>`:''}</div><div class="text"><div class="line"><b>${title}</b>${old?`<time>${week?t:short(d)}</time>`:''}</div>${
 old?`<div class="line"><span>${more}</span>${week?'':`<time>${t}</time>`}</div>`:`<div class="bits${look=='chips'?' chip':''}">${parts(more,look)}</div>`}</div>${old?'':`<time>${week?t:short(d)}</time>`}${gone?(old?'':'<div class="btn"></div>'):send}</div>`}).join('')}
-draw('a','now');draw('b','corner')
-const two=document.getElementById('two'),pick=['now','corner','icons','chips'].map(i=>document.getElementById(i))
+draw('a','now');draw('b','only')
+const two=document.getElementById('two'),pick=['now','only','corner','chips'].map(i=>document.getElementById(i))
 for(const b of pick)b.onclick=()=>{two.dataset.on=b.id;if(b.id!='now')draw('b',b.id);for(const o of pick)o.setAttribute('aria-pressed',o==b)}
 }
 </script>
