@@ -23,7 +23,7 @@ class DateScrollTest {
     private fun text(time: Long?, pattern: String = "yyyy-MM-dd") = time?.let { SimpleDateFormat(pattern, Locale.ROOT).format(it) }
 
     /** A header for each month, and a row for each of the [days], which are its key and its date. */
-    private fun items(days: List<String>) = days.groupBy { it.take(7) }.flatMap { (month, days) -> listOf(DateItem(month, Kind.HEADER)) + days.map { DateItem(it, Kind.ROW, at(it)) } }
+    private fun items(days: List<String>) = days.groupBy { it.take(7) }.flatMap { (month, days) -> listOf(DateItem(month, ItemKind.HEADER)) + days.map { DateItem(it, ItemKind.ROW, at(it)) } }
     private fun items(vararg days: String) = items(days.asList())
     private fun places(items: List<DateItem>, running: Int = ROW) = Places(items, HEADER, ROW, running)
     /** The last [count] days before 2027, or each so many days one. */
@@ -50,7 +50,7 @@ class DateScrollTest {
     }
 
     @Test fun `running rows count with their own height`() {
-        val places = places(listOf(DateItem("running", Kind.HEADER), DateItem("a", Kind.RUNNING), DateItem("b", Kind.RUNNING)) + items("2026-12-02"), running = 64)
+        val places = places(listOf(DateItem("running", ItemKind.HEADER), DateItem("a", ItemKind.RUNNING), DateItem("b", ItemKind.RUNNING)) + items("2026-12-02"), running = 64)
         assertEquals(listOf(0, 34, 98, 162, 196), (0..4).map { places.of(it, 0) })
         assertEquals(2 to 63, places.at(161))
     }
@@ -64,7 +64,7 @@ class DateScrollTest {
     }
 
     @Test fun `rows without a date have that of the first row with one`() {
-        val running = listOf(DateItem("running", Kind.HEADER), DateItem("a", Kind.RUNNING))
+        val running = listOf(DateItem("running", ItemKind.HEADER), DateItem("a", ItemKind.RUNNING))
         assertEquals("2026-12-02", text(places(running + items("2026-12-02")).time(0)))
         assertNull(places(running).time(0))
     }
@@ -72,7 +72,7 @@ class DateScrollTest {
     @Test fun `rows that come or go leave the topmost one where it is`() {
         val before = places(items(days(100)))
         val place = before.of(60, 13)
-        val after = places(listOf(DateItem("running", Kind.HEADER), DateItem("a", Kind.RUNNING)) + items(days(100)))
+        val after = places(listOf(DateItem("running", ItemKind.HEADER), DateItem("a", ItemKind.RUNNING)) + items(days(100)))
         assertEquals(place + HEADER + ROW, before.moved(place, after))
         assertEquals(place, after.moved(place + HEADER + ROW, before))
         assertEquals(after.height + 7, before.moved(before.height + 7, after))
@@ -162,7 +162,7 @@ class DateScrollTest {
 
     @Test fun `rows added while the handle is held do not move the list`() {
         val before = places(items(days(2000)))
-        val after = places(listOf(DateItem("running", Kind.HEADER), DateItem("a", Kind.RUNNING)) + items(days(2000)))
+        val after = places(listOf(DateItem("running", ItemKind.HEADER), DateItem("a", ItemKind.RUNNING)) + items(days(2000)))
         val scale = scale(2, 300f, before.of(900, 20).toFloat(), end = before.height - 700f)
         val place = before.moved(scale.place(300f).toInt(), after)
         val anew = scale.copy(y = 300f, place = place.toFloat(), end = after.height - 700f)
@@ -205,7 +205,7 @@ class DateScrollTest {
     }
 
     @Test fun `rows without a date have no label`() {
-        val places = places(listOf(DateItem("running", Kind.HEADER), DateItem("a", Kind.RUNNING)) + items("2026-12-02", "2026-11-05"))
+        val places = places(listOf(DateItem("running", ItemKind.HEADER), DateItem("a", ItemKind.RUNNING)) + items("2026-12-02", "2026-11-05"))
         assertEquals(listOf(HEADER + ROW, 2 * HEADER + 2 * ROW), places.starts[1].map { it.place })
     }
 
@@ -236,7 +236,7 @@ class DateScrollTest {
         assertTrue("$labels", labels.isNotEmpty() && labels.all { it.start.place >= end / 2 - 1 })
     }
 
-    @Test fun `without dates there are no labels`() = assertEquals(emptyList<Label>(), places(listOf(DateItem("running", Kind.HEADER), DateItem("a", Kind.RUNNING))).labels(scale(0, 300f, 0f, 0f), GAP))
+    @Test fun `without dates there are no labels`() = assertEquals(emptyList<Label>(), places(listOf(DateItem("running", ItemKind.HEADER), DateItem("a", ItemKind.RUNNING))).labels(scale(0, 300f, 0f, 0f), GAP))
 
     // Plate
 

@@ -164,6 +164,8 @@
     <string name="search_title">Search title</string>
     <string name="search">Search</string>
     <string name="search_recent">Search title, artist or site</string>
+    <string name="pull_inwards">Pull inwards for bigger steps</string>
+    <string name="pull_further">Pull further for even bigger steps</string>
     <string name="clear_search">Clear search</string>
     <string name="found_count">%d found</string>
     <string name="filter_sent">Sent</string>

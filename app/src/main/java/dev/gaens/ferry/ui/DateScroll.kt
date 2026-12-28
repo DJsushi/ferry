@@ -14,10 +14,10 @@ private val ENDS = BEGINS.map { it - 10 }
 /** How far from the edge the plate ends at each scale, in dp. */
 private val PLATE = listOf(78f, 124f, 170f)
 
-enum class Kind { HEADER, ROW, RUNNING }
+enum class ItemKind { HEADER, ROW, RUNNING }
 
 /** A header or a row of a list that is scrolled by date. Rows without a date have no [time], nor do headers. */
-class DateItem(val key: String, val kind: Kind, val time: Long? = null)
+class DateItem(val key: String, val kind: ItemKind, val time: Long? = null)
 
 enum class Period { DAY, MONTH, YEAR }
 
@@ -30,7 +30,7 @@ data class Label(val start: Start, val y: Float)
 /** Where the [items] of a list are, in pixels. All of one kind are equally high. */
 class Places(val items: List<DateItem>, private val header: Int, private val row: Int, private val running: Int = row) {
     /** The place of each item, and of what follows the last one. */
-    private val tops = items.runningFold(0) { top, item -> top + when (item.kind) { Kind.HEADER -> header; Kind.ROW -> row; Kind.RUNNING -> running } }.toIntArray()
+    private val tops = items.runningFold(0) { top, item -> top + when (item.kind) { ItemKind.HEADER -> header; ItemKind.ROW -> row; ItemKind.RUNNING -> running } }.toIntArray()
     private val indexes by lazy { items.withIndex().associate { (index, item) -> item.key to index } }
     /** The date of each item: its own, or that of the next one that has any. */
     private val times = arrayOfNulls<Long>(items.size).also { times ->

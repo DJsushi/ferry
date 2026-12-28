@@ -7,7 +7,7 @@
   building
 - [x] 1.3 Write the pure parts: place for a row and back, taken from the prototype; one scale through a height and a place, and back; the change between scales; which labels are shown; where the plate stands and how far it gives way. Verify unit tests written
   first: ends of the list, exact at the small scale, there and back, no jump when moving sideways or changing the scale, no switching back and forth, rows added while held, a part without a date, days, months, years, one year only, the plate never further in than 14 dp past its last place
-- [ ] 1.4 Build handle, plate, labels and hint with these, and give the user a test build with a long made-up list; verify that they are content with it on a phone, and note the final numbers in `design.md`. Nothing below starts before
+- [x] 1.4 Build handle, plate, labels and hint with these, and give the user a test build with a long made-up list; verify that they are content with it on a phone, and note the final numbers in `design.md`. Nothing below starts before
 
 ## 2. Handle
 
@@ -31,5 +31,6 @@
 ## Follow-ups
 
 - The first prototype, with the blob, is on the local branch `scroll-by-date`; its last commit ("DO NOT MERGE") holds the test build that installs beside Ferry, which 1.4 can use again. Nothing of it is on `master`.
-- 1.4 is built on the local branch `scroll-by-date-2` and waits for the user's verdict on a phone. Its last commit ("DO NOT MERGE") is the test build; the commits before it go to `master` once the user is content.
-- The stored flag for the hint is not built yet (3.3): the test build counts in memory only.
+- 1.4: the user tried it on a phone on 2026-12-28 and is content, after a repair of the snapping and with the scales further apart. The test app, with a made-up list and sliders for the numbers, stays on the local branch `scroll-by-date-2`
+  for later fine-tuning (`./gradlew :app:assembleScrollDebug`, with `-Pfast` without minifying); the user wants it kept.
+- The stored flag for the hint is not built yet (3.3), so the hint never shows on `master`.

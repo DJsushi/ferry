@@ -27,6 +27,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -90,6 +92,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -131,7 +134,10 @@ import dev.gaens.ferry.share.choiceSummary
 import dev.gaens.ferry.share.rememberThumbnail
 import dev.gaens.ferry.share.typeLabel
 import dev.gaens.ferry.ui.Appear
+import dev.gaens.ferry.ui.DateHandle
+import dev.gaens.ferry.ui.DateItem
 import dev.gaens.ferry.ui.Fade
+import dev.gaens.ferry.ui.ItemKind
 import dev.gaens.ferry.ui.backSwipe
 import dev.gaens.ferry.ui.effects
 import dev.gaens.ferry.ui.fadeThrough
@@ -155,7 +161,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * being read. [onSend] gets only what has a file. [onRemove] gets a function that waits until the user took the removal back or let it stand.
  * The page of the share with the job [asked] opens, or the list if it has none; [onAsked] says that this was done.
  * The shares that are [running] stand at the top, and until they end their files are only on their pages. Retries among them show in the rows of what failed.
- * [onRetry] and [onCancelRetry] get failed downloads of one share.
+ * [onRetry] and [onCancelRetry] get failed downloads of one share. For [hint] and [onHeld] see [DateHandle].
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -178,6 +184,8 @@ fun RecentScreen(
     onRetry: (List<Download>) -> Unit = {},
     onSignIn: (Download) -> Unit = {},
     onCancelRetry: (List<Download>) -> Unit = {},
+    hint: Boolean = false,
+    onHeld: (understood: Boolean) -> Unit = {},
 ) {
     val (retries, running) = remember(running) { running.partition { it.retry } }
     val groups = remember(downloads) { downloads.orEmpty().groups() }
@@ -435,38 +443,48 @@ fun RecentScreen(
                             )
                         }
                         // Without its rows it would forget its place.
-                        if (downloads != null && !restoring) LazyColumn(Modifier.fillMaxSize().then(drag.follow), state, padding) {
-                            if (page == null && found == null && running.isNotEmpty()) {
-                                stickyHeader("running") { Header(stringResource(R.string.downloading), moving()) }
-                                items(running, key = { "running ${it.job}" }) { share ->
-                                    RunningRow(share, moving(), { openJob = share.job }.takeIf { share.items.size > 1 && !selecting }) { onCancel(share) }
+                        if (downloads != null && !restoring) Box {
+                            LazyColumn(Modifier.fillMaxSize().then(drag.follow), state, padding) {
+                                if (page == null && found == null && running.isNotEmpty()) {
+                                    stickyHeader("running") { Header(stringResource(R.string.downloading), moving()) }
+                                    items(running, key = { "running ${it.job}" }) { share ->
+                                        RunningRow(share, moving(), { openJob = share.job }.takeIf { share.items.size > 1 && !selecting }) { onCancel(share) }
+                                    }
                                 }
-                            }
-                            if (page == null && downloads.isEmpty() && running.isEmpty()) item {
-                                Column(moving().padding(16.dp)) {
-                                    Text(stringResource(R.string.no_downloads), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    Steps(Modifier.padding(top = 32.dp))
+                                if (page == null && downloads.isEmpty() && running.isEmpty()) item {
+                                    Column(moving().padding(16.dp)) {
+                                        Text(stringResource(R.string.no_downloads), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Steps(Modifier.padding(top = 32.dp))
+                                    }
                                 }
-                            }
-                            else if (found != null && rows.isEmpty()) item {
-                                Column(moving().padding(horizontal = 16.dp, vertical = 8.dp)) {
-                                    Text(stringResource(R.string.nothing_found), Modifier.padding(vertical = 8.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    if (chosen.isNotEmpty()) OutlinedButton({ ask(chips = emptySet()) }) { Text(stringResource(R.string.clear_filters)) }
+                                else if (found != null && rows.isEmpty()) item {
+                                    Column(moving().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                                        Text(stringResource(R.string.nothing_found), Modifier.padding(vertical = 8.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        if (chosen.isNotEmpty()) OutlinedButton({ ask(chips = emptySet()) }) { Text(stringResource(R.string.clear_filters)) }
+                                    }
                                 }
+                                // Anew when the time zone or the 12 or 24 hours changed.
+                                if (page != null && share == null) item { key(now) { Dates(page!!.files, moving()) } }
+                                if (page != null && share == null) page!!.files.filter { it.failed != null && !it.retrying }.let { failures ->
+                                    if (failures.size > 1) item("failures") { FailuresHeader(failures.size, moving(), { onRetry(failures.retryable()) }.takeIf { failures.retryable().size > 1 && !selecting }) }
+                                }
+                                if (share != null) items(share.rows(page!!.files), key = { (item, file) -> file?.key ?: item.id }) { (item, file) ->
+                                    if (file != null) row(file.key, listOf(file), false)
+                                    else RunningRow(share.waiting, item, item.title.ifBlank { stringResource(R.string.item_number, share.items.indexOf(item) + 1, share.items.size) }, moving()) { onCancelItem(share, item.id) }
+                                } else for ((header, rows) in parts) {
+                                    if (header != null) stickyHeader(header) { Header(context.header(rows[0].second.used(), now), moving()) }
+                                    items(rows, key = { (key) -> key }) { (key, files) -> row(key, files, header != null) }
+                                }
+                                item { Spacer(Modifier.height(if (page != null) space else BUTTONS)) }
                             }
-                            // Anew when the time zone or the 12 or 24 hours changed.
-                            if (page != null && share == null) item { key(now) { Dates(page!!.files, moving()) } }
-                            if (page != null && share == null) page!!.files.filter { it.failed != null && !it.retrying }.let { failures ->
-                                if (failures.size > 1) item("failures") { FailuresHeader(failures.size, moving(), { onRetry(failures.retryable()) }.takeIf { failures.retryable().size > 1 && !selecting }) }
+                            if (page == null) {
+                                val above = if (found == null) running.map { it.job } else emptyList()
+                                val direction = LocalLayoutDirection.current
+                                DateHandle(
+                                    state, remember(parts, above) { dateItems(above, parts) }, covered = BUTTONS,
+                                    Modifier.padding(start = padding.calculateStartPadding(direction), end = padding.calculateEndPadding(direction)), hint, onHeld,
+                                )
                             }
-                            if (share != null) items(share.rows(page!!.files), key = { (item, file) -> file?.key ?: item.id }) { (item, file) ->
-                                if (file != null) row(file.key, listOf(file), false)
-                                else RunningRow(share.waiting, item, item.title.ifBlank { stringResource(R.string.item_number, share.items.indexOf(item) + 1, share.items.size) }, moving()) { onCancelItem(share, item.id) }
-                            } else for ((header, rows) in parts) {
-                                if (header != null) stickyHeader(header) { Header(context.header(rows[0].second.used(), now), moving()) }
-                                items(rows, key = { (key) -> key }) { (key, files) -> row(key, files, header != null) }
-                            }
-                            item { Spacer(Modifier.height(if (page != null) space else BUTTONS)) }
                         }
                     }
                 }
@@ -534,6 +552,16 @@ private fun FailuresHeader(count: Int, modifier: Modifier, onRetryAll: (() -> Un
 
 /** The rows below each header, by its key. */
 internal fun Map<String, List<Download>>.parts(now: Long) = toList().groupBy { (_, files) -> headerKey(files.used(), now) }
+
+/** What the list of the [running] shares, given as their jobs, and of the [parts] consists of. */
+private fun dateItems(running: List<Int>, parts: Map<out String?, List<Pair<String, List<Download>>>>) = buildList {
+    if (running.isNotEmpty()) add(DateItem("running", ItemKind.HEADER))
+    for (job in running) add(DateItem("running $job", ItemKind.RUNNING))
+    for ((header, rows) in parts) {
+        add(DateItem(header!!, ItemKind.HEADER))
+        for ((key, files) in rows) add(DateItem(key, if (files.singleRetry() != null) ItemKind.RUNNING else ItemKind.ROW, files.used()))
+    }
+}
 
 /** The time when the list was last opened, or the day, the clock or the time zone changed. */
 @Composable
