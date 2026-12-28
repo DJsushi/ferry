@@ -31,3 +31,7 @@ There the corner is full, and the selection's own buttons matter more. The tab s
 ## Risks / Trade-offs
 
 - [The arrow is tapped by accident in place of "Paste link"] → they stand apart by the usual gap; looked at in the test on a phone.
+
+## Open Questions
+
+- Should the list go a little too far at the top and spring back? The user wished for it on 2026-12-28 after trying it on a phone. Suggested: the whole list slides about 24 dp too far down and swings back once, dampened, after both ways to the top; not with "Animations" off. Waits for a yes to this text.
