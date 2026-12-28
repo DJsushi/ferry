@@ -24,11 +24,14 @@ import dev.gaens.ferry.media.Format
 import dev.gaens.ferry.media.MediaType
 import dev.gaens.ferry.media.Options
 import dev.gaens.ferry.media.Quality
+import dev.gaens.ferry.share.ShareAction
+import dev.gaens.ferry.share.ShareActivity
 import java.io.File
 import java.util.UUID
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -123,11 +126,35 @@ class NotificationsTest {
         assertEquals("Missing: Time", ready.lines[1])
     }
 
-    @Test fun `a stopped save says how much of it is there, and opens the list`() {
+    @Test fun `a stopped save says how much of it is there, and opens the page of its share`() {
         val stopped = notifications.stopped("Post by natgeo", listOf(sent("a.mp4", 6), sent("b.mp4", 6), sent("c.jpg", 1)), 10)
         assertEquals("Post by natgeo", stopped.extras.getString(NotificationCompat.EXTRA_TITLE))
         assertEquals(listOf("Stopped · 3 of 10 saved", "Saved · 2 videos, 1 photo · 13 MB"), stopped.lines)
-        assertEquals(MainActivity::class.java.name, shadowOf(stopped.contentIntent).savedIntent.component!!.className)
+        assertOpensPage(notifications.id, stopped)
+    }
+
+    private val Notification.target get() = shadowOf(contentIntent).savedIntent
+    private fun assertOpensPage(job: Int, notification: Notification) {
+        assertEquals(MainActivity::class.java.name, notification.target.component!!.className)
+        assertEquals(job, MainActivity.job(notification.target))
+    }
+
+    @Test fun `a running download and several saved files open the page of their share, each its own`() {
+        val uris = listOf(sent("a.mp4", 6), sent("b.jpg", 1))
+        val other = Notifications(app, UUID.randomUUID())
+        val shown = listOf(notifications.progress("Post by natgeo", 45), notifications.savedSeveral("Post by natgeo", uris), other.progress("Album", null), other.savedSeveral("Album", uris))
+        for (notification in shown.take(2)) assertOpensPage(notifications.id, notification)
+        for (notification in shown.drop(2)) assertOpensPage(other.id, notification)
+    }
+
+    @Test fun `one saved file opens itself and a failure what helps against it`() {
+        val file = sent("e.mp4", 7)
+        val saved = notifications.saved("Clip", file, "video/mp4", Choice(MediaType.VIDEO, Quality.Best, Format.MP4)).target
+        assertEquals(Intent.ACTION_VIEW, saved.action)
+        assertEquals(file, saved.data)
+        val ask = ShareActivity.ask(app, "https://www.instagram.com/p/A/", ShareAction.SAVE)
+        assertTrue(ask.filterEquals(notifications.failed("Clip", "Why", tap = ask).target))
+        assertNull(notifications.failed("Clip", "Why").contentIntent)
     }
 
     @Test fun `a saved file shows its settings, size and folder`() {

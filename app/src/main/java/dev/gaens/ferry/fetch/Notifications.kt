@@ -45,13 +45,14 @@ class Notifications(private val context: Context, private val job: UUID, private
         size?.let { context.getString(R.string.about_size, Formatter.formatShortFileSize(context, it)) },
     ).joinToString(" · ").ifEmpty { null }
 
-    /** A null [percent] shows a bar without a known end. */
+    /** A null [percent] shows a bar without a known end. Tapping it opens the share's page. */
     fun progress(title: String, percent: Int?, text: String? = null, picture: Bitmap? = null): Notification = NotificationCompat.Builder(context, PROGRESS)
         .setSmallIcon(android.R.drawable.stat_sys_download)
         .setContentTitle(title)
         .setContentText(text)
         .setLargeIcon(picture)
         .setProgress(100, percent ?: 0, percent == null)
+        .setContentIntent(openShare())
         .setOngoing(true)
         .setOnlyAlertOnce(true)
         .addAction(0, context.getString(R.string.cancel), WorkManager.getInstance(context).createCancelPendingIntent(job))
@@ -70,18 +71,18 @@ class Notifications(private val context: Context, private val job: UUID, private
         }.build()
     }
 
-    /** Tapping it opens Ferry's list. [failed] more items could not be fetched, for [reasons]. */
+    /** Tapping it opens the share's page. [failed] more items could not be fetched, for [reasons]. */
     fun savedSeveral(title: String, uris: List<Uri>, failed: Int = 0, reasons: List<Int> = emptyList(), picture: Bitmap? = null, missing: List<String> = emptyList()): Notification = result(
         title,
         listOfNotNull(failures(uris.size, failed, reasons), missing(failed, missing), "${context.getString(R.string.saved)} · ${contents(uris)}"),
         if (failed == 0) android.R.drawable.stat_sys_download_done else android.R.drawable.stat_notify_error,
         picture,
-    ).setContentIntent(openList()).build()
+    ).setContentIntent(openShare()).build()
 
-    /** For a save that was stopped with the files at [uris] saved, of [count] items; tapping it opens Ferry's list. */
+    /** For a save that was stopped with the files at [uris] saved, of [count] items; tapping it opens the share's page. */
     fun stopped(title: String, uris: List<Uri>, count: Int): Notification =
         result(title, listOf(context.getString(R.string.stopped, uris.size, count), "${context.getString(R.string.saved)} · ${contents(uris)}"), android.R.drawable.stat_sys_download_done, null)
-            .setContentIntent(openList()).build()
+            .setContentIntent(openShare()).build()
 
     /** For a send whose sheet the user left; tapping it opens the share menu. */
     fun readyToSend(title: String, uris: List<Uri>, mimeType: String, failed: Int = 0, reasons: List<Int> = emptyList(), picture: Bitmap? = null, missing: List<String> = emptyList()): Notification =
@@ -102,7 +103,8 @@ class Notifications(private val context: Context, private val job: UUID, private
             .setContentIntent(tap?.let { PendingIntent.getActivity(context, id, it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE) })
             .build()
 
-    private fun openList() = PendingIntent.getActivity(context, id, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+    private fun openShare() =
+        PendingIntent.getActivity(context, id, MainActivity.intent(context, id), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
     /** "2 videos, 1 photo · 13 MB"; without the size when that of one file is unknown. */
     private fun contents(uris: List<Uri>): String {

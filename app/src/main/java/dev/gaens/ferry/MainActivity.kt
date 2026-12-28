@@ -1,6 +1,8 @@
 package dev.gaens.ferry
 
 import android.content.ActivityNotFoundException
+import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
@@ -116,6 +118,16 @@ class MainActivity : ComponentActivity() {
                 startActivity(SentFiles.shareMenu(this@MainActivity, files.map { it.uri(this@MainActivity) }, commonMimeType(files.map { it.mimeType })))
             }
         }
+    }
+
+    companion object {
+        private const val JOB = "job"
+
+        /** Like the launcher's, or Android would open a second list from there. With [job] it asks for the page of that job's share, in a Ferry that is already open too. */
+        fun intent(context: Context, job: Int? = null): Intent = Intent.makeMainActivity(ComponentName(context, MainActivity::class.java))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP).apply { if (job != null) putExtra(JOB, job) }
+
+        fun job(intent: Intent): Int? = if (intent.hasExtra(JOB)) intent.getIntExtra(JOB, 0) else null
     }
 }
 
