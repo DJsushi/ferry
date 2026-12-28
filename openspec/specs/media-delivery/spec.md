@@ -80,9 +80,9 @@ shared media.
 - **THEN** the Android share menu opens with the video, the user picks a Telegram chat, and the video is not in the gallery
 
 ### Requirement: Sent files cleaned up
-Ferry SHALL NOT keep sent files indefinitely. Sent files not sent for longer than the chosen period
+Sent files not sent for longer than the chosen period
 SHALL be deleted the next time Ferry runs. When sent files take more than the chosen space, the ones
-unused for longest SHALL be deleted first, but never those sent last together.
+unused for longest SHALL be deleted first, but never those sent last together. A period or space without a limit SHALL delete nothing.
 
 #### Scenario: Next day
 - **WHEN** Ferry runs a day after a file was sent and the chosen period is one week
@@ -107,6 +107,10 @@ unused for longest SHALL be deleted first, but never those sent last together.
 #### Scenario: Large send of several items
 - **WHEN** three files sent together take more than the chosen space
 - **THEN** all three stay until something else is sent
+
+#### Scenario: No limit
+- **WHEN** neither the period nor the space has a limit
+- **THEN** Ferry keeps all sent files until the user removes them
 
 ### Requirement: Several files handed on together
 When several items were picked for a send, Ferry SHALL open the Android share menu once, with all
