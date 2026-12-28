@@ -24,3 +24,15 @@
 - [ ] 4.2 Run the full test suite and try the handle in the minified release build
 
 ## Follow-ups
+
+- [ ] 1.1 `show-dates` is built but not archived, as two test expectations wait for a yes. Its requirements do not overlap with this change, and `openspec validate scroll-by-date --strict` passes. Archive it before this one.
+- [ ] 1.3 The user tries the prototype on a phone and says whether speeds, springs and size are right. It is on the local branch `scroll-by-date`, where 1.2 is done and ticked; nothing of it is on `master`.
+  Test build: `git switch scroll-by-date`, then `./gradlew :app:assembleScrollDebug`, gives `app/build/outputs/apk/scrollDebug/app-arm64-v8a-scrollDebug.apk`. It installs beside Ferry as "Ferry scroll test", with some
+  4,000 made-up files and no network. Its Settings tab changes the numbers until the app is closed. The numbers are in `ui/DateScroll.kt` (speeds) and `ui/DateHandle.kt` (springs and size). To judge:
+  - Is the slow speed exact enough, and do the medium and the fast one start at the right distance inwards?
+  - Do the springs feel right: growing, following the finger, the foot that lags behind, shrinking back?
+  - Is the blob large enough to be read beside the thumb, and not too large? Does it feel right with the left hand too?
+  - At the very bottom the blob goes behind "Paste link", which covers its lower arrows at the fast speed.
+- [ ] Take the last commit of the branch ("DO NOT MERGE") out before anything goes to `master`: it is the test build and makes the numbers changeable.
+- The prototype shows the handle, reserves its area and ignores back, as it could not be tried otherwise, but without the tests of sections 2 and 3. Open there: languages from right to left, the largest text, animations turned
+  off (3.2), and a back gesture from the opposite edge while the handle is held, of which only the back button was tried on the emulator.
