@@ -2,9 +2,9 @@
 
 ## 1. The job
 
-- [ ] 1.1 Archive `open-where-it-matters`, whose requirement this change alters; verify that `openspec validate show-running-downloads --strict` passes afterwards
-- [ ] 1.2 Let a job tell its items and their state, from the start to the end; verify tests of `FetchWorker` written first: a save, a send, a link that is still read, a failed item, a job that runs again, nothing left behind after the end, a cancel or a crash
-- [ ] 1.3 Cancel single items; verify tests of `FetchWorker` written first, one for each scenario of the requirement, also that nothing half done is left and that the bar never goes back
+- [x] 1.1 Archive `open-where-it-matters`, whose requirement this change alters; verify that `openspec validate show-running-downloads --strict` passes afterwards
+- [x] 1.2 Let a job tell its items and their state, from the start to the end; verify tests of `FetchWorker` written first: a save, a send, a link that is still read, a failed item, a job that runs again, nothing left behind after the end, a cancel or a crash
+- [x] 1.3 Cancel single items; verify tests of `FetchWorker` written first, one for each scenario of the requirement, also that nothing half done is left and that the bar never goes back
 - [ ] 1.4 On the emulator, cancel the item that is being fetched, for a video and for a song that is being converted; verify that the engine's process ends and the next item starts
 
 ## 2. The app

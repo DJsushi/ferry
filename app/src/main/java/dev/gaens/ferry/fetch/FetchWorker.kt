@@ -1,5 +1,6 @@
 package dev.gaens.ferry.fetch
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.ServiceInfo
 import android.graphics.Bitmap
@@ -8,6 +9,8 @@ import android.os.Build
 import android.util.Log
 import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.fasterxml.jackson.databind.JsonNode
@@ -34,6 +37,9 @@ import dev.gaens.ferry.resolve.ShareFailure
 import dev.gaens.ferry.resolve.SignedInPage
 import dev.gaens.ferry.resolve.at
 import dev.gaens.ferry.resolve.tellApart
+import dev.gaens.ferry.running.ItemState
+import dev.gaens.ferry.running.Running
+import dev.gaens.ferry.running.RunningItem
 import dev.gaens.ferry.share.ShareAction
 import dev.gaens.ferry.share.ShareActivity
 import dev.gaens.ferry.share.SharedLink
@@ -42,11 +48,18 @@ import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -58,6 +71,11 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
     private val notifications = Notifications(context, id, FetchRequest.from(params.inputData).link)
     private val recent = RecentDownloads.of(context)
     private val dir = File(context.cacheDir, "fetch/$id")
+    /** Which items the user cancelled, for when Android runs the job again. */
+    private val cancelled = File(context.noBackupFilesDir, "cancelled/$id")
+    /** What the app is told. It forgets the share at once when the user cancels it, while the job still has to say what is saved. */
+    private var share = running(id, FetchRequest.from(params.inputData))
+        get() = Running.find(id)?.also { field = it } ?: field
     /** Whether the user agreed to use the account for this share. */
     private var agreed = false
     /** Whether this job may still open its one page. When Android runs a job again, the run before may have used it. */
@@ -88,56 +106,89 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         val saves = request.action == ShareAction.SAVE
         val start = System.currentTimeMillis()
         val delivered = mutableListOf<Delivered>()
-        var title = request.target?.title ?: link.site
-        var thumbnail = request.target?.thumbnail
-        var count = 0
+        Running.start(share)
         return try {
             Notifications.cancelResult(applicationContext, notifications.id) // of a run that Android stopped
-            foreground(title)
+            foreground(title())
             dir.deleteRecursively() // left over when the process died and WorkManager runs the job again
             val picks = picks(request, link)
-            count = picks.size
-            title = if (picks.size == 1) picks[0].target.title else picks[0].post ?: applicationContext.getString(R.string.items, picks.size)
-            thumbnail = picks[0].target.thumbnail
+            val without = withContext(Dispatchers.IO) { if (cancelled.exists()) cancelled.readLines() else emptyList() }
+            val items = picks.map { it.target.run { RunningItem(id, title, thumbnail, it.size, if (id in without) ItemState.CANCELLED else ItemState.WAITING) } }
+            val read = share.copy(title = if (picks.size == 1) picks[0].target.title else picks[0].post, thumbnail = picks[0].target.thumbnail, items = items, over = items.none { it.open })
+            share = read
+            Running.update(id) { read }
             val failures = mutableListOf<Exception>()
             val missing = mutableListOf<String>()
             val named = tellApart(picks.map { it.target.title })
-            reporting(title, thumbnail, picks) { progress ->
+            reporting { progress ->
                 picks.forEachIndexed { i, pick ->
-                    val done = attempt(failures) {
-                        val item = fetch(pick, i, request.action, link) { progress(i, it) }
+                    val end = attempt(failures) {
+                        val item = unlessCancelled(i) { fetch(pick, i, request.action, link) { progress(i, it) } }
+                        if (item == null) return@attempt ItemState.CANCELLED
+                        // From here on it is too late to cancel the item.
                         if (item in fetched) item.saved?.let { recent.record(it.copy(others = item.ids.drop(1))) }
                         else {
                             // Not to be stopped halfway: Ferry would not know the file and save it again.
                             if (saves) withContext(NonCancellable) { delivered += save(item, link, picks[0].post, i, start - i) }
                             fetched += item
                         }
-                        true
-                    }
-                    if (done == null && named) missing += pick.target.title
-                    if (saves) File(dir, "$i").deleteRecursively()
+                        ItemState.DONE
+                    } ?: ItemState.FAILED
+                    if (end == ItemState.FAILED && named) missing += pick.target.title
+                    if (saves || end == ItemState.CANCELLED) File(dir, "$i").deleteRecursively()
+                    Running.update(id, i) { it.copy(state = end) }
+                    if (end == ItemState.DONE) Running.update(id) { it.copy(over = false) } // the cancel came too late
                 }
             }
+            if (share.over && (saves || fetched.isEmpty())) {
+                WorkManager.getInstance(applicationContext).cancelWorkById(id)
+                awaitCancellation()
+            }
             // Before the files are handed over: after that a cancel could no longer take them back.
-            val picture = if (saves || id !in Fetches.onScreen) notifications.picture(thumbnail) else null
+            val picture = if (saves || id !in Fetches.onScreen) notifications.picture(share.thumbnail) else null
             if (saves) recent.clean() else delivered += send(fetched, link, picks[0].post, failures)
             if (delivered.isEmpty()) throw failures.first()
-            done(request.action, title, picture, delivered, failures, missing.filter { it.isNotBlank() }.take(Notifications.NAMED))
+            done(request.action, title(), picture, delivered, failures, missing.filter { it.isNotBlank() }.take(Notifications.NAMED))
         } catch (e: CancellationException) {
             val saved = if (saves) delivered.mapNotNull { it.uri } else emptyList()
-            if (saved.isNotEmpty()) notifications.showResult(notifications.stopped(title, saved, count))
+            if (saved.isNotEmpty()) notifications.showResult(notifications.stopped(title(), saved, share.items.size))
             throw e
         } catch (e: Exception) {
             Log.w(TAG, "fetch failed", e)
             val reason = reason(e)
             if (id !in Fetches.onScreen) notifications.showResult(notifications.failed(
-                title, notifications.reason(reason), notifications.picture(thumbnail),
+                title(), notifications.reason(reason), notifications.picture(share.thumbnail),
                 tap = if (e is LoginNeeded) ShareActivity.ask(applicationContext, link.url, request.action) else null,
             ))
             Result.failure(workDataOf(ERROR to reason, LOGIN_NEEDED to (e is LoginNeeded)))
         } finally {
             dir.deleteRecursively()
             notifications.cancelProgress()
+            if (!runsAgain()) cancelled.delete()
+            Running.end(id)
+        }
+    }
+
+    private fun title() = share.name(applicationContext)
+
+    /** Whether Android stopped the job, and not the user. */
+    @SuppressLint("NewApi") // WorkManager itself tells the reason on every version
+    private fun runsAgain() = isStopped && stopReason != WorkInfo.STOP_REASON_CANCELLED_BY_APP
+
+    /** Null when the user cancels the [item], which ends only this [step]. */
+    private suspend fun <T : Any> unlessCancelled(item: Int, step: suspend () -> T): T? {
+        fun gone() = share.items[item].state == ItemState.CANCELLED
+        Running.update(id, item) { if (it.open) it.copy(state = ItemState.FETCHING) else it }
+        if (gone()) return null
+        return try {
+            coroutineScope {
+                val work = async { step() }
+                val watch = launch { Running.shares.first { gone() }; work.cancel() }
+                work.await().also { watch.cancel() }
+            }
+        } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
+            if (gone()) null else throw e
         }
     }
 
@@ -193,24 +244,33 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         }
     }
 
-    /** Shows the progress over all [picks] while [work] runs, which tells how far the current one is. */
-    private suspend fun <T> reporting(title: String, thumbnail: String?, picks: List<Pick>, work: suspend (progress: (item: Int, percent: Int?) -> Unit) -> T): T = coroutineScope {
-        val count = picks.size
-        // Only when all are known: the total of some would mislead.
-        val size = picks.map { it.size }.takeIf { null !in it }?.sumOf { it!! }
-        val overall = OverallProgress(count)
-        val progress = MutableStateFlow(0 to overall.percent(0, null))
+    /** Shows the progress over all items while [work] runs, which tells how far the current one is. */
+    private suspend fun <T> reporting(work: suspend (progress: (item: Int, percent: Int?) -> Unit) -> T): T = coroutineScope {
+        val overall = OverallProgress(share.items.size)
+        fun at(item: Int, percent: Int?) = Triple(item, percent, share.run { overall.percent(number - 1, percent, left.size) })
+        val progress = MutableStateFlow(at(0, null))
         val picture = MutableStateFlow<Bitmap?>(null)
         val reporter = launch {
-            launch { picture.value = notifications.picture(thumbnail) }
-            combine(progress, picture, ::Pair).conflate().collect { (at, picture) ->
-                val (item, percent) = at
-                setProgress(workDataOf(PERCENT to (percent ?: -1)))
-                notifications.show(notifications.progress(title, percent, notifications.progressText(item + 1, count, size), picture))
+            launch { picture.value = notifications.picture(share.thumbnail) }
+            launch { Running.shares.map { share.items.filter { it.state == ItemState.CANCELLED }.map { it.id } }.distinctUntilChanged().collect(::note) }
+            val texts = Running.shares.map { title() to share.run { notifications.progressText(number, left.size, size) } }.distinctUntilChanged()
+            combine(progress, texts, picture, ::Triple).conflate().collect { (at, texts, picture) ->
+                val (item, percent, overall) = at
+                Running.update(id) { it.copy(percent = overall) }
+                Running.update(id, item) { it.copy(percent = percent) }
+                setProgress(workDataOf(PERCENT to (overall ?: -1)))
+                notifications.show(notifications.progress(texts.first, overall, texts.second, picture))
                 delay(500) // Android drops notification updates that come faster
             }
         }
-        work { item, percent -> progress.value = item to overall.percent(item, percent) }.also { reporter.cancel() }
+        work { item, percent -> progress.value = at(item, percent) }.also { reporter.cancel() }
+    }
+
+    private suspend fun note(ids: List<String>) = withContext(Dispatchers.IO) {
+        if (ids.isEmpty()) cancelled.delete() else {
+            cancelled.parentFile!!.mkdirs()
+            cancelled.writeText(ids.joinToString("\n"))
+        }
     }
 
     /** Finds the song in this job or the file of an earlier download, or fetches it. */

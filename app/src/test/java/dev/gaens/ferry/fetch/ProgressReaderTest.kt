@@ -49,4 +49,13 @@ class ProgressReaderTest {
         val overall = OverallProgress(1)
         assertEquals(listOf(null, 40, 100, null), listOf(null, 40, 100, null).map { overall.percent(0, it) })
     }
+
+    @Test fun `with items cancelled the bar only goes forward`() {
+        val overall = OverallProgress(5)
+        // The second item is cancelled at 90 percent, then the last two, of which one is left to do.
+        assertEquals(listOf(20, 38, 38, 40, 50, 75, 75), listOf(
+            overall.percent(1, null), overall.percent(1, 90), overall.percent(1, null, 4), overall.percent(1, 60, 4),
+            overall.percent(1, null, 2), overall.percent(1, 50, 2), overall.percent(0, null, 1),
+        ))
+    }
 }

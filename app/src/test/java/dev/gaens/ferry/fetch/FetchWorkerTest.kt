@@ -15,6 +15,8 @@ import androidx.core.content.FileProvider
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.work.CoroutineWorker
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
 import androidx.work.ListenableWorker.Result
 import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.testing.WorkManagerTestInitHelper
@@ -40,6 +42,13 @@ import dev.gaens.ferry.resolve.Readings
 import dev.gaens.ferry.resolve.ShareFailure
 import dev.gaens.ferry.resolve.SignedInPage
 import dev.gaens.ferry.resolve.spotify.SpotifyTrack
+import dev.gaens.ferry.running.ItemState
+import dev.gaens.ferry.running.ItemState.DONE
+import dev.gaens.ferry.running.ItemState.FAILED
+import dev.gaens.ferry.running.ItemState.FETCHING
+import dev.gaens.ferry.running.ItemState.WAITING
+import dev.gaens.ferry.running.Running
+import dev.gaens.ferry.running.RunningShare
 import dev.gaens.ferry.share.ShareAction
 import java.io.File
 import java.io.IOException
@@ -52,12 +61,15 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -78,11 +90,13 @@ class FetchWorkerTest {
     /** Android's shared media, as far as Ferry uses it. */
     class Media : ContentProvider() {
         val names = linkedMapOf<Uri, String>()
+        /** Runs before a file is put there. */
+        var before: () -> Unit = {}
         private fun file(uri: Uri) = File(context!!.cacheDir, "media-${uri.lastPathSegment}")
         override fun onCreate() = true
         override fun getType(uri: Uri) = "image/jpeg"
         override fun insert(uri: Uri, values: ContentValues?): Uri =
-            Uri.withAppendedPath(uri, "${names.size + 1}").also { names[it] = values!!.getAsString(MediaStore.MediaColumns.DISPLAY_NAME) }
+            Uri.withAppendedPath(uri, "${names.size + 1}").also { before(); names[it] = values!!.getAsString(MediaStore.MediaColumns.DISPLAY_NAME) }
         override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor = ParcelFileDescriptor.open(file(uri), ParcelFileDescriptor.parseMode(mode))
         override fun update(uri: Uri, values: ContentValues?, selection: String?, args: Array<String>?) = 1
         override fun delete(uri: Uri, selection: String?, args: Array<String>?) = if (names.remove(uri) != null) 1 else 0
@@ -161,6 +175,7 @@ class FetchWorkerTest {
         shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         WorkManagerTestInitHelper.initializeTestWorkManager(app)
         media.names.clear()
+        media.before = {}
         ReadLinks.of(app).put(link, items)
     }
 
@@ -674,5 +689,235 @@ class FetchWorkerTest {
         val told = shadowOf(app.getSystemService(NotificationManager::class.java)).allNotifications.single()
         assertEquals("X wants your attention", told.extras.getCharSequence(NotificationCompat.EXTRA_TEXT).toString())
         assertEquals(link, shadowOf(told.contentIntent).savedIntent.getStringExtra(Intent.EXTRA_TEXT))
+    }
+
+    // What the app sees of a job, and cancelling single items
+
+    private fun states(id: UUID): List<ItemState>? = Running.find(id)?.items?.map { it.state }
+
+    /** Runs [step] once, while the picture [name] is on the way. */
+    private fun during(name: String, step: () -> Unit) {
+        var done = false
+        server.before = { if (it == name && !done) { done = true; step() } }
+    }
+
+    /** What the app saw while the picture [name] was on the way. */
+    private fun seen(name: String, id: UUID): () -> RunningShare? {
+        var seen: RunningShare? = null
+        during(name) { seen = Running.find(id) }
+        return { seen }
+    }
+
+    @Test fun `a save and a send tell their items and how far they are, until the end`() = runBlocking {
+        for (action in ShareAction.entries.reversed()) {
+            val id = UUID.randomUUID()
+            val seen = seen("2", id)
+            worker(action, id).doWork()
+            val share = seen()!!
+            assertEquals(listOf(DONE, FETCHING, WAITING), share.items.map { it.state })
+            assertEquals(listOf("Photo 1", "Photo 2", "Photo 3"), share.items.map { it.title })
+            assertEquals(items.map { it.id }, share.items.map { it.id })
+            assertEquals(listOf("Post", 2, 3, action), listOf(share.title, share.number, share.left.size, share.action))
+            assertNull(Running.find(id))
+            ReadLinks.of(app).put(link, items)
+            recent.remove(listed())
+        }
+    }
+
+    @Test fun `a share is there as soon as it is started, with its site while the link is read, and can be cancelled then`() = runBlocking {
+        val id = UUID.randomUUID()
+        val reading = CompletableDeferred<RunningShare?>()
+        FetchWorker.resolve = { _, _ -> reading.complete(Running.find(id)); awaitCancellation() }
+        Fetches.start(app, id, FetchRequest(ShareAction.SAVE, Options.PHOTO, "https://x.com/someone/status/new$post"))
+        val share = withTimeout(5_000) { reading.await() }!!
+        assertEquals(listOf("x.com", 0, null), listOf(share.title, share.items.size, share.percent))
+        Fetches.cancel(app, id)
+        assertNull(Running.find(id))
+    }
+
+    @Test fun `a job cancelled before its items are known runs into no error until it is stopped`() = runBlocking {
+        val id = UUID.randomUUID()
+        val worker = worker(ShareAction.SAVE, id)
+        ReadLinks.of(app).put(link, emptyList())
+        FetchWorker.resolve = { _, _ -> Running.end(id); items }
+        during("1") { assertNull(Running.find(id)) }
+        assertEquals(Result.success(), worker.doWork())
+    }
+
+    @Test fun `a failed item says so while the others go on`() = runBlocking {
+        val id = UUID.randomUUID()
+        var seen: List<ItemState>? = null
+        server.before = { if (it == "2") throw IOException("gone"); if (it == "3") seen = states(id) }
+        worker(ShareAction.SAVE, id).doWork()
+        assertEquals(listOf(DONE, FAILED, FETCHING), seen)
+    }
+
+    @Test fun `a job that runs again tells its items anew`() = runBlocking {
+        val id = UUID.randomUUID()
+        cancelDuring("2", worker(ShareAction.SAVE, id))
+        assertNull(Running.find(id))
+        val seen = seen("3", id)
+        worker(ShareAction.SAVE, id).doWork()
+        assertEquals(listOf(DONE, DONE, FETCHING), seen()!!.items.map { it.state })
+    }
+
+    @Test fun `nothing is left in the app after a cancel or a crash`() = runBlocking {
+        val id = UUID.randomUUID()
+        cancelDuring("2", worker(ShareAction.SEND, id))
+        assertNull(Running.find(id))
+        FetchWorker.resolve = { _, _ -> throw IllegalStateException("crash") }
+        val request = FetchRequest(ShareAction.SAVE, Options.PHOTO, "https://x.com/someone/status/new$post")
+        TestListenableWorkerBuilder<FetchWorker>(app).setId(id).setInputData(request.toData()).build().doWork()
+        assertNull(Running.find(id))
+    }
+
+    @Test fun `a cancelled item that waits is left out and not counted, nor told as failed`() = runBlocking {
+        val id = UUID.randomUUID()
+        var seen: RunningShare? = null
+        server.before = {
+            if (it == "1") Running.cancel(id, items[1].id)
+            if (it == "3") seen = Running.find(id)
+        }
+        assertEquals(Result.success(), worker(ShareAction.SAVE, id).doWork())
+        assertEquals(listOf("1", "3"), server.asked.toList())
+        assertEquals(2 to 2, seen!!.run { number to left.size })
+        assertEquals(listOf("Photo 1", "Photo 3"), listed().map { it.title })
+        assertEquals(listOf("Saved · 2 photos · 6 B"), told())
+    }
+
+    /** Starts to save the first [count] songs. Song 2 leaves half a file and then hangs. */
+    private fun hangingSongs(id: UUID, count: Int = 3, hangs: CompletableDeferred<Unit>): CoroutineWorker {
+        fetchSongs()
+        val works = FetchWorker.ytDlp
+        FetchWorker.ytDlp = { context, args, onLine ->
+            val info = File(args[args.indexOf("--load-info-json") + 1])
+            onLine("[download] Destination: x")
+            if (ObjectMapper().readTree(info)["title"].asText() == "Song 2") {
+                onLine("[download]  90.0% of 1MiB")
+                File(info.parentFile, "media.mp3.part").writeText("a")
+                hangs.complete(Unit)
+                awaitCancellation()
+            }
+            works(context, args, onLine)
+        }
+        val request = FetchRequest(ShareAction.SAVE, mp3, album, picks = songs.take(count).map { it.id.hashCode() })
+        return TestListenableWorkerBuilder<FetchWorker>(app).setId(id).setInputData(request.toData()).build()
+    }
+
+    @Test fun `an item that is being fetched stops, the next one starts, and nothing half done is left`() = runBlocking {
+        val id = UUID.randomUUID()
+        val hangs = CompletableDeferred<Unit>()
+        val worker = hangingSongs(id, hangs = hangs)
+        var folders = emptyList<String>()
+        val works = FetchWorker.ytDlp
+        FetchWorker.ytDlp = { context, args, onLine -> folders = cached(id).list()!!.toList(); works(context, args, onLine) }
+        val job = launch(Dispatchers.Default) { worker.doWork() }
+        hangs.await()
+        Running.cancel(id, songs[1].id)
+        withTimeout(5_000) { job.join() }
+        assertEquals(listOf("Song 1", "Song 3"), listed().map { it.title })
+        assertEquals(listOf("2"), folders)
+        assertEquals(listOf("Saved · 2 photos · 6 B"), told()) // the stand-in for the gallery calls everything a photo
+        assertFalse(cached(id).exists())
+    }
+
+    @Test fun `the bar never goes back when an item is cancelled that was nearly there`() = runBlocking {
+        val id = UUID.randomUUID()
+        val hangs = CompletableDeferred<Unit>()
+        val worker = hangingSongs(id, 6, hangs)
+        val bar = CopyOnWriteArrayList<Int?>()
+        val watch = launch(Dispatchers.Unconfined) { Running.shares.collect { shares -> shares.find { it.id == id }?.takeIf { it.items.isNotEmpty() }?.let { bar += it.percent } } }
+        val job = launch(Dispatchers.Default) { worker.doWork() }
+        hangs.await()
+        withTimeout(5_000) { Running.shares.first { shares -> shares.find { it.id == id }?.percent == 31 } } // 1.9 of 6
+        assertEquals(90, Running.find(id)!!.items[1].percent)
+        Running.cancel(id, songs[1].id)
+        withTimeout(5_000) { job.join() }
+        watch.cancel()
+        assertEquals(bar.filterNotNull().sorted(), bar.filterNotNull())
+    }
+
+    @Test fun `a send without one item hands over the others and tells of no failure, also when it was the last`() = runBlocking {
+        for ((hangs, cancelled) in listOf("1" to 1, "3" to 2)) {
+            recent.remove(listed())
+            val worker = worker(ShareAction.SEND)
+            during(hangs) { Running.cancel(worker.id, items[cancelled].id) }
+            val result = worker.doWork()
+            assertEquals(Result.success().javaClass, result.javaClass)
+            assertEquals(0, result.outputData.getInt(FetchWorker.FAILED, -1))
+            assertEquals(items.map { it.id } - items[cancelled].id, recent.handedOver(worker.id.hashCode()).map { it.item })
+        }
+    }
+
+    /** Starts a real job, runs [step] while its picture 2 is on the way, and waits for the end. */
+    private suspend fun runs(action: ShareAction, step: (UUID) -> Unit): WorkInfo.State {
+        val id = UUID.randomUUID()
+        during("2") { step(id) }
+        Fetches.start(app, id, FetchRequest(action, Options.PHOTO, link, picks = items.map { it.id.hashCode() }))
+        return withTimeout(10_000) {
+            Running.shares.first { shares -> shares.none { it.id == id } }
+            WorkManager.getInstance(app).getWorkInfoByIdFlow(id).first { it!!.state.isFinished }!!.state
+        }
+    }
+
+    @Test fun `with the last item cancelled a save ends as after a cancel`() = runBlocking {
+        assertEquals(WorkInfo.State.CANCELLED, runs(ShareAction.SAVE) { id -> Running.cancel(id, items[2].id); Running.cancel(id, items[1].id) })
+        assertEquals(listOf("Photo 1"), listed().map { it.title })
+        assertEquals(listOf("Stopped · 1 of 3 saved"), told())
+    }
+
+    @Test fun `with all items cancelled a send ends without a word`() = runBlocking {
+        assertEquals(WorkInfo.State.CANCELLED, runs(ShareAction.SEND) { id -> Fetches.cancel(app, id) })
+        val id = UUID.randomUUID()
+        during("1") { items.reversed().forEach { Running.cancel(id, it.id) } }
+        Fetches.start(app, id, FetchRequest(ShareAction.SEND, Options.PHOTO, link, picks = items.map { it.id.hashCode() }))
+        withTimeout(10_000) { Running.shares.first { shares -> shares.none { it.id == id } } }
+        assertEquals(emptyList<Download>(), listed())
+        assertEquals(emptyList<String>(), told())
+    }
+
+    private val notes = File(app.noBackupFilesDir, "cancelled")
+
+    @Test fun `a job that Android stops and runs again leaves out what the user cancelled`() = runBlocking {
+        val id = UUID.randomUUID()
+        val worker = worker(ShareAction.SAVE, id)
+        val reached = CompletableDeferred<Unit>()
+        val stopped = CountDownLatch(1)
+        during("1") {
+            Running.cancel(id, items[1].id)
+            reached.complete(Unit)
+            stopped.await()
+        }
+        val job = launch(Dispatchers.Default) { worker.doWork() }
+        reached.await()
+        withTimeout(5_000) { while (!File(notes, "$id").exists()) delay(10) }
+        worker.stop(WorkInfo.STOP_REASON_TIMEOUT)
+        job.cancel()
+        stopped.countDown()
+        job.join()
+        server.asked.clear()
+        assertEquals(Result.success(), worker(ShareAction.SAVE, id).doWork())
+        assertEquals(listOf("1", "3"), server.asked.toList())
+        assertEquals(listOf("Photo 1", "Photo 3"), listed().map { it.title })
+        assertFalse(File(notes, "$id").exists())
+    }
+
+    @Test fun `an item cancelled in the moment it is finished stays whole and counts`() = runBlocking {
+        val id = UUID.randomUUID()
+        media.before = { if (media.names.size == 1) Running.cancel(id, items[1].id) }
+        val seen = seen("3", id)
+        assertEquals(Result.success(), worker(ShareAction.SAVE, id).doWork())
+        assertEquals(listOf(DONE, DONE, FETCHING), seen()!!.items.map { it.state })
+        assertEquals(listOf("Photo 1", "Photo 2", "Photo 3"), listed().map { it.title })
+        assertEquals(listOf("Saved · 3 photos · 9 B"), told())
+        assertFalse(File(notes, "$id").exists())
+        Running.cancel(id, items[0].id) // and nothing happens after the end
+    }
+
+    @Test fun `the last item cancelled too late ends the save as usual`() = runBlocking {
+        val id = UUID.randomUUID()
+        media.before = { if (media.names.size == 2) Running.cancel(id, items[2].id) }
+        assertEquals(Result.success(), withTimeout(5_000) { worker(ShareAction.SAVE, id).doWork() })
+        assertEquals(listOf("Saved · 3 photos · 9 B"), told())
     }
 }

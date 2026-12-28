@@ -7,6 +7,10 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import dev.gaens.ferry.R
 import dev.gaens.ferry.recent.RecentDownloads
+import dev.gaens.ferry.running.Running
+import dev.gaens.ferry.running.RunningItem
+import dev.gaens.ferry.running.RunningShare
+import dev.gaens.ferry.share.SharedLink
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.flow.Flow
@@ -26,12 +30,20 @@ sealed interface FetchState {
     data object Cancelled : FetchState
 }
 
+/** A share as it is known before its job reads anything. */
+internal fun running(id: UUID, request: FetchRequest): RunningShare {
+    val site = SharedLink.parse(request.link)?.site.orEmpty()
+    val items = listOfNotNull(request.target).map { RunningItem(it.id, it.title, it.thumbnail, request.size) }
+    return RunningShare(id, request.action, site, request.target?.title ?: site, request.target?.thumbnail, items)
+}
+
 /** Starts and follows fetch jobs, each known by its share's id. */
 object Fetches {
     /** Sends whose sheet is on screen. Any other send tells its end in a notification. */
     val onScreen: MutableSet<UUID> = ConcurrentHashMap.newKeySet()
 
     fun start(context: Context, id: UUID, request: FetchRequest) {
+        Running.start(running(id, request)) // at once, the job may begin later
         val work = OneTimeWorkRequestBuilder<FetchWorker>().setId(id).setInputData(request.toData()).build()
         WorkManager.getInstance(context).enqueue(work)
     }
@@ -44,6 +56,7 @@ object Fetches {
 
     /** Does nothing to a finished job. */
     fun cancel(context: Context, id: UUID) {
+        Running.end(id) // the job may never have begun
         WorkManager.getInstance(context).cancelWorkById(id)
     }
 
