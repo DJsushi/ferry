@@ -94,6 +94,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -762,10 +763,12 @@ private fun Thumbnail(url: String?, gone: Boolean, modifier: Modifier = Modifier
 /** The logo of an [app] in its colour. The edge sets it off from the picture. */
 @Composable
 private fun Logo(app: SupportedApp, pale: Boolean, modifier: Modifier) = Box(modifier.size(21.dp).background(MaterialTheme.colorScheme.background, CircleShape).padding(1.5.dp)) {
+    val background = MaterialTheme.colorScheme.background
+    // Not a veil over it: Reddit's logo is not quite round and would stick out of a round one.
+    val (color, white) = listOf(app.color, Color.White).map { if (pale) lerp(it, background, 0.62f) else it }
     // White shows through the holes of a logo that is a disc. It is a bit smaller, so that its edge does not show.
-    Box(Modifier.matchParentSize().padding(if (app.disc) 0.5.dp else 0.dp).background(if (app.disc) Color.White else app.color, CircleShape))
-    Icon(painterResource(app.icon), app.label, Modifier.matchParentSize().padding(if (app.disc) 0.dp else 3.5.dp), if (app.disc) app.color else Color.White)
-    if (pale) Box(Modifier.matchParentSize().background(MaterialTheme.colorScheme.background.copy(alpha = 0.62f), CircleShape))
+    Box(Modifier.matchParentSize().padding(if (app.disc) 0.5.dp else 0.dp).background(if (app.disc) white else color, CircleShape))
+    Icon(painterResource(app.icon), app.label, Modifier.matchParentSize().padding(if (app.disc) 0.dp else 3.5.dp), if (app.disc) color else white)
 }
 
 /** The first picture over the second. As big as a single one, so that all rows line up. */
