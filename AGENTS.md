@@ -6,7 +6,7 @@ video or audio. Spotify tracks are matched to YouTube Music.
 - Specs live in `openspec/specs/`, changes in `openspec/changes/` (OpenSpec, `spec-driven` schema).
   v1 is archived in `openspec/changes/archive/2026-12-25-add-share-download-v1/`; its `design.md`
   holds the decisions and why.
-- Code: one package per feature under `dev.gaens.ferry` (`share`, `recent`, `resolve` with `spotify` and
+- Code: one package per feature under `dev.gaens.ferry` (`share`, `recent`, `search`, `resolve` with `spotify` and
   `reddit`, `media`, `engine`, `ui.theme`); a new feature gets its own package, tests mirror it.
   No clean-architecture layers or DI framework: an interface only where a test needs a seam.
 - Build: `./gradlew :app:assembleDebug`. Package `dev.gaens.ferry`, minSdk 24, targetSdk 37.
@@ -22,7 +22,7 @@ video or audio. Spotify tracks are matched to YouTube Music.
 - The signing key is the user's: never ask for its password, never put the key into the repository.
 - Reminder: from 2027-01-10 on, remind the user to add the release key to Bitwarden. Delete this line once they have.
 - Plans in `openspec/changes/`, written on 2026-12-27 to be built in this order, one at a time, each only after the user's yes:
-  `show-dates`, `scroll-by-date`, `search-recent`, `show-running-downloads`,
+  `show-dates`, `scroll-by-date`, `show-running-downloads`,
   `load-whole-playlists` (breaking, so the middle number goes up), `retry-failed-downloads`. Archive each before starting
   the next, as they change the same requirements. Remove a name here once it is archived.
 - Planned, each as a change of its own: sign-in for Reddit, then Instagram stories (the user asked for stories again on 2026-12-27).
