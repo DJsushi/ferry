@@ -165,6 +165,14 @@ class RecentDownloads(
         store.edit { it[GROUPED] = grouped }
     }
 
+    /** Whether to show that pulling the date handle inwards makes bigger steps: until the user knows, and three times at most. */
+    val hint: Flow<Boolean> = store.data.map { (it[HINTS] ?: 0) < 3 }.distinctUntilChanged()
+
+    /** The date handle was held with the hint, which was [understood] or not. */
+    suspend fun held(understood: Boolean) {
+        store.edit { it[HINTS] = if (understood) 3 else minOf(3, (it[HINTS] ?: 0) + 1) }
+    }
+
     suspend fun add(download: Download, now: Long = System.currentTimeMillis()) = add(listOf(download), now)
 
     /**
@@ -332,6 +340,8 @@ class RecentDownloads(
         private val DAYS = intPreferencesKey("days")
         private val MEGABYTES = intPreferencesKey("megabytes")
         private val GROUPED = booleanPreferencesKey("grouped")
+        /** How often the hint was shown, or 3 once it was understood. */
+        private val HINTS = intPreferencesKey("hints")
         private val JSON = ObjectMapper()
 
         private val Context.store by preferencesDataStore("recent-downloads")

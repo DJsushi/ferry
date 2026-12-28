@@ -76,6 +76,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
@@ -121,7 +122,7 @@ private data class Held(val ground: Ground, val scale: Scale, val y: Float, val 
 /**
  * Scrolls a long [list] by date: a handle at its edge while it scrolls, and a plate and labels while a finger holds that. The list
  * has the [items], and what follows them is as high as [covered] by buttons. With [hint] it shows that pulling inwards is possible;
- * [onHeld] gets false each time the handle is grabbed, and true when the large scale is reached.
+ * [onHeld] gets false each time the handle is grabbed with it, and true when it leads to the large scale.
  */
 @Composable
 fun DateHandle(list: LazyListState, items: List<DateItem>, covered: Dp, modifier: Modifier = Modifier, hint: Boolean = false, onHeld: (understood: Boolean) -> Unit = {}) {
@@ -135,7 +136,8 @@ fun DateHandle(list: LazyListState, items: List<DateItem>, covered: Dp, modifier
     }
     val height by remember(list) { derivedStateOf { list.layoutInfo.run { viewportSize.height - afterContentPadding } } }
     val header = heights[ItemKind.HEADER] ?: return
-    val row = heights[ItemKind.ROW] ?: return
+    // Running downloads can fill the first screen; then their height stands for the others' until one of those shows.
+    val row = heights[ItemKind.ROW] ?: heights[ItemKind.RUNNING] ?: return
     val running = heights[ItemKind.RUNNING] ?: row
     val places = remember(items, header, row, running) { Places(items, header, row, running) }
     if (places.height < 3 * height) return
@@ -182,19 +184,16 @@ fun DateHandle(list: LazyListState, items: List<DateItem>, covered: Dp, modifier
         val place = place().toFloat()
         held = Held(ground, ground.scale(0, finger, place), finger, 0f, hint)
         jump(place) // which also stops the list
-        onHeld(false)
+        if (hint) onHeld(false)
     }
     val move by rememberUpdatedState { x: Float, y: Float -> held?.let { before ->
         val finger = (grabbed + y).coerceIn(ground.top, ground.bottom)
         val pulled = x * inwards / density.density
         jump(before.scale.place(finger))
         val scale = before.scale.pulled(pulled, finger)
-        val changed = scale !== before.scale
         held = before.copy(scale = scale, y = finger, inwards = pulled, teach = before.teach && scale.size < 2)
-        if (changed) {
-            ViewCompat.performHapticFeedback(view, HapticFeedbackConstantsCompat.SEGMENT_TICK)
-            if (scale.size == 2) onHeld(true)
-        }
+        if (scale !== before.scale) ViewCompat.performHapticFeedback(view, HapticFeedbackConstantsCompat.SEGMENT_TICK)
+        if (before.teach && scale.size == 2) onHeld(true)
     } }
     val letGo by rememberUpdatedState {
         val from = held?.let { it.y - rest() } ?: 0f
@@ -221,14 +220,13 @@ fun DateHandle(list: LazyListState, items: List<DateItem>, covered: Dp, modifier
     }
 
     AnimatedVisibility(shown, modifier.fillMaxSize(), enter = fadeIn(effects()), exit = fadeOut(effects())) {
-        // Screen readers move by headers instead.
-        Box(Modifier.clearAndSetSemantics {}) {
+        Box {
             Handle(held != null, time.value) { held?.y ?: (rest() + slip.value) }
             // Once let go, all of it fades where it was.
             var last by remember { mutableStateOf<Held?>(null) }
             held?.let { last = it }
             last?.let { Scales(held != null, it, time.value) }
-            Box(Modifier.standing({ 0f }) { if (held == null) rest() else grabbed }.size(GRIP.first, GRIP.second).systemGestureExclusion().then(drag))
+            Box(Modifier.standing({ 0f }) { if (held == null) rest() else grabbed }.size(GRIP.first, GRIP.second).silent("grip").systemGestureExclusion().then(drag))
         }
     }
 }
@@ -240,12 +238,13 @@ private fun Handle(held: Boolean, time: Long, y: () -> Float) {
     val context = LocalContext.current
     val width by animateDpAsState(if (held) 32.dp else 26.dp, spatial(), label = "width")
     val word by animateFloatAsState(if (held) 0f else 1f, effects(), label = "word")
+    val month = remember(time) { DateUtils.formatDateTime(context, time, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_NO_MONTH_DAY or DateUtils.FORMAT_SHOW_YEAR) }
     Text(
-        remember(time) { DateUtils.formatDateTime(context, time, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_NO_MONTH_DAY or DateUtils.FORMAT_SHOW_YEAR) },
-        Modifier.standing({ 36.dp.toPx() }, y).graphicsLayer { alpha = word }.plain(CircleShape, colors.surfaceContainer, 2.dp).padding(horizontal = 12.dp, vertical = 4.dp),
+        month,
+        Modifier.standing({ 36.dp.toPx() }, y).silent("date $month".takeIf { !held }).graphicsLayer { alpha = word }.plain(CircleShape, colors.surfaceContainer, 2.dp).padding(horizontal = 12.dp, vertical = 4.dp),
         colors.onSurface, style = CHIP, maxLines = 1,
     )
-    Canvas(Modifier.standing({ 0f }, y).background(colors.primary, RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp)).size(width, 48.dp)) {
+    Canvas(Modifier.standing({ 0f }, y).silent("handle").background(colors.primary, RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp)).size(width, 48.dp)) {
         val x = if (layoutDirection == LayoutDirection.Ltr) size.width / density - 17 else 7f
         scale(density, Offset.Zero) { arrow(x, 20f, up = true, 2f, colors.onPrimary); arrow(x, 28f, up = false, 2f, colors.onPrimary) }
     }
@@ -263,14 +262,14 @@ private fun Scales(holds: Boolean, held: Held, time: Long) {
     // On their way some go far beyond the list.
     Box(Modifier.fillMaxSize().clipToBounds()) { Labels(held.takeIf { holds }, tall / 2f) { edge.value } }
 
+    val (month, year) = remember(time) { word(time, "LLL") to word(time, "y") }
     val seen by animateFloatAsState(if (holds) 1f else 0f, tween(150), label = "plate")
     val least by animateDpAsState(HEIGHTS[size], tween(200), label = "height")
     Column(
-        Modifier.standing({ edge.value.dp.toPx() }) { held.y }.graphicsLayer { alpha = seen }.onSizeChanged { tall = it.height }
+        Modifier.standing({ edge.value.dp.toPx() }) { held.y }.silent("plate $size $month $year".takeIf { holds }).graphicsLayer { alpha = seen }.onSizeChanged { tall = it.height }
             .plain(RoundedCornerShape(20.dp), colors.primary, 3.dp).widthIn(min = 76.dp).heightIn(min = least).padding(horizontal = 8.dp, vertical = 6.dp),
         Arrangement.spacedBy(3.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
     ) {
-        val (month, year) = remember(time) { word(time, "LLL") to word(time, "y") }
         Arrows(size + 1, up = true, colors.onPrimary)
         Text(month, color = colors.onPrimary, maxLines = 1, style = TextStyle(fontSize = 18.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold))
         Text(year, color = colors.onPrimary, maxLines = 1, style = TextStyle(fontSize = 13.sp, lineHeight = 14.sp, fontWeight = FontWeight.Medium))
@@ -344,9 +343,10 @@ private fun Labels(held: Held?, plate: Float, edge: () -> Float) {
         var came by remember { mutableStateOf(false) }
         LaunchedEffect(Unit) { came = true }
         val seen by animateFloatAsState(if (free && came) 1f else 0f, tween(180), label = "label")
+        val text = remember(chip.start) { context.label(chip.start) }
         Text(
-            remember(chip.start) { context.label(chip.start) },
-            Modifier.standing({ edge().dp.toPx() }) { chip.y.value }.graphicsLayer { alpha = seen }.plain(CircleShape, colors.surfaceContainerHighest, 1.dp).padding(horizontal = 11.dp, vertical = 3.dp),
+            text,
+            Modifier.standing({ edge().dp.toPx() }) { chip.y.value }.silent("label $text".takeIf { free }).graphicsLayer { alpha = seen }.plain(CircleShape, colors.surfaceContainerHighest, 1.dp).padding(horizontal = 11.dp, vertical = 3.dp),
             colors.onSurface, style = CHIP, maxLines = 1,
         )
     }
@@ -356,6 +356,7 @@ private fun Labels(held: Held?, plate: Float, edge: () -> Float) {
 @Composable
 private fun Hint(further: Boolean, y: (height: Int) -> Float) {
     val colors = MaterialTheme.colorScheme
+    val text = stringResource(if (further) R.string.pull_further else R.string.pull_inwards)
     val time by rememberInfiniteTransition(label = "hint").animateFloat(0f, 1f, infiniteRepeatable(tween(1600, easing = LinearEasing)), label = "hint")
     Row(
         Modifier.fillMaxSize().layout { measurable, constraints ->
@@ -364,7 +365,7 @@ private fun Hint(further: Boolean, y: (height: Int) -> Float) {
             layout(constraints.maxWidth, constraints.maxHeight) {
                 pill.placeRelative(maxOf(side, constraints.maxWidth - 64.dp.roundToPx() - pill.width), (y(pill.height) - pill.height / 2f).roundToInt())
             }
-        }.plain(RoundedCornerShape(22.dp), colors.primaryContainer, 4.dp).heightIn(min = 44.dp).padding(start = 12.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
+        }.silent("hint $text").plain(RoundedCornerShape(22.dp), colors.primaryContainer, 4.dp).heightIn(min = 44.dp).padding(start = 12.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
         Arrangement.spacedBy(10.dp), Alignment.CenterVertically,
     ) {
         // The dot is pulled away from the edge and leaves a trail.
@@ -379,7 +380,7 @@ private fun Hint(further: Boolean, y: (height: Int) -> Float) {
                 drawCircle(colors.onPrimaryContainer, 7f, Offset(if (still) 36f else 36 - way, 12f), alpha = if (still) 1f else 1 - part(0.8f, 0.95f))
             }
         }
-        Fade(further) { Text(stringResource(if (it) R.string.pull_further else R.string.pull_inwards), color = colors.onPrimaryContainer, style = MaterialTheme.typography.labelLarge) }
+        Fade(text) { Text(it, color = colors.onPrimaryContainer, style = MaterialTheme.typography.labelLarge) }
     }
 }
 
@@ -399,6 +400,9 @@ private val CHIP = TextStyle(fontSize = 13.sp, lineHeight = 20.sp, fontWeight = 
 
 /** Not a Surface, which would keep touches from the rows below. */
 private fun Modifier.plain(shape: Shape, color: Color, shadow: Dp) = shadow(shadow, shape).background(color, shape)
+
+/** Hidden from screen readers, which move by headers instead. Tests find it by its [name], unless it is invisible or on its way out. */
+private fun Modifier.silent(name: String?) = clearAndSetSemantics { if (name != null) testTag = name }
 
 /** So far from the end of the space it is in, with its middle at the height [y], both in pixels. */
 private fun Modifier.standing(end: Density.() -> Float, y: () -> Float) = layout { measurable, constraints ->

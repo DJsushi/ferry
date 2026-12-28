@@ -71,6 +71,7 @@ class MainActivity : ComponentActivity() {
             val downloads by remember { recent.entriesWith(Running.shares) }.collectAsState(null)
             val grouped by recent.grouped.collectAsState(null)
             val limits by recent.limits.collectAsState(Limits())
+            val hint by recent.hint.collectAsState(false)
             val defaults by model.defaults.collectAsState(null)
             val engine by model.engine.collectAsState()
             Tabs(
@@ -93,6 +94,7 @@ class MainActivity : ComponentActivity() {
                         onRetry = ::retry,
                         onSignIn = { startActivity(ShareActivity.ask(this, it.shared!!, it.action)) },
                         onCancelRetry = { lifecycleScope.launch { Fetches.cancelRetry(this@MainActivity, it) } },
+                        hint = hint, onHeld = { lifecycleScope.launch { recent.held(it) } },
                     )
                 },
                 settings = {

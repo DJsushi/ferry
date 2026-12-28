@@ -532,6 +532,18 @@ class RecentDownloadsTest {
         assertEquals(false, reopened { it.grouped.first() })
     }
 
+    @Test fun `the hint for pulling inwards shows three times`() {
+        for (time in 1..3) reopened { assertEquals("$time", true, it.hint.first()); it.held(understood = false) }
+        assertEquals(false, reopened { it.hint.first() })
+    }
+
+    @Test fun `the hint never shows again once it was understood`() {
+        reopened { it.held(understood = false); it.held(understood = true) }
+        assertEquals(false, reopened { it.hint.first() })
+        reopened { it.held(understood = false) }
+        assertEquals(false, reopened { it.hint.first() })
+    }
+
     @Test fun `a removal can be undone until its time is over`() = reopened {
         val both = listOf(download("a"), download("b"))
         it.add(both, now)
