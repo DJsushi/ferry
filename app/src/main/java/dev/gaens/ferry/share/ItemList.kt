@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -44,10 +43,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -58,13 +54,13 @@ import androidx.core.view.WindowCompat
 import dev.gaens.ferry.R
 import dev.gaens.ferry.resolve.MediaItem
 import dev.gaens.ferry.resolve.tellApart
+import dev.gaens.ferry.search.Finds
 import dev.gaens.ferry.search.Search
 import dev.gaens.ferry.search.SearchField
 import dev.gaens.ferry.ui.backSwipe
 import dev.gaens.ferry.ui.pageMotion
 import dev.gaens.ferry.ui.rememberDragSelect
 import dev.gaens.ferry.ui.swipeCorner
-import kotlinx.coroutines.delay
 
 /** All items of a link on a screen of their own, which moves over the sheet while [open] and back off it. [onDrag] gets all picks, the others only what changes. */
 @Composable
@@ -140,23 +136,8 @@ private fun Page(
                 Button(onClose) { Text(if (picks.isEmpty()) stringResource(R.string.done) else stringResource(R.string.done_count, picks.size)) }
             }
         }
-        Finds(query, found.size)
+        if (query.isNotEmpty()) Finds(query, found.size)
     }
-}
-
-/** Tells a screen reader how many items a search left, once typing pauses. */
-@Composable
-private fun Finds(query: String, count: Int) {
-    val text = if (count == 0) stringResource(R.string.nothing_found) else stringResource(R.string.found_count, count)
-    var said by remember { mutableStateOf("") }
-    LaunchedEffect(query, count) {
-        said = ""
-        if (query.isNotEmpty()) {
-            delay(1000)
-            said = text
-        }
-    }
-    if (said.isNotEmpty()) Box(Modifier.size(1.dp).semantics { liveRegion = LiveRegionMode.Polite; contentDescription = said })
 }
 
 /** Picks or unpicks all of [items], which are what a search left while [searching]. */

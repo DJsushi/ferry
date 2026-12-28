@@ -21,8 +21,11 @@ private val CHIPS = listOf(MediaType.VIDEO, MediaType.AUDIO, MediaType.PHOTO).ma
 data class Marks(val title: List<IntRange>, val post: List<IntRange>)
 
 /** The rows of the list that a search left, also below their headers as in [parts]. */
-class Results(val rows: Map<String, List<Download>>, now: Long) {
+class Results(val rows: Map<String, List<Download>>, private val marks: Map<String, Marks>, now: Long) {
     val parts = rows.parts(now)
+
+    /** What to mark in the title of the row with these [files]. */
+    fun marks(files: List<Download>): List<IntRange> = marks[files[0].key]?.let { if (files.size == 1) it.title else it.post }.orEmpty()
 }
 
 /** Finds [files] by text and chips. Slow to create when there are thousands. */
@@ -50,7 +53,7 @@ class RecentSearch(private val files: List<Download>) {
 
     fun results(query: String, chosen: Set<Chip>, grouped: Boolean, now: Long): Results {
         val found = find(query, chosen)
-        return Results(rows(files.takeIf { !grouped }, files.groups()).only(found.keys), now)
+        return Results(rows(files.takeIf { !grouped }, files.groups()).only(found.keys), found, now)
     }
 }
 

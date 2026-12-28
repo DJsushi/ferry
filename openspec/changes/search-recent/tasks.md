@@ -10,7 +10,7 @@
 
 - [x] 2.1 Add icon, field and going back; verify UI tests written first: the place in the list kept, also after a page, a file and a turned screen, and that "Paste link" is away
 - [x] 2.2 Add the chips and "Clear filters"; verify UI tests written first, and that a screen reader tells which are chosen
-- [ ] 2.3 Show the results with marked letters and dates; verify UI tests written first: groups, single files, grey entries, a download that finishes meanwhile
+- [x] 2.3 Show the results with marked letters and dates; verify UI tests written first: groups, single files, grey entries, a download that finishes meanwhile
 - [ ] 2.4 Keep text and chips still while selecting; verify UI tests written first: remove with "Undo", send, back
 
 ## 3. Integration

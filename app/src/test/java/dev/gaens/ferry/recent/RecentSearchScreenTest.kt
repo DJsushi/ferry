@@ -5,10 +5,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
@@ -20,6 +23,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -28,8 +32,10 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.text.font.FontWeight
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.gaens.ferry.Tabs
@@ -335,5 +341,86 @@ class RecentSearchScreenTest {
         appears("Thunder")
         chip("Reddit").assertIsSelected()
         text("Video 1,").assertDoesNotExist()
+    }
+
+    // Results
+
+    /** The marked parts of the row's first text that contains [title]. */
+    private fun marks(title: String) = compose.onAllNodesWithText(title, substring = true).fetchSemanticsNodes().flatMap { it.config[SemanticsProperties.Text] }.first { title in it.text }
+        .let { text -> text.spanStyles.map { text.text.substring(it.start, it.end) to it.item.fontWeight } }
+
+    @Test fun `the title of a post finds its row, a song only itself`() {
+        show(videos, photos, songs)
+        search("natgeo towns")
+        leaves("Video 1,")
+        compose.onAllNodesWithTag("count", useUnmergedTree = true).assertCountEquals(1)
+        text("Boat").assertDoesNotExist()
+        assertEquals(listOf("towns", "natgeo").map { it to FontWeight.Bold }.toSet(), marks("Harbour towns").toSet())
+        field.performTextReplacement("song 17")
+        appears("Song 17,")
+        compose.onAllNodesWithTag("count", useUnmergedTree = true).assertCountEquals(0)
+        text("A playlist").assertDoesNotExist()
+        assertEquals(listOf("Song" to FontWeight.Bold, "17" to FontWeight.Bold), marks("Song 17,"))
+        text("Song 17,").performClick()
+        assertEquals(listOf("open Song 17,"), events)
+    }
+
+    @Test fun `with files on, all are single rows`() {
+        grouped = false
+        show(videos, photos)
+        search("natgeo")
+        leaves("Video 1,")
+        for (i in 1..7) text("Boat $i").assertExists()
+        text("Harbour towns").assertDoesNotExist()
+        assertEquals("only the title is marked", emptyList<Any>(), marks("Boat 1"))
+    }
+
+    @Test fun `results have their dates and can be sent`() {
+        show(videos, listOf(harbour))
+        val heading = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        val header = heading.fetchSemanticsNodes().single().config[SemanticsProperties.Text]
+        search("mira")
+        leaves("Video 1,")
+        assertEquals(header, heading.fetchSemanticsNodes().single().config[SemanticsProperties.Text])
+        button("Send").performClick()
+        assertEquals(listOf("send Harbour Lights"), events)
+    }
+
+    @Test fun `a grey entry is found too, and can be downloaded again`() {
+        show(videos, listOf(harbour.gone()))
+        search("harbor") // a typo
+        leaves("Video 1,")
+        text("File deleted").assertExists()
+        button("Download again").performClick()
+        assertEquals(listOf("again SAVE https://Harbour Lights"), events)
+    }
+
+    @Test fun `a download that finishes meanwhile appears if it fits`() {
+        show(videos, listOf(harbour))
+        search("harbour")
+        leaves("Video 1,")
+        val before = top("Harbour Lights")
+        downloads = listOf(harbour.copy(item = "new", title = "Harbour at night", used = 2_000_000, job = 500), videos[0].copy(item = "newer", title = "Snow", used = 2_000_001, job = 501)) + downloads!!
+        appears("Harbour at night")
+        text("Snow").assertDoesNotExist()
+        assertTrue(top("Harbour at night") < top("Harbour Lights") && before <= top("Harbour Lights"))
+        field.performTextClearance()
+        appears("Snow")
+    }
+
+    @Test fun `a screen reader hears how many were found once typing stops`() {
+        fun said(text: String) = compose.onAllNodes(SemanticsMatcher("says $text") {
+            it.config.getOrNull(SemanticsProperties.LiveRegion) == LiveRegionMode.Polite && it.config.getOrNull(SemanticsProperties.ContentDescription) == listOf(text)
+        })
+        show(videos, photos)
+        search("video")
+        leaves("Harbour")
+        compose.mainClock.autoAdvance = false
+        field.performTextInput(" 2")
+        compose.mainClock.advanceTimeBy(200)
+        said("13 found").assertCountEquals(0)
+        compose.waitUntil(5000) { compose.mainClock.advanceTimeBy(100); said("13 found").fetchSemanticsNodes().isNotEmpty() }
+        field.performTextInput("xyz")
+        compose.waitUntil(5000) { compose.mainClock.advanceTimeBy(100); said("Nothing found").fetchSemanticsNodes().isNotEmpty() }
     }
 }

@@ -39,10 +39,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -52,6 +48,7 @@ import dev.gaens.ferry.R
 import dev.gaens.ferry.resolve.MediaItem
 import dev.gaens.ferry.resolve.spotify.SpotifyList
 import dev.gaens.ferry.resolve.tellApart
+import dev.gaens.ferry.search.marked
 import dev.gaens.ferry.ui.effects
 import dev.gaens.ferry.ui.selectable
 import kotlinx.coroutines.Dispatchers
@@ -149,15 +146,6 @@ internal fun ListRow(item: MediaItem, name: String, found: List<List<IntRange>>,
         val artist = item.info.artist
         val details = listOfNotNull(artist, if (mixed || artist == null && item.info.duration == null) kind(item) else length(item)).joinToString(" · ")
         Text(marked(details, found[1]), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-}
-
-@Composable
-private fun marked(text: String, parts: List<IntRange>): AnnotatedString {
-    val style = SpanStyle(MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-    return buildAnnotatedString {
-        append(text)
-        parts.forEach { addStyle(style, it.first, it.last + 1) }
     }
 }
 

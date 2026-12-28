@@ -93,6 +93,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -106,7 +107,9 @@ import dev.gaens.ferry.media.Format
 import dev.gaens.ferry.media.MediaType
 import dev.gaens.ferry.media.Options
 import dev.gaens.ferry.media.Quality
+import dev.gaens.ferry.search.Finds
 import dev.gaens.ferry.search.SearchField
+import dev.gaens.ferry.search.marked
 import dev.gaens.ferry.share.Choices
 import dev.gaens.ferry.share.Picture
 import dev.gaens.ferry.share.ShareAction
@@ -290,6 +293,7 @@ fun RecentScreen(
     ) { padding ->
         // The buttons must not cover the last row. Only a group's page is sometimes without any.
         val space by animateDpAsState(if (selecting) BUTTONS else 0.dp, spatial(), label = "space")
+        if (shown != null && open == null) Finds(query to chosen, shown.rows.size)
         rememberTransition(pages, label = "page").AnimatedContent(transitionSpec = {
             pageMotion(swipe, forward = targetState != null)
         }) { job ->
@@ -381,6 +385,7 @@ fun RecentScreen(
                                         gone = gone, onAgain = { again(files) }.takeIf { files.link() != null },
                                         // Unless the text says it.
                                         count = if (files[0].post != null && files.none { it.gone }) stringResource(R.string.items, files.size) else null,
+                                        marks = found?.marks(files).orEmpty(),
                                         times = if (header != null) context.times(files.used(), now) else emptyList(),
                                     )
                                 }
@@ -485,13 +490,13 @@ private fun source(file: Download) = stringResource(if (file.action == ShareActi
 
 /**
  * [checked] is null unless the user is selecting. A group has the [thumbnails] of all its files. One that is [gone] is grey and has
- * [onAgain], where that is possible, in place of [onSend]. A screen reader hears [count] for the number on the pictures. At the end of each line stands one of the [times].
+ * [onAgain], where that is possible, in place of [onSend]. A screen reader hears [count] for the number on the pictures. A search found the [marks] in the title. At the end of each line stands one of the [times].
  */
 @Composable
 fun Entry(
     modifier: Modifier, thumbnails: List<String?>, title: String, details: String, checked: Boolean? = null,
     onClick: () -> Unit, onLongClick: (() -> Unit)? = null, onSend: () -> Unit, gone: Boolean = false, onAgain: (() -> Unit)? = null,
-    count: String? = null, times: List<String> = emptyList(),
+    count: String? = null, marks: List<IntRange> = emptyList(), times: List<String> = emptyList(),
 ) {
     val button = if (gone) onAgain else onSend
     val end by animateDpAsState(if (button != null && checked == null) 4.dp else 16.dp, spatial(), label = "end")
@@ -506,8 +511,8 @@ fun Entry(
         }
         if (thumbnails.size == 1) Thumbnail(thumbnails[0], gone) else Stack(thumbnails, gone, count)
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
-            Line(title, times.getOrNull(0), MaterialTheme.typography.bodyLarge, if (gone) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified)
-            Line(details, times.getOrNull(1), MaterialTheme.typography.bodySmall, MaterialTheme.colorScheme.onSurfaceVariant)
+            Line(marked(title, marks), times.getOrNull(0), MaterialTheme.typography.bodyLarge, if (gone) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified)
+            Line(AnnotatedString(details), times.getOrNull(1), MaterialTheme.typography.bodySmall, MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (button != null) AnimatedVisibility(checked == null, enter = expandHorizontally(spatial()) + fadeIn(effects()), exit = shrinkHorizontally(spatial()) + fadeOut(fastEffects())) {
             IconButton(button) {
@@ -520,7 +525,7 @@ fun Entry(
 
 /** A [text] that is cut off where it does not fit beside the [time]. */
 @Composable
-private fun Line(text: String, time: String?, style: TextStyle, color: Color) = Row {
+private fun Line(text: AnnotatedString, time: String?, style: TextStyle, color: Color) = Row {
     Text(text, Modifier.weight(1f).alignByBaseline(), color, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis)
     if (time != null) Text(time, Modifier.padding(start = 8.dp).alignByBaseline(), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1)
 }
