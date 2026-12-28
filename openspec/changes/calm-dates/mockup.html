@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Ferry calmer dates</title>
-<meta name="claude:search" content="Mock-up of an Android download list, before and after a change to its dates. Two phone screens show the same made-up entries and can be scrolled. The new one has fewer headers and one date at the end of each row. Looks like a Material Design phone app.">
+<title>Ferry calmer rows</title>
+<meta name="claude:search" content="Mock-up of an Android download list, before and after a change to its rows. Phone screens show the same made-up entries and can be scrolled. A switch picks how the second line of a row looks: with icons, with logos or with chips. Looks like a Material Design phone app.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap">
 <style>
@@ -15,7 +15,14 @@
 body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 Roboto,system-ui,sans-serif;overflow-x:clip}
 main{max-width:900px;margin:auto;padding:24px 16px 40px}
 h1{font-size:32px;line-height:1.05;margin:0 0 8px}p{margin:0 0 16px;max-width:62ch}
-#pick{display:none}
+#pick{display:flex;max-width:400px;margin:0 auto 20px}
+#pick button{flex:1;min-height:44px;border:1px solid var(--ink);border-left-width:0;background:none;color:inherit;font:500 16px Roboto,sans-serif;cursor:pointer}
+#pick button:first-child{display:none}#pick button:nth-child(2){border-left-width:1px;border-radius:22px 0 0 22px}#pick button:last-child{border-radius:0 22px 22px 0}
+#pick button[aria-pressed=true]{background:var(--ink);color:var(--page)}
+#pick button:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+.bits{display:flex;align-items:center;gap:12px;height:18px;overflow:hidden;color:var(--var);font:400 12px/16px Roboto,sans-serif;white-space:nowrap}
+.bits>*{display:flex;align-items:center;gap:4px;flex:none}.bits svg{width:14px;height:14px;fill:currentColor}
+.chip{gap:6px}.chip>*{border:1px solid var(--line);border-radius:6px;padding:0 6px;height:18px}.chip svg{width:12px;height:12px}
 #two{display:grid;grid-template-columns:repeat(2,minmax(0,380px));gap:40px;justify-content:center}
 h2{font-size:20px;margin:0 0 12px}
 .phone{height:min(780px,85vh);background:var(--bg);color:var(--on);border-radius:32px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 0 0 7px #10140d}
@@ -33,20 +40,17 @@ h3{position:sticky;top:0;z-index:1;margin:0;background:var(--bg);color:var(--pri
 time{flex:none;padding-left:8px}.btn{flex:none;width:48px;height:48px;display:grid;place-items:center}.btn svg{width:24px;fill:var(--var)}
 .gone b{color:var(--var)}.gone .pic{opacity:.45}.edge{padding-right:16px}
 @media(max-width:760px){
-#pick{display:flex;position:sticky;top:0;z-index:2;background:var(--page);padding:8px 0 12px}
-#pick button{flex:1;min-height:44px;border:1px solid var(--ink);background:none;color:inherit;font:500 16px Roboto,sans-serif;cursor:pointer}
-#pick button:first-child{border-radius:22px 0 0 22px}#pick button:last-child{border-radius:0 22px 22px 0;border-left:0}
-#pick button[aria-pressed=true]{background:var(--ink);color:var(--page)}
-#pick button:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
-#two{grid-template-columns:minmax(0,400px)}#two[data-on=new] section:first-child,#two[data-on=now] section:last-child{display:none}h2{display:none}}
+#pick{position:sticky;top:0;z-index:2;background:var(--page);padding:8px 0 12px;margin-bottom:8px}
+#pick button:first-child{display:block;border-left-width:1px;border-radius:22px 0 0 22px}#pick button:nth-child(2){border-left-width:0;border-radius:0}
+#two{grid-template-columns:minmax(0,400px)}#two:not([data-on=now]) section:first-child,#two[data-on=now] section:last-child{display:none}h2{display:none}}
 </style>
 </head>
 <body>
 <main>
-<h1>Calmer dates in the list</h1>
-<p>The same made-up entries before and after. Both lists scroll.</p>
-<div id="pick"><button id="now" aria-pressed="false">Now</button><button id="new" aria-pressed="true">New</button></div>
-<div id="two" data-on="new"><section><h2>Now</h2><div class="phone"><div class="top"><span>Groups</span><span>Files</span></div><div class="list" id="a" tabindex="0" aria-label="The list now"></div></div></section>
+<h1>Calmer rows in the list</h1>
+<p>Pick how the second line looks. The headers stay, and each row has one time or date. All entries are made up, and the lists scroll.</p>
+<div id="pick"><button id="now" aria-pressed="false">Now</button><button id="icons" aria-pressed="true">Icons</button><button id="logos" aria-pressed="false">Logos</button><button id="chips" aria-pressed="false">Chips</button></div>
+<div id="two" data-on="icons"><section><h2>Now</h2><div class="phone"><div class="top"><span>Groups</span><span>Files</span></div><div class="list" id="a" tabindex="0" aria-label="The list now"></div></div></section>
 <section><h2>New</h2><div class="phone"><div class="top"><span>Groups</span><span>Files</span></div><div class="list" id="b" tabindex="0" aria-label="The new list"></div></div></section></div>
 </main>
 <script>
@@ -61,15 +65,26 @@ const all=[['12-28','11:48','Low Tide','open.spotify.com'+S+A],['12-28','09:15',
 ['11-19','13:23','Harbour Lights','open.spotify.com'+K+A],['11-17','05:28','Old lighthouse, new paint','instagram.com · Saved',3],['11-09','17:58','The printer won again','reddit.com'+S+V],['11-02','12:12','Seven Hours North','open.spotify.com'+K+A]]
 const date=d=>new Date('2026-'+d+'T12:00'),ago=d=>Math.round((date('12-28')-date(d))/864e5),form=(d,o)=>date(d).toLocaleDateString('en-US',o)
 const month=d=>form(d,{month:'long',year:'numeric'}),short=d=>form(d,{month:'short',day:'numeric'})
-const looks={
-a:{head:d=>ago(d)==0?'Today':ago(d)==1?'Yesterday':ago(d)<7?form(d,{weekday:'long',month:'long',day:'numeric'}):month(d),times:(d,t)=>ago(d)<7?[t]:[short(d),t]},
-b:{head:d=>ago(d)==0?'Today':ago(d)<7?'Last 7 days':month(d),times:(d,t)=>[ago(d)?short(d):t]}}
+const head=d=>ago(d)==0?'Today':ago(d)==1?'Yesterday':ago(d)<7?form(d,{weekday:'long',month:'long',day:'numeric'}):month(d)
 const send='<div class="btn"><svg viewBox="0 0 24 24" role="img" aria-label="Send"><path d="M2 21 23 12 2 3v7l15 2-15 2z"/></svg></div>'
-for(const id in looks){let last='';document.getElementById(id).innerHTML=all.map(([d,t,title,more,n,gone])=>{
-const h=looks[id].head(d),[one,two]=looks[id].times(d,t),top=h==last?'':`<h3>${h}</h3>`;last=h
-return top+`<div class="row${gone?' gone'+(id=='a'?' edge':''):''}"><div class="pic">${n?`<i>${n}</i>`:''}</div><div class="text"><div class="line"><b>${title}</b><time>${one}</time></div><div class="line"><span>${more}</span>${two?`<time>${two}</time>`:''}</div></div>${gone?(id=='a'?'':'<div class="btn"></div>'):send}</div>`}).join('')}
-const two=document.getElementById('two'),pick=['now','new'].map(i=>document.getElementById(i))
-for(const b of pick)b.onclick=()=>{two.dataset.on=b.id;for(const o of pick)o.setAttribute('aria-pressed',o==b)}
+const shapes={video:'M4 6h11a1 1 0 0 1 1 1v3.5l4-4v11l-4-4V17a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z',audio:'M12 3v10.55A4 4 0 1 0 14 17V7h4V3z',saved:'M19 9h-4V3H9v6H5l7 7zM5 18v2h14v-2z',sent:'M2 21 23 12 2 3v7l15 2-15 2z',gone:'M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6zM19 4h-3.5l-1-1h-5l-1 1H5v2h14z',
+reddit:'M12 0C5.373 0 0 5.373 0 12c0 3.314 1.343 6.314 3.515 8.485l-2.286 2.286C.775 23.225 1.097 24 1.738 24H12c6.627 0 12-5.373 12-12S18.627 0 12 0Zm4.388 3.199c1.104 0 1.999.895 1.999 1.999 0 1.105-.895 2-1.999 2-.946 0-1.739-.657-1.947-1.539v.002c-1.147.162-2.032 1.15-2.032 2.341v.007c1.776.067 3.4.567 4.686 1.363.473-.363 1.064-.58 1.707-.58 1.547 0 2.802 1.254 2.802 2.802 0 1.117-.655 2.081-1.601 2.531-.088 3.256-3.637 5.876-7.997 5.876-4.361 0-7.905-2.617-7.998-5.87-.954-.447-1.614-1.415-1.614-2.538 0-1.548 1.255-2.802 2.803-2.802.645 0 1.239.218 1.712.585 1.275-.79 2.881-1.291 4.64-1.365v-.01c0-1.663 1.263-3.034 2.88-3.207.188-.911.993-1.595 1.959-1.595Zm-8.085 8.376c-.784 0-1.459.78-1.506 1.797-.047 1.016.64 1.429 1.426 1.429.786 0 1.371-.369 1.418-1.385.047-1.017-.553-1.841-1.338-1.841Zm7.406 0c-.786 0-1.385.824-1.338 1.841.047 1.017.634 1.385 1.418 1.385.785 0 1.473-.413 1.426-1.429-.046-1.017-.721-1.797-1.506-1.797Zm-3.703 4.013c-.974 0-1.907.048-2.77.135-.147.015-.241.168-.183.305.483 1.154 1.622 1.964 2.953 1.964 1.33 0 2.47-.81 2.953-1.964.057-.137-.037-.29-.184-.305-.863-.087-1.795-.135-2.769-.135Z',
+spotify:'M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z',
+youtube:'M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z',
+instagram:'M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077'}
+const icon=n=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${shapes[n]}"/></svg>`
+// The parts of the second line in the new looks, from the text there is now.
+const parts=(more,look)=>{
+const has=t=>more.includes(t),site=['reddit','spotify','youtube','instagram'].find(has),name=site=='youtube'?'YouTube':site[0].toUpperCase()+site.slice(1)
+return[has('deleted')&&[icon('gone'),'Deleted'],[look=='logos'?icon(site):'',name],has('Video')&&[icon('video'),'1080p'],has('Audio')&&[icon('audio'),'MP3'],has('Saved')&&[icon('saved'),'Saved'],has('Sent')&&[icon('sent'),'Sent']]
+.filter(Boolean).map(p=>`<span>${p.join('')}</span>`).join('')}
+const draw=(id,look)=>{const old=look=='now';let last='';document.getElementById(id).innerHTML=all.map(([d,t,title,more,n,gone])=>{
+const h=head(d),week=ago(d)<7,top=h==last?'':`<h3>${h}</h3>`;last=h
+return top+`<div class="row${gone?' gone'+(old?' edge':''):''}"><div class="pic">${n?`<i>${n}</i>`:''}</div><div class="text"><div class="line"><b>${title}</b><time>${week?t:short(d)}</time></div>${
+old?`<div class="line"><span>${more}</span>${week?'':`<time>${t}</time>`}</div>`:`<div class="bits${look=='chips'?' chip':''}">${parts(more,look)}</div>`}</div>${gone?(old?'':'<div class="btn"></div>'):send}</div>`}).join('')}
+draw('a','now');draw('b','icons')
+const two=document.getElementById('two'),pick=['now','icons','logos','chips'].map(i=>document.getElementById(i))
+for(const b of pick)b.onclick=()=>{two.dataset.on=b.id;if(b.id!='now')draw('b',b.id);for(const o of pick)o.setAttribute('aria-pressed',o==b)}
 }
 </script>
 </body>
