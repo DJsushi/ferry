@@ -141,7 +141,7 @@ class FailedScreenTest {
 
     @Test fun `one of fifty failed`() {
         show(set(7))
-        row("A set").assertTextContains("1 failed · youtube.com · Saved").assert(hasContentDescription("49 items"))
+        row("A set").assertTextContains("1 failed · Video · 720p · MP4 · Saved").assert(hasContentDescription("49 items"))
         compose.onNodeWithTag("count", useUnmergedTree = true).assertExists()
         button("Send").performClick()
         assertEquals(listOf("send 49"), events)
@@ -149,14 +149,14 @@ class FailedScreenTest {
 
     @Test fun `failed and deleted`() {
         show(set(7).map { if (it.place in 1..2) it.gone() else it })
-        row("A set").assertTextContains("1 failed · 2 deleted · youtube.com · Saved")
+        row("A set").assertTextContains("1 failed · Video · 720p · MP4 · 2 deleted")
         button("Send").performClick()
         assertEquals(listOf("send 47"), events)
     }
 
     @Test fun `nothing arrived`() {
         show((1..3).map { file(it).failed(if (it == 3) Reason.NO_MATCH else Reason.NO_NETWORK) })
-        row("A set").assertTextContains("3 failed · youtube.com · Saved")
+        row("A set").assertTextContains("3 failed · Video · 720p · MP4")
         compose.onAllNodesWithTag("count", useUnmergedTree = true).assertCountEquals(0)
         node("Retry all").performClick()
         assertEquals(listOf("retry 1-1, 1-2"), events)
@@ -215,7 +215,7 @@ class FailedScreenTest {
         grouped = false
         show((1..100).map { if (it <= 4) file(it) else file(it).failed() } + file(1, 2).failed())
         for (n in 1..4) node("Song $n of 1").assertExists()
-        node("A set").assertTextContains("96 not downloaded · youtube.com · Saved")
+        node("A set").assertTextContains("96 not downloaded · Video · 720p · MP4")
         row("Song 1 of 2").assertTextContains("No answer in time", substring = true)
         gone("Song 5 of 1")
         node("Retry all").performClick()
@@ -303,7 +303,7 @@ class FailedScreenTest {
     @Test fun `on the page each item of a retry has its own progress, and the others keep their buttons`() {
         running = listOf(retry(ItemState.DONE, ItemState.FETCHING, ItemState.WAITING))
         show(listOf(file(1), file(2).failed(retry = job), file(3).failed(retry = job), file(4).failed(Reason.NO_NETWORK), file(5)))
-        row("A set").assertTextContains("1 failed · 2 retrying · youtube.com · Saved")
+        row("A set").assertTextContains("1 failed · 2 retrying · Video · 720p · MP4 · Saved")
         button("Send").assertExists()
         row("A set").performClick()
         row("Song 2 of 1").assertTextContains("Downloading")

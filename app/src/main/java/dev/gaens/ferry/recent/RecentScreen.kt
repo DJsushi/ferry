@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
@@ -49,6 +50,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material3.Badge
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.Checkbox
@@ -103,14 +106,15 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleStartEffect
 import dev.gaens.ferry.R
@@ -132,7 +136,8 @@ import dev.gaens.ferry.search.marked
 import dev.gaens.ferry.share.Choices
 import dev.gaens.ferry.share.Picture
 import dev.gaens.ferry.share.ShareAction
-import dev.gaens.ferry.share.choiceSummary
+import dev.gaens.ferry.share.SupportedApp
+import dev.gaens.ferry.share.qualityAndFormat
 import dev.gaens.ferry.share.rememberThumbnail
 import dev.gaens.ferry.share.typeLabel
 import dev.gaens.ferry.ui.Appear
@@ -444,7 +449,7 @@ fun RecentScreen(
                                 else RunningRow(share.waiting, share.item(single) ?: RunningItem(single.item, single.title, single.thumbnail), single.title, moving()) { onCancelRetry(files) }
                             } else Entry(
                                 moving(), before.ifEmpty { files }.map { it.thumbnail }, single?.title ?: groupTitle(files),
-                                if (single?.failed != null) "" else if (single != null) "${if (gone) "${stringResource(R.string.file_deleted)} · " else ""}${source(single)} · ${choiceSummary(single.choice)}" else groupDetails(files),
+                                files[0].site, if (single?.failed != null) null else files.details(), files.count { it.retrying },
                                 checked = if (selecting) key in selected else null,
                                 onClick = {
                                     if (selecting) selected = if (key in selected) selected - key else selected + key
@@ -649,31 +654,14 @@ private val BUTTONS = 88.dp
 @Composable
 private fun groupTitle(group: List<Download>) = group[0].post ?: group.singleOrNull()?.title ?: stringResource(R.string.items, group.size)
 
-@Composable
-private fun groupDetails(group: List<Download>): String {
-    val site = group[0].site
-    val gone = group.count { it.gone }
-    val retrying = group.count { it.retrying }
-    return listOfNotNull(
-        if (retrying == 0) null else stringResource(R.string.retrying_count, retrying),
-        when (gone) { 0 -> null; group.size -> stringResource(R.string.files_deleted); else -> stringResource(R.string.deleted_count, gone) },
-        // A send may include files that were saved before.
-        if (group.all { it.action == group[0].action }) source(group[0]) else site,
-    ).joinToString(" · ")
-}
-
-/** "reddit.com · Sent" */
-@Composable
-private fun source(file: Download) = stringResource(if (file.action == ShareAction.SAVE) R.string.recent_saved else R.string.recent_sent, file.site)
-
 /**
- * [checked] is null unless the user is selecting. A group has the [thumbnails] of all its files. One that is [gone] is grey and has
+ * [checked] is null unless the user is selecting. A group has the [thumbnails] of all its files. The logo of the [site] stands on them. One that is [gone] is grey and has
  * [onAgain], where that is possible, in place of [onSend]. A screen reader hears [count] for the number on the pictures. A search found the [marks] in the title. Beside both lines stands the [time].
- * The [problem] stands before the [details]. Where nothing but failures are, the row is [broken] and has a button with the [offer] in place of the others.
+ * The [problem] and how many are [retrying] stand before the [details]. Where nothing but failures are, the row is [broken] and has a button with the [offer] in place of the others.
  */
 @Composable
 fun Entry(
-    modifier: Modifier, thumbnails: List<String?>, title: String, details: String, checked: Boolean? = null,
+    modifier: Modifier, thumbnails: List<String?>, title: String, site: String, details: Details?, retrying: Int = 0, checked: Boolean? = null,
     onClick: () -> Unit, onLongClick: (() -> Unit)? = null, onSend: () -> Unit, gone: Boolean = false, onAgain: (() -> Unit)? = null,
     count: String? = null, marks: List<IntRange> = emptyList(), time: String? = null,
     problem: String? = null, broken: Boolean = false, offer: Pair<String, () -> Unit>? = null,
@@ -689,15 +677,10 @@ fun Entry(
         AnimatedVisibility(checked != null, enter = expandHorizontally(spatial()) + fadeIn(effects()), exit = shrinkHorizontally(spatial()) + fadeOut(fastEffects())) {
             Checkbox(checked == true, onCheckedChange = null, Modifier.padding(end = 16.dp))
         }
-        Pictures(thumbnails, gone, count, broken)
+        Pictures(thumbnails, gone, count, broken, SupportedApp.of(site))
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
-            Line(marked(title, marks), MaterialTheme.typography.bodyLarge, if (gone && !broken) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified)
-            val error = SpanStyle(MaterialTheme.colorScheme.error)
-            Line(buildAnnotatedString {
-                if (problem != null) withStyle(error) { append(problem) }
-                if (problem != null && details.isNotEmpty()) append(" · ")
-                append(details)
-            }, MaterialTheme.typography.bodySmall, MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(marked(title, marks), color = if (gone && !broken) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            DetailsLine(problem, listOfNotNull(details?.site, if (retrying == 0) null else stringResource(R.string.retrying_count, retrying)), details)
         }
         if (time != null) Text(time, Modifier.padding(start = 8.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1)
         AnimatedVisibility(checked == null, enter = expandHorizontally(spatial()) + fadeIn(effects()), exit = shrinkHorizontally(spatial()) + fadeOut(fastEffects())) {
@@ -711,13 +694,56 @@ fun Entry(
     }
 }
 
+/** The [problem], then the [texts], then the [details]. */
 @Composable
-private fun Line(text: AnnotatedString, style: TextStyle, color: Color) = Text(text, color = color, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis)
+private fun DetailsLine(problem: String?, texts: List<String>, details: Details?) {
+    val resources = LocalResources.current
+    val error = SpanStyle(MaterialTheme.colorScheme.error)
+    val icons = mutableMapOf<String, InlineTextContent>()
+    val line = buildAnnotatedString {
+        /** The icon [id], for which a screen reader reads [said]. The dot before it is left out between two types. */
+        fun icon(id: String, @DrawableRes icon: Int, said: String = "", dot: Boolean = true) {
+            val gap = if (length > 0) 3 else 0
+            val before = if (length == 0) "" else if (dot) " " else ", "
+            if (length > 0 && dot) append(" ·")
+            icons[id] = InlineTextContent(Placeholder((gap + 17).sp, 14.sp, PlaceholderVerticalAlign.TextCenter)) {
+                with(LocalDensity.current) { // its size and gaps grow with the text
+                    Icon(painterResource(icon), null, Modifier.padding(start = gap.sp.toDp()).size(14.sp.toDp()).testTag(id))
+                }
+            }
+            appendInlineContent(id, (before + said).ifEmpty { "\u200B" }) // it must not be empty
+        }
+        if (problem != null) withStyle(error) { append(problem) }
+        for (text in texts) append(if (length > 0) " · $text" else text)
+        if (details == null) return@buildAnnotatedString
+        details.types.forEachIndexed { i, type ->
+            val name = typeLabel(resources, type)
+            val choice = details.choice?.takeIf { type != MediaType.PHOTO }
+            val alone = details.choice != null && choice == null
+            icon(type.name.lowercase(), when (type) { MediaType.VIDEO -> R.drawable.ic_video; MediaType.AUDIO -> R.drawable.ic_audio; MediaType.PHOTO -> R.drawable.ic_photo }, if (choice != null) "$name · " else if (alone) "" else name, dot = i == 0)
+            if (choice != null) append(qualityAndFormat(resources, choice)) else if (alone) append(name)
+        }
+        when (details.fate) {
+            Fate.SAVED -> { icon("saved", R.drawable.ic_download); append(details.count?.let { resources.getString(R.string.saved_count, it) } ?: resources.getString(R.string.saved)) }
+            Fate.DELETED -> { icon("deleted", R.drawable.ic_delete); append(details.count?.let { resources.getString(R.string.deleted_count, it) } ?: resources.getString(R.string.file_deleted)) }
+            Fate.SENT -> { // only a screen reader says it
+                icons["sent"] = InlineTextContent(Placeholder(0.sp, 1.sp, PlaceholderVerticalAlign.TextCenter)) {}
+                appendInlineContent("sent", " · ${resources.getString(R.string.filter_sent)}")
+            }
+            null -> {}
+        }
+    }
+    Text(line, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis, inlineContent = icons)
+}
 
-/** One picture or several; [pale] where there is no file, and with a sign for what is [broken]. */
+/** One picture or several, which are [count]; [pale] where there is no file, and with a sign for what is [broken]. The logo of the [app] is on them. */
 @Composable
-internal fun Pictures(thumbnails: List<String?>, pale: Boolean, count: String? = null, broken: Boolean = false) = Box {
-    if (thumbnails.size == 1) Thumbnail(thumbnails[0], pale) else Stack(thumbnails, pale, count, badge = !broken)
+internal fun Pictures(thumbnails: List<String?>, pale: Boolean, count: String? = null, broken: Boolean = false, app: SupportedApp? = null) = Box {
+    val colors = MaterialTheme.colorScheme
+    if (thumbnails.size == 1) Thumbnail(thumbnails[0], pale) else Stack(thumbnails, pale)
+    if (app != null) Logo(app, pale, Modifier.align(Alignment.BottomStart).offset((-5).dp, 3.dp))
+    if (thumbnails.size > 1 && !broken) Badge(Modifier.align(Alignment.BottomEnd).offset(4.dp, 2.dp).testTag("count").clearAndSetSemantics { if (count != null) contentDescription = count },
+        if (pale) colors.surfaceVariant else colors.primary, if (pale) colors.onSurfaceVariant else colors.onPrimary) { Text("${thumbnails.size}") }
     // The edge sets it off from the picture.
     if (broken) Icon(
         painterResource(R.drawable.ic_error), stringResource(R.string.not_downloaded),
@@ -733,15 +759,22 @@ private fun Thumbnail(url: String?, gone: Boolean, modifier: Modifier = Modifier
         if (gone) Box(Modifier.matchParentSize().background(MaterialTheme.colorScheme.background.copy(alpha = 0.62f)))
     }
 
-/** The first picture over the second, with how many there are. As big as a single one, so that all rows line up. */
+/** The logo of an [app] in its colour. The edge sets it off from the picture. */
 @Composable
-private fun Stack(thumbnails: List<String?>, gone: Boolean, count: String?, badge: Boolean) = Box(Modifier.size(40.dp)) {
+private fun Logo(app: SupportedApp, pale: Boolean, modifier: Modifier) = Box(modifier.size(21.dp).background(MaterialTheme.colorScheme.background, CircleShape).padding(1.5.dp)) {
+    // White shows through the holes of a logo that is a disc. It is a bit smaller, so that its edge does not show.
+    Box(Modifier.matchParentSize().padding(if (app.disc) 0.5.dp else 0.dp).background(if (app.disc) Color.White else app.color, CircleShape))
+    Icon(painterResource(app.icon), app.label, Modifier.matchParentSize().padding(if (app.disc) 0.dp else 3.5.dp), if (app.disc) app.color else Color.White)
+    if (pale) Box(Modifier.matchParentSize().background(MaterialTheme.colorScheme.background.copy(alpha = 0.62f), CircleShape))
+}
+
+/** The first picture over the second. As big as a single one, so that all rows line up. */
+@Composable
+private fun Stack(thumbnails: List<String?>, gone: Boolean) = Box(Modifier.size(40.dp)) {
     val colors = MaterialTheme.colorScheme
     Thumbnail(thumbnails[1], gone, Modifier.size(32.dp).align(Alignment.TopEnd))
     // The edge keeps two similar pictures apart.
     Thumbnail(thumbnails[0], gone, Modifier.align(Alignment.BottomStart).size(34.dp).background(colors.background, MaterialTheme.shapes.small).padding(top = 2.dp, end = 2.dp))
-    if (badge) Badge(Modifier.align(Alignment.BottomEnd).offset(4.dp, 2.dp).testTag("count").clearAndSetSemantics { if (count != null) contentDescription = count },
-        if (gone) colors.surfaceVariant else colors.primary, if (gone) colors.onSurfaceVariant else colors.onPrimary) { Text("${thumbnails.size}") }
 }
 
 private val previewDownloads = listOf(

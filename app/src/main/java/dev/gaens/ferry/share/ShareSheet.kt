@@ -433,8 +433,11 @@ fun choiceSummary(choice: Choice) = choiceSummary(LocalResources.current, choice
 fun choiceSummary(resources: Resources, choice: Choice): String {
     val type = typeLabel(resources, choice.type)
     return if (choice.type == MediaType.PHOTO) type
-    else listOf(type, qualityLabel(resources, choice.quality), formatLabel(resources, choice.format)).joinToString(" · ")
+    else "$type · ${qualityAndFormat(resources, choice)}"
 }
+
+/** "720p · MP4" */
+fun qualityAndFormat(resources: Resources, choice: Choice) = "${qualityLabel(resources, choice.quality)} · ${formatLabel(resources, choice.format)}"
 
 @Composable
 fun <T> Choices(
@@ -465,7 +468,7 @@ fun <T> Choices(
 @Composable private fun formatLabel(format: Format) = formatLabel(LocalResources.current, format)
 @Composable private fun qualityLabel(quality: Quality) = qualityLabel(LocalResources.current, quality)
 
-private fun typeLabel(resources: Resources, type: MediaType) = resources.getString(when (type) {
+internal fun typeLabel(resources: Resources, type: MediaType) = resources.getString(when (type) {
     MediaType.AUDIO -> R.string.type_audio
     MediaType.VIDEO -> R.string.type_video
     MediaType.PHOTO -> R.string.type_photo

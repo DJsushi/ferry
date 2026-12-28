@@ -10,6 +10,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.TouchInjectionScope
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -17,6 +18,7 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
@@ -90,10 +92,10 @@ class RecentScreenTest {
 
     @Test fun `a save and a send are listed in the given order with their details`() {
         show()
-        text("open.spotify.com · Saved").assertExists()
         text("Audio · 320k · MP3").assertExists()
-        text("reddit.com · Sent").assertExists()
+        text("A song").assertTextContains("Saved", substring = true).assert(hasContentDescription("Spotify"))
         text("Video · 720p · MP4").assertExists()
+        text("A video").assertTextContains("Sent", substring = true).assert(hasContentDescription("Reddit"))
         assertTrue(text("A song").getUnclippedBoundsInRoot().top < text("A video").getUnclippedBoundsInRoot().top)
     }
 
@@ -107,7 +109,7 @@ class RecentScreenTest {
     @Test fun `a post is one row that sends all of its files in order`() {
         downloads = listOf(video) + post
         show()
-        text("Post by natgeo").assertTextContains("instagram.com · Sent")
+        text("Post by natgeo").assertTextContains("Video · 720p · MP4 · Sent")
         text("Two").assertDoesNotExist()
         compose.onAllNodesWithContentDescription("Send")[1].performClick()
         assertEquals(listOf("send One, Two, Three"), events)
@@ -261,7 +263,7 @@ class RecentScreenTest {
         assertEquals(listOf("remove One, Two, Three"), events)
         text("Post by natgeo").assertDoesNotExist()
         compose.onNodeWithText("Undo").performClick()
-        text("Post by natgeo").assertTextContains("instagram.com · Sent")
+        text("Post by natgeo").assertTextContains("Video · 720p · MP4 · Sent")
     }
 
     @Test fun `dragging selects groups and single files alike`() {
@@ -536,7 +538,7 @@ class RecentScreenTest {
     @Test fun `a file that is gone is a grey row in its place with a button to download it again`() {
         downloads = listOf(song, video.gone())
         show()
-        text("A video").assertTextContains("File deleted · reddit.com · Sent · Video · 720p · MP4") // which a screen reader reads out with the title
+        text("A video").assertTextContains("Video · 720p · MP4 · File deleted") // which a screen reader reads out with the title
         compose.onAllNodesWithContentDescription("Send").assertCountEquals(1)
         button("Download again").performClick()
         text("A video").performClick()
@@ -561,7 +563,7 @@ class RecentScreenTest {
     @Test fun `a group with some files left sends those and shows the others in their places`() {
         downloads = listOf(post[0], post[1].gone(), post[2])
         show()
-        text("1 deleted · instagram.com · Sent").assertExists()
+        text("Video · 720p · MP4 · 1 deleted").assertExists()
         compose.onAllNodesWithContentDescription("3 items").assertCountEquals(1)
         button("Send").performClick()
         assertEquals("send One, Three", events.last())
@@ -577,7 +579,7 @@ class RecentScreenTest {
     @Test fun `a group without any file is one grey row for the link of the whole share`() {
         downloads = post.map { it.gone() }
         show()
-        text("Files deleted · instagram.com · Sent").assertExists()
+        text("Video · 720p · MP4 · File deleted").assertExists()
         compose.onAllNodesWithContentDescription("3 items").assertCountEquals(1)
         button("Send").assertDoesNotExist()
         button("Download again").performClick()

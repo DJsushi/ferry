@@ -221,7 +221,7 @@ class RunningScreenTest {
         show(share, files = share.files(1, 2, 3, 4, 5, 6) + old)
         text("A set").performClick()
         assertPage()
-        text("Song 6").assertTextContains("soundcloud.com · Saved · Audio", substring = true)
+        text("Song 6").assertTextContains("Audio · Best · MP3 · Saved", substring = true)
         sends().assertCountEquals(6)
         text("Song 7").assertTextContains("Downloading").assert(hasContentDescription("45%"))
         text("Song 8").assertTextContains("Waiting")

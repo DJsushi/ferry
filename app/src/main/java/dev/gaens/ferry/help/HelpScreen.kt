@@ -64,8 +64,11 @@ import androidx.core.graphics.drawable.toBitmap
 import dev.gaens.ferry.R
 import dev.gaens.ferry.fetch.Quiet
 import dev.gaens.ferry.media.MediaInfo
+import dev.gaens.ferry.media.MediaType
 import dev.gaens.ferry.media.Options
+import dev.gaens.ferry.recent.Details
 import dev.gaens.ferry.recent.Entry
+import dev.gaens.ferry.recent.Fate
 import dev.gaens.ferry.resolve.MediaItem
 import dev.gaens.ferry.share.LocalExamplePictures
 import dev.gaens.ferry.share.ShareAction
@@ -235,7 +238,7 @@ private fun SheetExample() {
 private fun ListExample() = Surface(Modifier.padding(16.dp), MaterialTheme.shapes.large, MaterialTheme.colorScheme.background) {
     Entry(
         Modifier.padding(vertical = 4.dp), PICTURES, stringResource(R.string.example_post),
-        "${stringResource(R.string.items, 3)} · ${stringResource(R.string.recent_sent, SITE)}", onClick = {}, onSend = {},
+        SITE, Details(listOf(MediaType.VIDEO, MediaType.PHOTO), null, Fate.SENT), onClick = {}, onSend = {},
     )
 }
 

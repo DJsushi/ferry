@@ -75,8 +75,6 @@
     <string name="tab_settings">Settings</string>
     <string name="recent_title">Recent downloads</string>
     <string name="no_downloads">Nothing downloaded yet. What you save or send with Ferry shows up here, ready to send again.</string>
-    <string name="recent_saved">%s · Saved</string>
-    <string name="recent_sent">%s · Sent</string>
     <string name="today">Today</string>
     <string name="yesterday">Yesterday</string>
     <string name="first_downloaded">First downloaded on %s</string>
@@ -95,8 +93,8 @@
         <item quantity="other">%d files no longer exist</item>
     </plurals>
     <string name="file_deleted">File deleted</string>
-    <string name="files_deleted">Files deleted</string>
     <string name="deleted_count">%d deleted</string>
+    <string name="saved_count">%d saved</string>
     <string name="failed_count">%d failed</string>
     <string name="retrying_count">%d retrying</string>
     <string name="not_downloaded">Not downloaded</string>

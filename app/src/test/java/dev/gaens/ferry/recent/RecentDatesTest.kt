@@ -220,8 +220,8 @@ class RecentDatesTest {
 
     @Test fun `a row says its time below a day, and only its date below a month`() {
         show(listOf(file("New", "2026-12-27 14:32"), file("Old", "2026-11-14 18:05")))
-        text("New").assertTextEquals("New", "14:32", "reddit.com · Sent · Video · 720p · MP4")
-        text("Old").assertTextEquals("Old", "14 Nov", "reddit.com · Sent · Video · 720p · MP4")
+        text("New").assertTextEquals("New", "Video · 720p · MP4 · Sent", "14:32")
+        text("Old").assertTextEquals("Old", "Video · 720p · MP4 · Sent", "14 Nov")
     }
 
     @Test fun `a group has the time of its file used last`() {
@@ -295,13 +295,13 @@ class RecentDatesTest {
 
     @Test fun `a group's row says its number only on the picture, where a screen reader reads it`() {
         show(post("2026-12-27 09:00"))
-        text("A post").assertTextEquals("A post", "09:00", "reddit.com · Sent")
+        text("A post").assertTextEquals("A post", "Video · 720p · MP4 · Sent", "09:00")
         compose.onAllNodesWithContentDescription("3 items").assertCountEquals(1)
     }
 
     @Test fun `a screen reader hears the number of a group without a title once, as its title`() {
         show(post("2026-12-27 09:00", title = null))
-        text("3 items").assertTextEquals("3 items", "09:00", "reddit.com · Sent")
+        text("3 items").assertTextEquals("3 items", "Video · 720p · MP4 · Sent", "09:00")
         compose.onAllNodesWithContentDescription("3 items").assertCountEquals(0)
     }
 
@@ -357,7 +357,7 @@ class RecentDatesTest {
         compose.onAllNodesWithText("16:37", substring = true).assertCountEquals(1)
         compose.onAllNodesWithText("14 Nov", substring = true).assertCountEquals(1)
         text("First downloaded").assertDoesNotExist()
-        text("One").assertTextEquals("One", "reddit.com · Sent · Video · 720p · MP4")
+        text("One").assertTextEquals("One", "Video · 720p · MP4 · Sent")
     }
 
     @Test fun `a share that was sent again on another day has both dates`() {
