@@ -2,12 +2,12 @@
 
 ## 1. Before anything is built
 
-- [ ] 1.1 The user reads the proposal and says yes to building
+- [x] 1.1 The user reads the proposal and says yes to building
 
 ## 2. Back to the top
 
-- [ ] 2.1 The tab; verify UI tests written first: each scenario, list, page and search
-- [ ] 2.2 The button, and "Paste link" as an icon; verify UI tests written first: each scenario, what a screen reader reads, both lists
+- [x] 2.1 The tab; verify UI tests written first: each scenario, list, page and search
+- [x] 2.2 The button, and "Paste link" as an icon; verify UI tests written first: each scenario, what a screen reader reads, both lists
 
 ## 3. Integration
 

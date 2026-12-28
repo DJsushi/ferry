@@ -51,6 +51,8 @@ import dev.gaens.ferry.share.ShareActivity
 import dev.gaens.ferry.ui.Motion
 import dev.gaens.ferry.ui.fadeThrough
 import dev.gaens.ferry.ui.setContent
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 
 /** Ferry from the launcher: the recent downloads and the settings. */
@@ -76,7 +78,7 @@ class MainActivity : ComponentActivity() {
             val defaults by model.defaults.collectAsState(null)
             val engine by model.engine.collectAsState()
             Tabs(
-                recent = {
+                recent = { taps ->
                     LifecycleStartEffect(Unit) {
                         Fetches.listOnScreen = true
                         onStopOrDispose { Fetches.listOnScreen = false }
@@ -94,7 +96,7 @@ class MainActivity : ComponentActivity() {
                         onRetry = ::retry,
                         onSignIn = { startActivity(ShareActivity.ask(this, it.shared!!, it.action)) },
                         onCancelRetry = { lifecycleScope.launch { Fetches.cancelRetry(this@MainActivity, it) } },
-                        hint = hint, onHeld = { lifecycleScope.launch { recent.held(it) } },
+                        hint = hint, onHeld = { lifecycleScope.launch { recent.held(it) } }, taps = taps,
                     )
                 },
                 settings = {
@@ -179,23 +181,24 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-/** Shows [recent] when a share is [asked] for there. Each tab comes back as it was left. */
+/** Shows [recent] when a share is [asked] for there. Each tab comes back as it was left. A tap on "Recent" while it is open goes to [recent] as one of its taps. */
 @Composable
-fun Tabs(recent: @Composable () -> Unit, settings: @Composable () -> Unit, asked: Int? = null) {
+fun Tabs(recent: @Composable (taps: Flow<Unit>) -> Unit, settings: @Composable () -> Unit, asked: Int? = null) {
     var inSettings by rememberSaveable { mutableStateOf(false) }
+    val taps = remember { MutableSharedFlow<Unit>(extraBufferCapacity = 1) }
     val kept = rememberSaveableStateHolder()
     LaunchedEffect(asked) { if (asked != null) inSettings = false }
     Scaffold(
         contentWindowInsets = WindowInsets(0), // each screen has its own top bar
         bottomBar = {
             NavigationBar {
-                NavigationBarItem(!inSettings, { inSettings = false }, { Icon(painterResource(R.drawable.ic_recent), null) }, label = { Text(stringResource(R.string.tab_recent)) })
+                NavigationBarItem(!inSettings, { if (inSettings) inSettings = false else taps.tryEmit(Unit) }, { Icon(painterResource(R.drawable.ic_recent), null) }, label = { Text(stringResource(R.string.tab_recent)) })
                 NavigationBarItem(inSettings, { inSettings = true }, { Icon(painterResource(R.drawable.ic_settings), null) }, label = { Text(stringResource(R.string.tab_settings)) })
             }
         },
     ) { padding ->
         AnimatedContent(inSettings, Modifier.padding(padding).consumeWindowInsets(padding), { fadeThrough() }, label = "tab") {
-            kept.SaveableStateProvider(it) { if (it) settings() else recent() }
+            kept.SaveableStateProvider(it) { if (it) settings() else recent(taps) }
         }
     }
 }

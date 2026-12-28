@@ -21,10 +21,12 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.foundation.gestures.scrollable
+import androidx.compose.foundation.gestures.stopScroll
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -169,6 +171,8 @@ import dev.gaens.ferry.ui.theme.FerryTheme
 import java.util.UUID
 import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -180,6 +184,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * The page of the share with the job [asked] opens, or the list if it has none; [onAsked] says that this was done.
  * The shares that are [running] stand at the top, and until they end their files are only on their pages. Retries among them show in the rows of what failed.
  * [onRetry] and [onCancelRetry] get failed downloads of one share. For [hint] and [onHeld] see [DateHandle].
+ * Each of the [taps] on the open tab leads to the top of what is on the screen.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -203,6 +208,7 @@ fun RecentScreen(
     onCancelRetry: (List<Download>) -> Unit = {},
     hint: Boolean = false,
     onHeld: (understood: Boolean) -> Unit = {},
+    taps: Flow<Unit> = emptyFlow(),
 ) {
     val (retries, running) = remember(running) { running.partition { it.retry } }
     val groups = remember(downloads) { downloads.orEmpty().groups() }
@@ -273,6 +279,20 @@ fun RecentScreen(
     val scope = rememberCoroutineScope()
     /** Whether animations are off, which a swipe would not notice by itself. */
     val still = scope.coroutineContext[MotionDurationScale]?.scaleFactor == 0f
+    /** The list that is on the screen. */
+    val place = if (search.on) search.place else if (open != null) pageState else if (grouped) groupsState else filesState
+    val toTop by rememberUpdatedState { scope.launch {
+        place.stopScroll(MutatePriority.PreventUserInput) // also when a finger moves it
+        // Only the last screen glides by, as thousands of rows would take long.
+        val near = if (still) 0 else place.layoutInfo.visibleItemsInfo.size
+        if (still || place.firstVisibleItemIndex > near) place.scrollToItem(near)
+        place.animateScrollToItem(0)
+    } }
+    LaunchedEffect(taps) { taps.collect { toTop() } }
+    /** Whether [place] is far from its top. Saved, so that the buttons come back from the settings as they were. */
+    var far by rememberSaveable { mutableStateOf(false) }
+    val nowFar by rememberUpdatedState { place.far(far) }
+    LaunchedEffect(Unit) { snapshotFlow { nowFar() }.collect { far = it } } // not while drawing, or each step of a scroll would draw all of this anew
     // The lists stand beside each other. Anew once both are read, as only then it is known which one shows.
     val lists = remember(downloads == null) { PagerState(if (grouped) 0 else 1) { 2 } }
     suspend fun slideTo(mode: Boolean) = lists.animateScrollToPage(if (mode) 0 else 1, animationSpec = SLIDE)
@@ -354,12 +374,26 @@ fun RecentScreen(
             val enter = scaleIn(spatial()) + fadeIn(effects())
             val exit = scaleOut(spatial()) + fadeOut(fastEffects())
             Box(contentAlignment = Alignment.BottomEnd) {
-                val paste = stringResource(R.string.paste_link)
-                AnimatedVisibility(!selecting && !search.on && open == null, enter = enter, exit = exit) {
-                    ExtendedFloatingActionButton(text = { Text(paste) }, icon = { Icon(painterResource(R.drawable.ic_paste), paste) }, onClick = onPaste)
+                val colors = MaterialTheme.colorScheme
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    AnimatedVisibility(far && !selecting, enter = enter, exit = exit) {
+                        SmallFloatingActionButton({ toTop() }, containerColor = colors.surfaceContainerHigh, contentColor = colors.onSurfaceVariant) {
+                            Icon(painterResource(R.drawable.ic_up), stringResource(R.string.back_to_top))
+                        }
+                    }
+                    val paste = stringResource(R.string.paste_link)
+                    // Its room comes and goes gradually, or the arrow would jump to the corner and back.
+                    AnimatedVisibility(
+                        !selecting && !search.on && open == null,
+                        enter = enter + expandHorizontally(spatial(), clip = false), exit = exit + shrinkHorizontally(spatial(), clip = false),
+                    ) {
+                        ExtendedFloatingActionButton(
+                            text = { Text(paste) }, icon = { Icon(painterResource(R.drawable.ic_paste), paste) }, onClick = onPaste,
+                            modifier = Modifier.padding(start = 16.dp), expanded = !far,
+                        )
+                    }
                 }
                 AnimatedVisibility(buttons, enter = enter, exit = exit) { Row(verticalAlignment = Alignment.CenterVertically) {
-                    val colors = MaterialTheme.colorScheme
                     SmallFloatingActionButton({ if (selecting) remove() }, containerColor = colors.surfaceContainerHigh, contentColor = colors.onSurfaceVariant) {
                         Icon(painterResource(R.drawable.ic_delete), stringResource(R.string.remove))
                     }
@@ -378,7 +412,7 @@ fun RecentScreen(
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         // The buttons must not cover the last row. Only a group's page is sometimes without any.
-        val space by animateDpAsState(if (selecting) BUTTONS else 0.dp, spatial(), label = "space")
+        val space by animateDpAsState(if (selecting || open != null && far) BUTTONS else 0.dp, spatial(), label = "space")
         search.shown?.let { Finds(search.query to search.chosen, it.rows.size) }
         rememberTransition(pages, label = "page").AnimatedContent(transitionSpec = {
             pageMotion(swipe, forward = targetState != null)
@@ -602,6 +636,13 @@ private fun LazyListState.shown(): List<Place> {
         val y = if (item.index == firstVisibleItemIndex) -firstVisibleItemScrollOffset else item.offset
         (item.key as? String)?.to(y)?.takeIf { y >= 0 || y + item.size > header.offset + header.size }
     }
+}
+
+/** Whether the list is scrolled down by more than four screens, or by more than three and a half if it was [before]: near the limit a button would else come and go. */
+private fun LazyListState.far(before: Boolean): Boolean {
+    // Estimated from the highest row on the screen: headers are lower, and what has no key of its own is the space at the end. Nothing is there yet when a page opens.
+    val row = layoutInfo.visibleItemsInfo.ifEmpty { return before }.maxOf { if (it.key is String) it.size else 0 }
+    return firstVisibleItemIndex * row + firstVisibleItemScrollOffset > (if (before) 3.5f else 4f) * layoutInfo.viewportSize.height
 }
 
 /** The key of the first of the [others], the rows of the other list, that belongs to the same share as the row [key] of these [rows]. A header or a running share has the same one there. */
