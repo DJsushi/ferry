@@ -4,12 +4,14 @@
 
 - [ ] 1.1 The user reads the proposal and says yes to building, also to changing the list of tests below
 
-These existing tests expect "Deleted" for files that were sent. Only that word, or the chip for it, changes:
+These existing tests expect "Deleted". Only that word, or the chip for it, changes: to "Cleaned up" for files that were sent, to "File missing" or "2 missing" for saved ones:
 
 - `DetailsTest`: "deleted stands in place of saved and sent", for the sent file.
 - `RecentScreenTest`: "a file that is gone is a grey row in its place…", "a group with some files left sends those…" and "a group without any file is one grey row…".
 - `RecentSearchTest`: "deleted ones without text", "failed ones have a chip…", "the chips stand by kind…" and "a kind that cannot tell the entries apart has no chips".
-- `RecentSearchScreenTest`: "deleted ones without text, and what was done" and "all deleted ones are removed by dragging over them…".
+- `RecentSearchScreenTest`: "deleted ones without text, and what was done" and "all deleted ones are removed by dragging over them…"; for saved files "a grey entry is found too…", "a turned screen and the settings keep the search on a page…" and "only what can tell the entries apart is offered".
+- `RowLooksTest`: "some of nine files were deleted" and "with large text the line is cut off at its end", both saved.
+- `FailedScreenTest`: "failed and deleted" and "the chip leaves the failed ones…", both saved.
 
 ## 2. The question
 
@@ -18,7 +20,7 @@ These existing tests expect "Deleted" for files that were sent. Only that word, 
 
 ## 3. Cleaned up
 
-- [ ] 3.1 Tell cleaned up from deleted; verify unit tests written first: sent, saved, some and all of a share, both in one share, with failed ones
+- [ ] 3.1 Tell cleaned up from missing; verify unit tests written first: sent, saved, some and all of a share, both in one share, with failed ones
 - [ ] 3.2 Show it with the brush, and add the chip; verify UI tests written first: each scenario, what a screen reader reads, "Download again" on a cleaned-up file and on a group
 
 ## 4. Integration

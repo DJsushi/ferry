@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Chips
-The search SHALL offer chips for the type (Video, Audio, Photo), for what was done (Sent, Saved), for entries whose file is gone or whose download failed (Deleted, Cleaned up, Failed), and for each site in the list. Several chips of one kind SHALL show entries that
+The search SHALL offer chips for the type (Video, Audio, Photo), for what was done (Sent, Saved), for entries whose file is gone or whose download failed (File missing, Cleaned up, Failed), and for each site in the list. Several chips of one kind SHALL show entries that
 fit any of them; chips of different kinds and the text SHALL all have to fit. A kind of chip that cannot tell the entries apart SHALL NOT be offered.
 
 #### Scenario: Two types and a site
@@ -11,7 +11,7 @@ fit any of them; chips of different kinds and the text SHALL all have to fit. A 
 - **THEN** the audio files and photos from Reddit show, and no videos
 
 #### Scenario: Chips without text
-- **WHEN** the user chooses "Deleted" and "Cleaned up"
+- **WHEN** the user chooses "File missing" and "Cleaned up"
 - **THEN** all grey entries show
 
 #### Scenario: Only videos
@@ -39,7 +39,7 @@ A selection SHALL work in the results as in the list. While rows are selected, t
 SHALL lead back to the results.
 
 #### Scenario: Remove all deleted ones
-- **WHEN** the user chooses "Deleted" and "Cleaned up", drags over all rows and presses remove
+- **WHEN** the user chooses "File missing" and "Cleaned up", drags over all rows and presses remove
 - **THEN** these are removed, no others are, and "Undo" brings them back
 
 #### Scenario: Back while selecting

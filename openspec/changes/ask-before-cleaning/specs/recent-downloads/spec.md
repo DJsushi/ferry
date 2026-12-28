@@ -21,11 +21,11 @@ they may take (500 MB, 1, 2, 5 or 10 GB, or no limit), 2 GB by default. A lower 
 
 ### Requirement: Entries outlive their files
 When the file of an entry is gone, its row SHALL stay in the list, in its place, whether the user deleted the file elsewhere or Ferry deleted its copy because of the period or the
-space. The row SHALL be greyed, SHALL say "Cleaned up" if Ferry deleted its copy and else "Deleted", and SHALL offer no sending.
+space. The row SHALL be greyed, SHALL say "Cleaned up" if Ferry deleted its copy and else "File missing", and SHALL offer no sending.
 
 #### Scenario: Saved file deleted in the gallery
 - **WHEN** the user deleted a saved video in the gallery and opens Ferry
-- **THEN** its row is grey, says "Deleted" and has a button "Download again" in place of the send button
+- **THEN** its row is grey, says "File missing" and has a button "Download again" in place of the send button
 
 #### Scenario: Period over
 - **WHEN** the period is one week and a sent video was last used eight days ago
@@ -40,12 +40,12 @@ space. The row SHALL be greyed, SHALL say "Cleaned up" if Ferry deleted its copy
 - **THEN** the sheet does not call it already downloaded, and Ferry downloads it
 
 ### Requirement: Groups with deleted files
-A group with some files left SHALL look and send like others, with the files it still has, and SHALL say how many were cleaned up. Where files were deleted elsewhere, it SHALL say "deleted" with the number of all that are gone. Its page SHALL show the deleted ones in grey in their old
+A group with some files left SHALL look and send like others, with the files it still has, and SHALL say how many were cleaned up. Where files were deleted elsewhere, it SHALL say "missing" with the number of all that are gone. Its page SHALL show the deleted ones in grey in their old
 places. A group with no file left SHALL be grey, and "Download again" SHALL open the sheet for the link of the whole share.
 
 #### Scenario: Two of nine deleted
 - **WHEN** two of nine photos of a post were deleted in the gallery
-- **THEN** the row says "2 deleted", and its send button sends the other seven
+- **THEN** the row says "2 missing", and its send button sends the other seven
 
 #### Scenario: All deleted
 - **WHEN** all songs of a playlist that were sent together are gone
@@ -57,10 +57,10 @@ places. A group with no file left SHALL be grey, and "Download again" SHALL open
 
 #### Scenario: Cleaned up and deleted
 - **WHEN** a share has two files that Ferry cleaned up and one that the user deleted in the gallery
-- **THEN** its row says "3 deleted", and on its page each file says what happened to it
+- **THEN** its row says "3 missing", and on its page each file says what happened to it
 
 ### Requirement: Details at a glance
-The second line of a row SHALL show type, quality and format, and then "Saved" if it was saved, both with an icon and with the same dot between all parts. What was only sent SHALL have no mark. Where files are gone, "Cleaned up" or "Deleted" SHALL stand there instead. A photo SHALL have "Photo" in place of quality and format. What does not fit SHALL be cut off at the end with "…".
+The second line of a row SHALL show type, quality and format, and then "Saved" if it was saved, both with an icon and with the same dot between all parts. What was only sent SHALL have no mark. Where files are gone, "Cleaned up" or "File missing" SHALL stand there instead. A photo SHALL have "Photo" in place of quality and format. What does not fit SHALL be cut off at the end with "…".
 A screen reader SHALL read the type, and "Sent" too.
 
 #### Scenario: Video
@@ -73,7 +73,7 @@ A screen reader SHALL read the type, and "Sent" too.
 
 #### Scenario: Deleted
 - **WHEN** a saved video was deleted in the gallery
-- **THEN** its second line shows "1080p · MP4" and then the icon of a bin with "Deleted"
+- **THEN** its second line shows "1080p · MP4" and then the icon of a bin with "File missing"
 
 #### Scenario: Cleaned up
 - **WHEN** Ferry deleted its copy of a sent video
@@ -81,7 +81,7 @@ A screen reader SHALL read the type, and "Sent" too.
 
 #### Scenario: Some files deleted
 - **WHEN** two of nine saved videos are gone
-- **THEN** their row ends with the icon of a bin and "2 deleted", but not "Saved"
+- **THEN** their row ends with the icon of a bin and "2 missing", but not "Saved"
 
 #### Scenario: Different files in one share
 - **WHEN** a share has a video and two photos, all sent

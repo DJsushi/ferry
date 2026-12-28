@@ -20,14 +20,17 @@ A question each time would soon be answered without reading. The clean-up and th
 Nobody but Ferry can delete a copy of a sent file, and nobody but the user a saved one. So the row can tell it from what is stored already, and it is right for entries from before the update as well.
 *Alternative:* store the reason with each entry. More to keep, and unknown for old entries.
 
+### "File missing" in place of "Deleted"
+"Deleted" sounds like something done in Ferry, where removing makes the row go. "Not in gallery" would be wrong for music. The user chose the word on 2026-12-28. The bin stays, as someone deleted the file.
+
 ### Both in one share
-There is one place for what became of the files. "2 cleaned up · 1 deleted" would be too long for it, so the row says "3 deleted", which is true for all, and the page tells them apart.
+There is one place for what became of the files. "2 cleaned up · 1 missing" would be too long for it, so the row says "3 missing", which is true for all, and the page tells them apart.
 
 ### The brush is Material's `cleaning_services`
 Material's `brush` is one for painting and stands for editing in other apps.
 
 ### A chip of its own
-With one chip "Deleted" for both, rows would show up that say "Cleaned up". Whoever wants all grey rows chooses both.
+With one chip "File missing" for both, rows would show up that say "Cleaned up". Whoever wants all grey rows chooses both.
 
 ## Risks / Trade-offs
 

@@ -7,8 +7,8 @@ A tap on a shorter period or on less space deletes sent files at once, without a
 ## What Changes
 
 - Ferry asks before a lower period or less space deletes files, with their number and size. Without anything to delete it does not ask.
-- Files that Ferry deleted by itself, because of the period or the space, say "Cleaned up" with a brush. "Deleted" with the bin is left for saved files that the user deleted in the gallery.
-- The search gets a chip "Cleaned up" beside "Deleted".
+- Files that Ferry deleted by itself, because of the period or the space, say "Cleaned up" with a brush. Saved files that were deleted elsewhere, as in the gallery, say "File missing" in place of "Deleted", with the bin as before.
+- The search gets a chip "Cleaned up" beside the one for deleted files, which becomes "File missing".
 - "Download again" stays on all of these rows, as Ferry keeps their links.
 
 ## Capabilities
@@ -25,5 +25,5 @@ None.
 ## Impact
 
 - `recent/RecentDownloads.kt`, `recent/Details.kt`, `recent/RecentSearch.kt`, `recent/RecentScreen.kt`, `settings/SettingsScreen.kt`, `MainActivity.kt`, one new icon.
-- Existing tests expect "Deleted" for sent files; `tasks.md` names them.
+- Existing tests expect "Deleted"; `tasks.md` names them.
 - Nothing stored changes, no new library. To be archived after `calm-dates`, whose text it changes.
