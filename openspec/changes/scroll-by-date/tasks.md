@@ -25,7 +25,7 @@
 ## 4. Integration
 
 - [ ] 4.1 On a phone, try it with the left and the right hand, while a download adds a row, and while the screen turns
-- [ ] 4.2 Run the full test suite and try the handle in the minified release build
+- [x] 4.2 Run the full test suite and try the handle in the minified release build
 - [ ] 4.3 Ask the user whether the branch `scroll-by-date` with the first prototype can go
 
 ## Follow-ups
@@ -37,5 +37,6 @@
 - 2.2: running rows are not as high as others with the largest text, so their height counts on its own. While running downloads filled the first screen no handle showed; repaired. Smoothness: over 9,001 frames of real scrolling through some
   2,500 shares on a phone, 90 % were done within 15 ms and 3.3 % came late. On the emulator, which draws in software, 12,000 shares scroll through, with slower frames than an ordinary fling.
 - 4.1: turning the screen, also while the handle is held, and rows that arrive meanwhile were checked on the emulator in the minified release.
+- 4.2: 934 tests, none failed; the handle works in the minified release on Android 17 and Android 9.
 - [ ] On a phone the handle sometimes let go although the finger was still down, at the small scale, close to the edge. Cause unknown and nothing was changed for it; on 2026-12-28 it did not come back, also not in a hold of 85 seconds, and drags along
   the edge on the emulator are fine. Suspected: the phone's own filter for the hand that holds it. If it comes back: the test app logs whether the finger was lifted or the system took the touch (`adb logcat -s FerryTouch`).
