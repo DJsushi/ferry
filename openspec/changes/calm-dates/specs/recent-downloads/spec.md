@@ -26,3 +26,96 @@ group SHALL show the time of its file used last.
 #### Scenario: Deleted without a link
 - **WHEN** a file with a "Send" button and a deleted one without any button were both used on 14 November
 - **THEN** "14 Nov" ends at the same distance from the edge in both rows
+
+### Requirement: Grouped by share
+Ferry SHALL show the recent downloads either grouped, with one row for all files of one share, or as
+single files. A switch at the top SHALL name both, mark the current one and change between them. Ferry SHALL start grouped and keep the
+last mode used. A share with one file and nothing failed, also one
+left with one after a removal, SHALL look the same in both modes. A row for several files SHALL differ from
+a single file's at a glance: stacked pictures with the number of files on them.
+
+#### Scenario: Post with nine items
+- **WHEN** nine items of an Instagram post were sent together and the list is grouped
+- **THEN** one row shows the post's title, "Sent", and two stacked pictures with a 9 and Instagram's logo on them
+
+#### Scenario: One file and one failed item
+- **WHEN** one of two picked videos arrived
+- **THEN** a tap on their row opens the share's page, with both
+
+#### Scenario: Which mode is on
+- **WHEN** the user opens Ferry and the list is grouped
+- **THEN** the top shows "Groups" and "Files", with "Groups" marked
+
+#### Scenario: One file left
+- **WHEN** the user removes all but one file of a group and goes back to the list
+- **THEN** its row is that of a single file, and a tap opens the file
+
+#### Scenario: Mode kept
+- **WHEN** the user switches to single files and opens Ferry the next day
+- **THEN** the list shows single files
+
+#### Scenario: File sent twice
+- **WHEN** a file of an earlier share is sent again with another share
+- **THEN** it is listed only with the later share
+
+### Requirement: Entries outlive their files
+When the file of an entry is gone, its row SHALL stay in the list, in its place, whether the user deleted the file elsewhere or Ferry deleted its copy because of the period or the
+space. The row SHALL be greyed, SHALL say that the file was deleted, and SHALL offer no sending.
+
+#### Scenario: Saved file deleted in the gallery
+- **WHEN** the user deleted a saved video in the gallery and opens Ferry
+- **THEN** its row is grey, says "Deleted" and has a button "Download again" in place of the send button
+
+#### Scenario: Period over
+- **WHEN** the period is one week and a sent video was last used eight days ago
+- **THEN** Ferry's copy is deleted and the row is grey
+
+#### Scenario: Space used up
+- **WHEN** a new send goes over the chosen space and Ferry deletes the copies unused for longest
+- **THEN** their rows turn grey
+
+#### Scenario: Grey entry is no file
+- **WHEN** the user shares the link of a grey entry again with the same type and quality
+- **THEN** the sheet does not call it already downloaded, and Ferry downloads it
+
+## ADDED Requirements
+
+### Requirement: Site on the picture
+A row SHALL show the logo of its site, in the site's colour on white, in the lower corner of its picture where the row starts. It SHALL be readable in light and dark, SHALL NOT cover the number of files, and a screen reader SHALL read the site's name. A site
+whose logo Ferry does not have SHALL be named at the start of the second line instead.
+
+#### Scenario: Video from TikTok
+- **WHEN** a video from TikTok is in the list in the dark theme
+- **THEN** its picture carries TikTok's black logo on white, and its second line does not name the site
+
+#### Scenario: Several files
+- **WHEN** a row stands for five files of a Reddit post
+- **THEN** Reddit's logo and the 5 stand in the two lower corners, and both can be seen in full
+
+#### Scenario: Site without a logo
+- **WHEN** a row's link is from a site Ferry has no logo for
+- **THEN** its second line starts with the site's address
+
+### Requirement: Details at a glance
+The second line of a row SHALL show, each with an icon: that files were deleted, if so; type, quality and format; and whether it was sent or saved. A photo SHALL have "Photo" in place of quality and format. What does not fit SHALL be cut off at the end.
+A screen reader SHALL read the type too.
+
+#### Scenario: Video
+- **WHEN** a video was saved in 1080p as MP4
+- **THEN** its second line shows the icon for videos with "1080p · MP4", and the one for saving with "Saved"
+
+#### Scenario: Song
+- **WHEN** a song was sent with 320k as MP3
+- **THEN** its second line shows the icon for music with "320k · MP3", and the one for sending with "Sent", and a screen reader also says "Audio"
+
+#### Scenario: Different files in one share
+- **WHEN** a share has a video and two photos, all sent
+- **THEN** its row shows the icons for videos and for photos without quality or format, and "Sent"
+
+#### Scenario: Sent and saved
+- **WHEN** some files of a share were sent and others saved
+- **THEN** its row shows neither "Sent" nor "Saved"
+
+#### Scenario: Failed items
+- **WHEN** one of 49 songs failed
+- **THEN** the second line starts with "1 failed", and the details follow
