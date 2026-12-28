@@ -78,6 +78,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -273,6 +274,7 @@ fun RecentScreen(
                                         },
                                         onLongClick = { drag.start(key, selected) }, onSend = { onSend(files.filterNot { it.gone }) },
                                         gone = gone, onAgain = { again(files) }.takeIf { files.link() != null },
+                                        times = if (header != null) context.times(files.used(), now) else emptyList(),
                                     )
                                 }
                             }
@@ -341,12 +343,13 @@ private fun source(file: Download) = stringResource(if (file.action == ShareActi
 
 /**
  * [checked] is null unless the user is selecting. A group has the [thumbnails] of all its files. One that is [gone] is grey and has
- * [onAgain], where that is possible, in place of [onSend].
+ * [onAgain], where that is possible, in place of [onSend]. At the end of each line stands one of the [times].
  */
 @Composable
 fun Entry(
     modifier: Modifier, thumbnails: List<String?>, title: String, details: String, checked: Boolean? = null,
     onClick: () -> Unit, onLongClick: (() -> Unit)? = null, onSend: () -> Unit, gone: Boolean = false, onAgain: (() -> Unit)? = null,
+    times: List<String> = emptyList(),
 ) = Row(
     modifier.fillMaxWidth().heightIn(min = 56.dp)
         .selectable(checked, onLongClick, onClick)
@@ -358,8 +361,8 @@ fun Entry(
     }
     if (thumbnails.size == 1) Thumbnail(thumbnails[0], gone) else Stack(thumbnails, gone)
     Column(Modifier.weight(1f).padding(start = 12.dp)) {
-        Text(title, color = if (gone) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(details, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Line(title, times.getOrNull(0), MaterialTheme.typography.bodyLarge, if (gone) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified)
+        Line(details, times.getOrNull(1), MaterialTheme.typography.bodySmall, MaterialTheme.colorScheme.onSurfaceVariant)
     }
     val button = if (gone) onAgain else onSend
     if (button == null) Spacer(Modifier.width(12.dp))
@@ -369,6 +372,13 @@ fun Entry(
             else Icon(painterResource(R.drawable.ic_send), stringResource(R.string.action_send))
         }
     }
+}
+
+/** A [text] that is cut off where it does not fit beside the [time]. */
+@Composable
+private fun Line(text: String, time: String?, style: TextStyle, color: Color) = Row {
+    Text(text, Modifier.weight(1f).alignByBaseline(), color, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    if (time != null) Text(time, Modifier.padding(start = 8.dp).alignByBaseline(), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1)
 }
 
 @Composable

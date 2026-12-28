@@ -49,7 +49,6 @@ import java.util.TimeZone
 import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -215,5 +214,51 @@ class RecentDatesTest {
         assertEquals(emptyList<String>(), headers())
         Espresso.pressBack()
         for ((text, place) in places) assertEquals(text, place, top(text))
+    }
+
+    @Test fun `a row says its time below a day, and its date too below a month`() {
+        show(listOf(file("New", "2026-12-27 14:32"), file("Old", "2026-11-14 18:05")))
+        text("New").assertTextEquals("New", "14:32", "reddit.com · Sent · Video · 720p · MP4")
+        text("Old").assertTextEquals("Old", "14 Nov", "reddit.com · Sent · Video · 720p · MP4", "18:05")
+        assertTrue(inside("14 Nov").getUnclippedBoundsInRoot().bottom <= inside("18:05").getUnclippedBoundsInRoot().top)
+    }
+
+    @Test fun `a group has the time of its file used last`() {
+        show(post("2026-12-27 09:00").mapIndexed { i, file -> if (i == 1) file.copy(used = at("2026-12-27 11:15")) else file })
+        text("11:15").assertExists()
+        text("09:00").assertDoesNotExist()
+    }
+
+    @Config(qualifiers = "en-rUS-w360dp-h800dp")
+    @Test fun `the time follows the phone's clock of 12 hours`() {
+        hours("12")
+        show(listOf(file("New", "2026-12-27 14:32")))
+        text("2:32").assertExists()
+        text("PM").assertExists()
+    }
+
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real fonts
+    @Test fun `with times rows are equally high, nine and three headers to a screen`() {
+        show(listOf(file("New", "2026-12-27 14:32"), file("Old", "2026-11-14 18:05"), file("A very long title ".repeat(7), "2026-11-13 18:06")), post("2026-10-03 10:00"))
+        fun height(text: String) = text(text).getUnclippedBoundsInRoot().run { bottom - top }
+        for (title in listOf("Old", "A very long title", "A post")) assertEquals(height("New"), height(title))
+        // Less the status bar (24), the top bar (64), the tabs (80) and the gesture bar (24).
+        val taken = height("New") * 9 + height("November 2026") * 3
+        assertTrue("$taken", taken <= (800 - 192).dp)
+    }
+
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real fonts
+    @Test fun `a long title leaves room for the time`() {
+        show(listOf(file("Old", "2026-11-13 18:06")))
+        val times = listOf("13 Nov", "18:06")
+        val before = times.map { inside(it).getUnclippedBoundsInRoot() }
+        downloads = listOf(file("A very long title ".repeat(7), "2026-11-13 18:06"))
+        compose.waitForIdle()
+        assertEquals(before, times.map { inside(it).getUnclippedBoundsInRoot() })
+        assertTrue(inside("A very long title").getUnclippedBoundsInRoot().right < before[0].left)
+        assertTrue(before.all { it.right <= compose.onNodeWithContentDescription("Send").getUnclippedBoundsInRoot().left })
+        val title = mutableListOf<TextLayoutResult>()
+        inside("A very long title").performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(title) }
+        assertTrue(title.single().isLineEllipsized(0))
     }
 }
