@@ -97,7 +97,7 @@ whose logo Ferry does not have SHALL be named at the start of the second line in
 - **THEN** its second line starts with the site's address
 
 ### Requirement: Details at a glance
-The second line of a row SHALL show, each with an icon: that files were deleted, if so; type, quality and format; and whether it was sent or saved. A photo SHALL have "Photo" in place of quality and format. What does not fit SHALL be cut off at the end with "…".
+The second line of a row SHALL show type, quality and format, and then whether it was sent or saved, both with an icon and with the same dot between all parts. Where files were deleted, that SHALL stand in place of "Sent" or "Saved". A photo SHALL have "Photo" in place of quality and format. What does not fit SHALL be cut off at the end with "…".
 A screen reader SHALL read the type too.
 
 #### Scenario: Video
@@ -107,6 +107,14 @@ A screen reader SHALL read the type too.
 #### Scenario: Song
 - **WHEN** a song was sent with 320k as MP3
 - **THEN** its second line shows the icon for music with "320k · MP3", and the one for sending with "Sent", and a screen reader also says "Audio"
+
+#### Scenario: Deleted
+- **WHEN** the file of a sent video is gone
+- **THEN** its second line shows "1080p · MP4" and then the icon of a bin with "Deleted", but not "Sent"
+
+#### Scenario: Some files deleted
+- **WHEN** two of nine saved videos are gone
+- **THEN** their row ends with the icon of a bin and "2 deleted", but not "Saved"
 
 #### Scenario: Different files in one share
 - **WHEN** a share has a video and two photos, all sent

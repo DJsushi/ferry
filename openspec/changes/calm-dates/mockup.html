@@ -20,7 +20,7 @@ h1{font-size:32px;line-height:1.05;margin:0 0 8px}p{margin:0 0 16px;max-width:62
 #pick button:first-child{display:none}#pick button:nth-child(2){border-left-width:1px;border-radius:22px 0 0 22px}#pick button:last-child{border-radius:0 22px 22px 0}
 #pick button[aria-pressed=true]{background:var(--ink);color:var(--page)}
 #pick button:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
-.bits{display:flex;align-items:center;gap:12px;height:18px;overflow:hidden;color:var(--var);font:400 12px/16px Roboto,sans-serif;white-space:nowrap}
+.bits{display:flex;align-items:center;gap:4px;height:18px;overflow:hidden;color:var(--var);font:400 12px/16px Roboto,sans-serif;white-space:nowrap}
 .bits>*{display:flex;align-items:center;gap:4px;flex:none}.bits svg{width:14px;height:14px}.bits svg,.logo svg{fill:currentColor}
 .logo{position:absolute;left:-5px;bottom:-3px;width:18px;height:18px;border-radius:50%;border:1.5px solid var(--bg);display:grid;place-items:center;box-sizing:content-box}.logo svg{width:11px;height:11px}.round{background:radial-gradient(circle,#fff 7px,var(--bg) 7.5px)}.round svg{width:18px;height:18px}
 .chip{gap:6px}.chip>*{border:1px solid var(--line);border-radius:6px;padding:0 6px;height:18px}.chip svg{width:12px;height:12px}
@@ -82,8 +82,8 @@ const from=more=>Object.keys(colours).find(site=>more.includes(site))
 // The parts of the second line in the new looks, from the text there is now.
 const parts=(more,look)=>{
 const has=t=>more.includes(t),site=from(more),name=site=='youtube'?'YouTube':site=='tiktok'?'TikTok':site[0].toUpperCase()+site.slice(1),corner=look=='corner',audio=has('Audio')
-return[has('deleted')&&[icon('gone'),'Deleted'],!corner&&[name],(corner?!audio:has('Video'))&&[icon('video'),corner?'1080p · MP4':'1080p'],audio&&[icon('audio'),corner?'320k · MP3':'MP3'],has('Saved')&&[icon('saved'),'Saved'],has('Sent')&&[icon('sent'),'Sent']]
-.filter(Boolean).map(p=>`<span>${p.join('')}</span>`).join('')}
+return[!corner&&[name],(corner?!audio:has('Video'))&&[icon('video'),corner?'1080p · MP4':'1080p'],audio&&[icon('audio'),corner?'320k · MP3':'MP3'],has('deleted')?[icon('gone'),'Deleted']:has('Saved')?[icon('saved'),'Saved']:[icon('sent'),'Sent']]
+.filter(Boolean).map(p=>`<span>${p.join('')}</span>`).join(look=='chips'?'':'<span>·</span>')}
 const draw=(id,look)=>{const old=look=='now';let last='';document.getElementById(id).innerHTML=all.map(([d,t,title,more,n,gone])=>{
 const h=head(d),week=ago(d)<7,top=h==last?'':`<h3>${h}</h3>`;last=h
 return top+`<div class="row${gone?' gone'+(old?' edge':''):''}"><div class="pic">${look=='corner'?`${disc(from(more))}${icon(from(more))}</div>`:''}${n?`<i>${n}</i>`:''}</div><div class="text"><div class="line"><b>${title}</b>${old?`<time>${week?t:short(d)}</time>`:''}</div>${

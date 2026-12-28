@@ -13,7 +13,7 @@ The details themselves are one long text, "open.spotify.com · Sent · Audio · 
 - The time of day of entries older than a week is no longer in the list. The page of a share still shows it. A single file has no page, so its time cannot be looked up any more.
 - The text stands at the same place in rows without a button, as those of deleted files that Ferry has no link for.
 - The site's logo stands in a corner of the picture, in its own colour, in place of the address in the second line.
-- The second line shows type, quality and format, and whether it was sent or saved, each with an icon. "File deleted" becomes "Deleted" with an icon.
+- The second line shows type, quality and format, and whether it was sent or saved, each with an icon. "File deleted" becomes "Deleted" and stands in place of "Sent" or "Saved".
 - The row of a group shows type, quality and format too, where its files have them in common.
 - The headers stay as they are.
 

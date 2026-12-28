@@ -25,7 +25,7 @@ Recent entries are looked for by day, older ones rather by month, as `show-dates
 
 ### Level with the button
 Beside the title alone the time hangs above the middle of the button, which shows most where title and details are short. The user noticed it in the mock-up on 2026-12-28. Halfway up the row both stand on one line.
-The second line loses about 45 dp to it. What it says of a file fits beside that at 360 dp, but for a deleted one "Sent" or "Saved" is cut off there.
+The second line loses about 45 dp to it. What it says of a file fits beside that at 360 dp.
 
 ### Rows without a button keep its space
 Else the text jumps to the edge there. The titles of these rows lose 36 dp. While the user selects, all buttons are gone and all texts stand at the edge, as before.
@@ -39,6 +39,10 @@ after seeing a small logo on a white one: Spotify's and Reddit's logos are discs
 ### Icon and word together
 Only an icon for "Sent" beside the send button would look like a second button, and one for "Saved" like "Download again". So the word stays. The type has no word, as "1080p" and "320k" say enough beside the icon.
 
+### One place for what became of the file
+"Sent", "Saved" and "Deleted" share the last place, so the line reads the same way in every row and is never longer than two parts. For a deleted file it no longer says whether it was sent or saved; the filters of the search still know. A wider gap between the
+parts looked like a mistake to the user in the mock-up, so the same dot stands everywhere. What failed still comes first, in red, as something can be done about it.
+
 ### Groups
 The type stands with quality and format if all files of a share have the same, else alone, one icon for each type. As today, a share with both sent and saved files says neither.
 
@@ -47,6 +51,6 @@ The type stands with quality and format if all files of a share have the same, e
 - [The owners' rules for their logos, listed in `show-supported-apps`: TikTok wants written permission, others at least 16 to 30 px or space around it] → the user decided on 2026-12-27 to show them in the help screen anyway; here they are shown more often and smaller. Taking them out again means the
   site's name in the second line.
 - [The disc covers a part of the picture] → 18 of 40 dp wide, partly outside.
-- [With the largest text the line does not fit] → it is cut off at the end, where "Sent" or "Saved" stands.
+- [With the largest text the line does not fit] → it is cut off at the end, where "Sent", "Saved" or "Deleted" stands. A deleted row is grey as well.
 
 - [Someone needs the time of an old single file] → it is still stored; showing it again somewhere is a change of its own.
