@@ -262,6 +262,13 @@ class RecentDatesTest {
         assertTrue(title.single().isLineEllipsized(0))
     }
 
+    @Test fun `without the button the time keeps away from the edge`() {
+        show(listOf(file("New", "2026-12-27 14:32"), file("Gone", "2026-12-27 13:31").copy(location = null)))
+        assertEquals(344.dp, inside("13:31").getUnclippedBoundsInRoot().right)
+        text("New").performTouchInput { longClick() }
+        for (time in listOf("14:32", "13:31")) assertEquals(344.dp, inside(time).getUnclippedBoundsInRoot().right)
+    }
+
     @Test fun `a group's row says its number only on the picture, where a screen reader reads it`() {
         show(post("2026-12-27 09:00"))
         text("A post").assertTextEquals("A post", "09:00", "reddit.com · Sent")

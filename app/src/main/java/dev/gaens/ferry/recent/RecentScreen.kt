@@ -33,7 +33,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -365,26 +364,28 @@ fun Entry(
     modifier: Modifier, thumbnails: List<String?>, title: String, details: String, checked: Boolean? = null,
     onClick: () -> Unit, onLongClick: (() -> Unit)? = null, onSend: () -> Unit, gone: Boolean = false, onAgain: (() -> Unit)? = null,
     count: String? = null, times: List<String> = emptyList(),
-) = Row(
-    modifier.fillMaxWidth().heightIn(min = 56.dp)
-        .selectable(checked, onLongClick, onClick)
-        .padding(start = 16.dp, end = 4.dp),
-    verticalAlignment = Alignment.CenterVertically,
 ) {
-    AnimatedVisibility(checked != null, enter = expandHorizontally(spatial()) + fadeIn(effects()), exit = shrinkHorizontally(spatial()) + fadeOut(fastEffects())) {
-        Checkbox(checked == true, onCheckedChange = null, Modifier.padding(end = 16.dp))
-    }
-    if (thumbnails.size == 1) Thumbnail(thumbnails[0], gone) else Stack(thumbnails, gone, count)
-    Column(Modifier.weight(1f).padding(start = 12.dp)) {
-        Line(title, times.getOrNull(0), MaterialTheme.typography.bodyLarge, if (gone) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified)
-        Line(details, times.getOrNull(1), MaterialTheme.typography.bodySmall, MaterialTheme.colorScheme.onSurfaceVariant)
-    }
     val button = if (gone) onAgain else onSend
-    if (button == null) Spacer(Modifier.width(12.dp))
-    else AnimatedVisibility(checked == null, enter = expandHorizontally(spatial()) + fadeIn(effects()), exit = shrinkHorizontally(spatial()) + fadeOut(fastEffects())) {
-        IconButton(button) {
-            if (gone) Icon(painterResource(R.drawable.ic_download), stringResource(R.string.download_again))
-            else Icon(painterResource(R.drawable.ic_send), stringResource(R.string.action_send))
+    val end by animateDpAsState(if (button != null && checked == null) 4.dp else 16.dp, spatial(), label = "end")
+    Row(
+        modifier.fillMaxWidth().heightIn(min = 56.dp)
+            .selectable(checked, onLongClick, onClick)
+            .padding(start = 16.dp, end = end),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AnimatedVisibility(checked != null, enter = expandHorizontally(spatial()) + fadeIn(effects()), exit = shrinkHorizontally(spatial()) + fadeOut(fastEffects())) {
+            Checkbox(checked == true, onCheckedChange = null, Modifier.padding(end = 16.dp))
+        }
+        if (thumbnails.size == 1) Thumbnail(thumbnails[0], gone) else Stack(thumbnails, gone, count)
+        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+            Line(title, times.getOrNull(0), MaterialTheme.typography.bodyLarge, if (gone) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified)
+            Line(details, times.getOrNull(1), MaterialTheme.typography.bodySmall, MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (button != null) AnimatedVisibility(checked == null, enter = expandHorizontally(spatial()) + fadeIn(effects()), exit = shrinkHorizontally(spatial()) + fadeOut(fastEffects())) {
+            IconButton(button) {
+                if (gone) Icon(painterResource(R.drawable.ic_download), stringResource(R.string.download_again))
+                else Icon(painterResource(R.drawable.ic_send), stringResource(R.string.action_send))
+            }
         }
     }
 }
