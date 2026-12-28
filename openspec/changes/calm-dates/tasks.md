@@ -26,7 +26,7 @@ These existing tests expect what goes away. Only what they expect of a row's tim
 ## 4. Integration
 
 - [x] 4.1 Run the full test suite and look at the list in the minified release on the emulator, in light and dark and with the largest text
-- [ ] 4.2 Give the user a build to look at on a phone, and wait for their yes before the release
+- [x] 4.2 Give the user a build to look at on a phone, and wait for their yes before the release
 
 ## Follow-ups
 
