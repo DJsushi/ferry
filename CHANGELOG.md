@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.2.1](https://github.com/DJsushi/ferry/compare/v0.2.0...v0.2.1) (2026-12-28)
+
+
+### Features
+
+* a button and a tap on "Recent" lead back to the top of a long list ([77fa0af](https://github.com/DJsushi/ferry/commit/77fa0af280363735029bb757207732019cfd63c2))
+* scrolling quickly by date runs smoothly, with rows left out while the finger is too fast ([001d3dc](https://github.com/DJsushi/ferry/commit/001d3dcf9014484af647ce0f765548da6285b4e3))
+* the list springs a little when it arrives at its top ([e0e8511](https://github.com/DJsushi/ferry/commit/e0e8511597b6068c14028fdc1a47573216a00f93))
+
+
+### Performance Improvements
+
+* Android compiles the code for the list ahead of time ([7f69c03](https://github.com/DJsushi/ferry/commit/7f69c03bad2e338b1604530e534e0619ff3f894c))
+* pictures that only fly past while scrolling by date are no longer loaded ([e952840](https://github.com/DJsushi/ferry/commit/e952840e197c149c6258770d2fe0c557b1905a22))
+
 ## [0.2.0](https://github.com/DJsushi/ferry/compare/v0.1.2...v0.2.0) (2026-12-28)
 
 
