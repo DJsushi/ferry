@@ -13,7 +13,7 @@
 
 - [x] 3.1 Divide both lists by headers that stay at the top, with their changes animated like those of rows; verify UI tests written first: each scenario about headers, and that going back from a share's page leads to the same place
 - [x] 3.2 Show the time on each row; verify UI tests written first, also that rows stay equally high and that nine rows and three headers fit
-- [ ] 3.3 Take the number out of the second line and let screen readers read it from the picture; verify UI tests written first, also for a group without a title
+- [x] 3.3 Take the number out of the second line and let screen readers read it from the picture; verify UI tests written first, also for a group without a title
 - [x] 3.4 Pass over headers when dragging, also while the list scrolls by itself; verify UI tests written first
 - [x] 3.5 Show the date on a share's page; verify UI tests written first: sent once, sent again on another day, an entry of an older version without the first time
 
@@ -24,9 +24,8 @@
 
 ## Follow-ups
 
-- [ ] 3.3 needs a yes. Two more checks in `RecentScreenTest`, from `keep-links`, expect the number in the second line: "3 items · 1 deleted · instagram.com · Sent" and "3 items · Files deleted · instagram.com · Sent".
-  By the spec they would become "1 deleted · instagram.com · Sent" and "Files deleted · instagram.com · Sent". Until then groups with a deleted file keep their number there, and a screen reader hears it from there only. All
-  other groups follow the spec. After the yes: drop `|| gone == 0` in `groupDetails` and `&& files.none { it.gone }` where the row gets its `count`, both in `RecentScreen.kt`.
+- 3.3: two checks in `RecentScreenTest` from `keep-links` expected the number in the second line, "3 items · 1 deleted · …" and "3 items · Files deleted · …". The user agreed on 2026-12-28 to change them to
+  "1 deleted · …" and "Files deleted · …".
 - [ ] The user looks at the screenshots of 4.1. Seen on the emulator only, with made-up titles and without pictures: a full list, a page of a share and a nearly empty list at 360 x 640 dp, light and dark, normal and largest
   text. With the largest text about ten letters of a title are left beside the time.
 - [ ] On a phone with TalkBack: a group's row is read with its number once. On the emulator the number was found on the picture as "9 items", but not listened to.

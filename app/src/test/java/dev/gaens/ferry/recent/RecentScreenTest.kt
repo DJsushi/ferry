@@ -561,7 +561,8 @@ class RecentScreenTest {
     @Test fun `a group with some files left sends those and shows the others in their places`() {
         downloads = listOf(post[0], post[1].gone(), post[2])
         show()
-        text("3 items · 1 deleted · instagram.com · Sent").assertExists()
+        text("1 deleted · instagram.com · Sent").assertExists()
+        compose.onAllNodesWithContentDescription("3 items").assertCountEquals(1)
         button("Send").performClick()
         assertEquals("send One, Three", events.last())
         text("Post by natgeo").performClick()
@@ -576,7 +577,8 @@ class RecentScreenTest {
     @Test fun `a group without any file is one grey row for the link of the whole share`() {
         downloads = post.map { it.gone() }
         show()
-        text("3 items · Files deleted · instagram.com · Sent").assertExists()
+        text("Files deleted · instagram.com · Sent").assertExists()
+        compose.onAllNodesWithContentDescription("3 items").assertCountEquals(1)
         button("Send").assertDoesNotExist()
         button("Download again").performClick()
         text("Post by natgeo").performClick()

@@ -424,8 +424,8 @@ fun RecentScreen(
                                 },
                                 onLongClick = { drag.start(key, selected) }, onSend = { onSend(files.filter { it.location != null }) },
                                 gone = files.none { it.location != null }, onAgain = { again(files) }.takeIf { before.isNotEmpty() && offer == null && files.link() != null },
-                                // Unless the text says it.
-                                count = if (files[0].post != null && (failures.isNotEmpty() || files.none { it.gone })) stringResource(R.string.items, before.size) else null,
+                                // Without a title it stands in its place.
+                                count = if (files[0].post != null) stringResource(R.string.items, before.size) else null,
                                 marks = found?.marks(files).orEmpty(),
                                 times = if (timed) context.times(files.used(), now) else emptyList(),
                                 problem = if (single?.failed != null) context.reason(single) else if (left.isEmpty()) null
@@ -585,8 +585,6 @@ private fun groupDetails(group: List<Download>): String {
     val retrying = group.count { it.retrying }
     return listOfNotNull(
         if (retrying == 0) null else stringResource(R.string.retrying_count, retrying),
-        // Without a title the count stands in its place, and else on the picture.
-        if (group[0].post == null || gone == 0 || group.any { it.failed != null }) null else stringResource(R.string.items, group.size),
         when (gone) { 0 -> null; group.size -> stringResource(R.string.files_deleted); else -> stringResource(R.string.deleted_count, gone) },
         // A send may include files that were saved before.
         if (group.all { it.action == group[0].action }) source(group[0]) else site,
