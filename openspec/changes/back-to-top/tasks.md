@@ -15,7 +15,7 @@
 - [x] 3.1 Run the full test suite and look at it in the minified release on the emulator: 360 dp with the largest text, light and dark, right to left, with the handle for scrolling by date
 - [x] 3.2 The user tries it on a phone: whether arrow and "Paste link" are mixed up
 - [x] 3.3 Run the full test suite with the spring and look at it in the minified release on the emulator
-- [ ] 3.4 The user tries the spring on a phone: how far and how fast, and whether it looks like pulling down to refresh
+- [x] 3.4 The user tries the spring on a phone: how far and how fast, and whether it looks like pulling down to refresh
 
 ## Follow-ups
 
