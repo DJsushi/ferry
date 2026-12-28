@@ -8,7 +8,7 @@
 
 - [x] 2.1 The tab; verify UI tests written first: each scenario, list, page and search
 - [x] 2.2 The button, and "Paste link" as an icon; verify UI tests written first: each scenario, what a screen reader reads, both lists
-- [ ] 2.3 The spring at the top; verify UI tests written first: each scenario, list, page and search
+- [x] 2.3 The spring at the top; verify UI tests written first: each scenario, list, page and search
 
 ## 3. Integration
 
