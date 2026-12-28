@@ -42,7 +42,7 @@ The strip of the test app, 2026-12-28, on the same phone, two runs each in turns
 - [x] 3.4 Choosing rows and speed as plain Kotlin: groups, order, both ends, turning, braking, pace from measured times; verify unit tests written first
 - [x] 3.5 The strip in the list, from taking over to landing; verify UI tests written first: each scenario
 - [ ] 3.6 Add the rules for the compiler; verify that they are in the release APK, and compare a phone or emulator that compiles only by such rules
-- [ ] 3.7 Compare with the goal. If it is missed, tell the user the numbers and ask before anything else
+- [x] 3.7 Compare with the goal. If it is missed, tell the user the numbers and ask before anything else
 
 The strip in Ferry itself, 2026-12-28, on the same phone, one run each; the UI thread in the last 120 frames:
 
@@ -52,7 +52,7 @@ The strip in Ferry itself, 2026-12-28, on the same phone, one run each; the UI t
 | Medium | 356 | 432 | 7 / 17 ms | 6 / 12 ms |
 | Large | 114 | 408 | 30 / 43 ms | 7 / 11 ms |
 
-The goal of 10 ms is missed at the medium and the large scale, and at the large one there are fewer frames than in the test app. Why is not known yet.
+The goal of 10 ms is missed at the medium and the large scale, and at the large one there are fewer frames than in the test app. Why is not known. The user was told and finds it good enough (2026-12-28), so it is not looked into further.
 
 ## 4. Integration
 
@@ -65,3 +65,6 @@ The goal of 10 ms is missed at the medium and the large scale, and at the large 
 - In the test app the pace can change in small steps, as some speeds are avoided. If that shows on a phone, let it change gently.
 - `BackToTopTest`, `with animations off nothing springs in groups, on a page and in a search`, failed once on a busy computer and then passed four times: its `search()` waits for a row that is there before the search already. Not part of this change.
 - On an emulator that managed only about 10 frames a second, the strip still ran in order. How fast it lands there since frames that take long count in full is checked by unit tests only.
+- Of 3.6, the rules are in the release APK (`assets/dexopt/baseline.prof`) and Android accepts them (`speed-profile`). How smoothly it runs compiled only that way was not compared.
+- Of 4.1, all was looked at in the minified release on an emulator except running downloads at the top during a flight: the download ended too soon. Both ends were seen on a phone while measuring.
+- After turning round in full flight, rows of both places stand on the screen for about one screen, so for that long they are not in order. That is how `design.md` has it; the requirement "Its rows SHALL stay in the order of the list" does not name this exception.
