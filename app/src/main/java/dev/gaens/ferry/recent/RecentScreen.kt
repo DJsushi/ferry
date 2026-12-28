@@ -87,6 +87,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -101,6 +102,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
@@ -147,6 +149,7 @@ import dev.gaens.ferry.search.Finds
 import dev.gaens.ferry.search.SearchField
 import dev.gaens.ferry.search.marked
 import dev.gaens.ferry.share.Choices
+import dev.gaens.ferry.share.LocalPicturesWait
 import dev.gaens.ferry.share.Picture
 import dev.gaens.ferry.share.ShareAction
 import dev.gaens.ferry.share.SupportedApp
@@ -172,6 +175,7 @@ import java.util.UUID
 import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -293,6 +297,11 @@ fun RecentScreen(
     var far by rememberSaveable { mutableStateOf(false) }
     val nowFar by rememberUpdatedState { place.far(far) }
     LaunchedEffect(Unit) { snapshotFlow { nowFar() }.collect { far = it } } // not while drawing, or each step of a scroll would draw all of this anew
+    /** How often the handle moved a list further than a screen at once, and how many of these are over. */
+    var leaps by remember { mutableIntStateOf(0) }
+    var over by remember { mutableIntStateOf(0) }
+    // Over in frames: on a slow phone any time could end between two of them.
+    LaunchedEffect(Unit) { snapshotFlow { leaps }.collectLatest { repeat(3) { withFrameNanos {} }; over = it } }
     // The lists stand beside each other. Anew once both are read, as only then it is known which one shows.
     val lists = remember(downloads == null) { PagerState(if (grouped) 0 else 1) { 2 } }
     suspend fun slideTo(mode: Boolean) = lists.animateScrollToPage(if (mode) 0 else 1, animationSpec = SLIDE)
@@ -558,7 +567,7 @@ fun RecentScreen(
                                 val direction = LocalLayoutDirection.current
                                 DateHandle(
                                     state, if (found == null) list.items else remember(parts) { dateItems(emptyList(), parts) }, covered = BUTTONS,
-                                    Modifier.padding(start = padding.calculateStartPadding(direction), end = padding.calculateEndPadding(direction)), hint, onHeld,
+                                    Modifier.padding(start = padding.calculateStartPadding(direction), end = padding.calculateEndPadding(direction)), hint, onHeld, onLeap = { leaps++ },
                                 )
                             }
                         }
@@ -569,7 +578,7 @@ fun RecentScreen(
                         lists, Orientation.Horizontal, enabled = downloads != null && !searching && !selecting,
                         reverseDirection = ScrollableDefaults.reverseDirection(LocalLayoutDirection.current, Orientation.Horizontal, reverseScrolling = false),
                         flingBehavior = PagerDefaults.flingBehavior(lists, snapAnimationSpec = if (still) snap() else SLIDE), interactionSource = swipes,
-                    ), userScrollEnabled = false) { content(it == 0) }
+                    ), userScrollEnabled = false) { CompositionLocalProvider(LocalPicturesWait provides { leaps > over }) { content(it == 0) } }
                 }
             }
         }

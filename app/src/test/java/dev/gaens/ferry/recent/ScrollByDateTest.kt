@@ -1,5 +1,8 @@
 package dev.gaens.ferry.recent
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Rect
 import android.view.View
 import android.view.ViewGroup
@@ -35,6 +38,8 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.get
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.gaens.ferry.media.Choice
@@ -46,10 +51,14 @@ import dev.gaens.ferry.running.RunningItem
 import dev.gaens.ferry.running.RunningShare
 import dev.gaens.ferry.share.ShareAction
 import dev.gaens.ferry.ui.theme.FerryTheme
+import java.io.ByteArrayOutputStream
+import java.net.ServerSocket
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
 import java.util.UUID
+import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.concurrent.thread
 import kotlin.math.abs
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -612,5 +621,95 @@ class ScrollByDateTest {
         val said = words()
         for (part in listOf("Pull", "Dec 2026")) assertTrue("$said", said.none { it.startsWith(part) })
         assertEquals(emptyList<String>(), said.filter { it in labels })
+    }
+
+    // Pictures
+
+    private val asked = CopyOnWriteArrayList<Int>()
+    /** Has a blue picture for each number. */
+    private val server = ServerSocket(0).also { socket ->
+        thread(isDaemon = true) {
+            while (true) {
+                val client = runCatching { socket.accept() }.getOrNull() ?: break
+                thread(isDaemon = true) {
+                    runCatching {
+                        client.use {
+                            val lines = it.getInputStream().bufferedReader()
+                            asked += lines.readLine().split(' ')[1].drop(1).toInt()
+                            generateSequence { lines.readLine() }.takeWhile { line -> line.isNotEmpty() }.count()
+                            val picture = ByteArrayOutputStream().also { out -> createBitmap(1, 1).apply { eraseColor(Color.BLUE) }.compress(Bitmap.CompressFormat.PNG, 100, out) }.toByteArray()
+                            it.getOutputStream().write("HTTP/1.1 200 OK\r\nContent-Length: ${picture.size}\r\nConnection: close\r\n\r\n".toByteArray() + picture)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @After fun close() = server.close()
+
+    /** 5,000 files, and no more waiting once the first pictures are there. */
+    private fun showPictures() {
+        show(files(5000, days = 0.2f).mapIndexed { i, file -> file.copy(thumbnail = "http://127.0.0.1:${server.localPort}/${i + 1}") })
+        awaitPictures()
+    }
+    private fun numbers() = visible().keys.map { it.filter(Char::isDigit).toInt() }
+    private fun awaitPictures() {
+        compose.waitUntil(5000) { asked.containsAll(numbers()) && blue(numbers()[2]) }
+        compose.waitForIdle()
+    }
+    /** Whether the picture of a row shows. */
+    private fun blue(number: Int): Boolean {
+        val row = text("Video $number,").getUnclippedBoundsInRoot()
+        val view = compose.activity.window.decorView
+        val screen = createBitmap(view.width, view.height).also { view.draw(Canvas(it)) }
+        return screen[36, ((row.top + row.bottom) / 2).value.toInt()] == Color.BLUE
+    }
+    /** So many steps of a frame each. The clock then stands still. */
+    private fun fly(height: Float, steps: Int) {
+        compose.mainClock.autoAdvance = false
+        val way = (height - y) / steps
+        repeat(steps) { y += way; touch { moveTo(it) }; compose.mainClock.advanceTimeByFrame() }
+    }
+
+    @Test fun `pictures that fly past are not loaded, and those at the end are`() {
+        showPictures()
+        grab()
+        move(inwards = 100f)
+        fly(790f, steps = 60)
+        text("Video 5000,").assertExists()
+        compose.mainClock.autoAdvance = true
+        awaitPictures()
+        assertEquals(emptyList<Int>(), asked.filter { it in 40..4960 })
+    }
+
+    @Test fun `pictures that are in memory show while the list flies past`() {
+        showPictures()
+        grab()
+        move(inwards = 100f)
+        val top = y
+        fly(790f, steps = 60)
+        fly(top, steps = 60)
+        assertTrue(blue(3))
+        assertEquals(asked.distinct(), asked)
+    }
+
+    @Test fun `pictures load as soon as the finger on the handle slows down`() {
+        showPictures()
+        grab()
+        move(inwards = 100f)
+        fly(400f, steps = 30)
+        fly(410f, steps = 10) // less than a screen each
+        compose.waitUntil(5000) { asked.count { it in 40..4960 } > 10 }
+    }
+
+    @Test fun `pictures load while a finger scrolls the list`() {
+        showPictures()
+        compose.mainClock.autoAdvance = false
+        list().performTouchInput { down(center) }
+        repeat(60) { list().performTouchInput { moveBy(Offset(0f, -50f)) }; compose.mainClock.advanceTimeByFrame() }
+        val top = numbers().min()
+        assertTrue("$top", top > 40)
+        compose.waitUntil(5000) { asked.containsAll((1..top).toList()) }
     }
 }

@@ -122,10 +122,14 @@ private data class Held(val ground: Ground, val scale: Scale, val y: Float, val 
 /**
  * Scrolls a long [list] by date: a handle at its edge while it scrolls, and a plate and labels while a finger holds that. The list
  * has the [items], and what follows them is as high as [covered] by buttons. With [hint] it shows that pulling inwards is possible;
- * [onHeld] gets false each time the handle is grabbed with it, and true when it leads to the large scale.
+ * [onHeld] gets false each time the handle is grabbed with it, and true when it leads to the large scale. [onLeap] is called
+ * before the list moves further than a screen at once.
  */
 @Composable
-fun DateHandle(list: LazyListState, items: List<DateItem>, covered: Dp, modifier: Modifier = Modifier, hint: Boolean = false, onHeld: (understood: Boolean) -> Unit = {}) {
+fun DateHandle(
+    list: LazyListState, items: List<DateItem>, covered: Dp, modifier: Modifier = Modifier, hint: Boolean = false, onHeld: (understood: Boolean) -> Unit = {},
+    onLeap: () -> Unit = {},
+) {
     val density = LocalDensity.current
     /** Of each kind, as soon as one was on the screen. */
     val heights = remember(density) { mutableStateMapOf<ItemKind, Int>() }
@@ -148,7 +152,10 @@ fun DateHandle(list: LazyListState, items: List<DateItem>, covered: Dp, modifier
     } }
     fun place() = ground.places.of(list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset)
     fun rest() = ground.run { top + (bottom - top) * (place() / end).coerceIn(0f, 1f) }
-    fun jump(place: Float) = ground.places.at(place.roundToInt()).let { (index, offset) -> list.requestScrollToItem(index, offset) }
+    fun jump(place: Float) {
+        if (abs(place - place()) > height) onLeap()
+        ground.places.at(place.roundToInt()).let { (index, offset) -> list.requestScrollToItem(index, offset) }
+    }
     val time = remember(ground) { derivedStateOf { ground.places.time(place()) ?: 0 } }
 
     var held by remember { mutableStateOf<Held?>(null) }

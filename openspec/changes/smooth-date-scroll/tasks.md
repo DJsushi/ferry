@@ -11,7 +11,7 @@
 
 ## 3. Faster
 
-- [ ] 3.1 Do not load pictures that fly past; verify a test written first: each scenario
+- [x] 3.1 Do not load pictures that fly past; verify a test written first: each scenario
 - [ ] 3.2 Make rows cheaper, one part after the other; verify each with 2.1 and the existing tests
 - [ ] 3.3 Add the rules for the compiler; verify that they are in the release APK, and compare a phone or emulator that compiles only by such rules
 - [ ] 3.4 Compare with the goal. If it is missed, tell the user the numbers and ask before anything else

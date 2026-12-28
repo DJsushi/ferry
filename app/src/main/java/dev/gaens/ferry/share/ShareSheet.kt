@@ -58,6 +58,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -107,6 +108,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** What the sheet shows: still reading the link, the item with its offer, or a send under way. */
@@ -504,12 +506,18 @@ fun Picture(bitmap: Bitmap?, modifier: Modifier) = Fade(bitmap, modifier) {
 /** Pictures by address for examples, which must not need the network. */
 val LocalExamplePictures = staticCompositionLocalOf { emptyMap<String, Bitmap>() }
 
+/** Whether pictures that are not in memory have to wait, as they only fly past. */
+val LocalPicturesWait = staticCompositionLocalOf { { false } }
+
 /** Null until loaded, and on any failure: the preview then keeps its plain placeholder. */
 @Composable
 fun rememberThumbnail(url: String): Bitmap? {
     val context = LocalContext.current.applicationContext
+    val wait = LocalPicturesWait.current
     return LocalExamplePictures.current[url] ?: produceState(thumbnails[url], url) {
-        if (value == null) value = loadThumbnail(context, url)
+        if (value != null) return@produceState
+        snapshotFlow(wait).first { !it }
+        value = loadThumbnail(context, url)
     }.value
 }
 
