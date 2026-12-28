@@ -118,7 +118,10 @@ class DragSelect(private val list: LazyListState) {
 
     private fun select() {
         val y = (finger ?: return) + list.layoutInfo.viewportStartOffset
-        val nearest = list.layoutInfo.visibleItemsInfo.filter { it.key in rows }.minByOrNull { maxOf(it.offset - y, y - (it.offset + it.size), 0f) } ?: return
+        val (visible, others) = list.layoutInfo.visibleItemsInfo.partition { it.key in rows }
+        // Rows below a header that stays at the top are not to be seen.
+        val top = others.filter { it.offset <= list.layoutInfo.viewportStartOffset }.maxOfOrNull { it.offset + it.size } ?: Int.MIN_VALUE
+        val nearest = visible.filter { it.offset + it.size > top }.minByOrNull { maxOf(it.offset - y, y - (it.offset + it.size), 0f) } ?: return
         dragged(rows, before, from ?: return, nearest.key as String)?.let(onSelect)
     }
 }

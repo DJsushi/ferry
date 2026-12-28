@@ -14,7 +14,7 @@
 - [x] 3.1 Divide both lists by headers that stay at the top, with their changes animated like those of rows; verify UI tests written first: each scenario about headers, and that going back from a share's page leads to the same place
 - [x] 3.2 Show the time on each row; verify UI tests written first, also that rows stay equally high and that nine rows and three headers fit
 - [ ] 3.3 Take the number out of the second line and let screen readers read it from the picture; verify UI tests written first, also for a group without a title
-- [ ] 3.4 Pass over headers when dragging, also while the list scrolls by itself; verify UI tests written first
+- [x] 3.4 Pass over headers when dragging, also while the list scrolls by itself; verify UI tests written first
 - [ ] 3.5 Show the date on a share's page; verify UI tests written first: sent once, sent again on another day, an entry of an older version without the first time
 
 ## 4. Integration

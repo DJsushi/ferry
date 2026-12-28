@@ -273,4 +273,48 @@ class RecentDatesTest {
         text("3 items").assertTextEquals("3 items", "09:00", "reddit.com · Sent")
         compose.onAllNodesWithContentDescription("3 items").assertCountEquals(0)
     }
+
+    private fun TouchInjectionScope.longPressAndHold() { down(center); advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100); move() }
+    private fun middle(text: String) = text(text).getUnclippedBoundsInRoot().run { (top + bottom) / 2 }
+    private fun drag(from: String, to: String, lift: Boolean = true) {
+        val way = middle(to) - middle(from)
+        text(from).performTouchInput { longPressAndHold(); moveBy(Offset(0f, way.toPx())); if (lift) up() }
+    }
+
+    @Test fun `a drag passes over a header`() {
+        show(files(3, "New", "2026-12-27"), files(3, "Friday's", "2026-12-25"))
+        drag("New 3,", "Friday's 1,")
+        compose.onNodeWithText("2 selected").assertExists()
+        for (row in listOf("New 3,", "Friday's 1,")) text(row).assertIsOn()
+        compose.onNodeWithContentDescription("Stop selecting").performClick()
+        drag("Friday's 2,", "25 December")
+        text("Friday's 1,").assertIsOn()
+        text("New 2,").assertIsOff()
+    }
+
+    @Test fun `a drag passes over headers while the list scrolls by itself`() {
+        show((21..26).reversed().flatMap { files(6, "Day $it row", "2026-12-$it") })
+        text("Day 26 row 2,").performTouchInput { longPressAndHold(); moveBy(Offset(0f, 2000f)) }
+        compose.waitForIdle() // the list stops at its end
+        text("Day 21 row 6,").assertIsOn()
+        compose.onNodeWithText("35 selected").assertExists()
+        compose.onRoot().performTouchInput { moveTo(Offset(center.x, -10f)) }
+        compose.waitForIdle()
+        text("Day 26 row 1,").assertIsOn()
+        compose.onNodeWithText("2 selected").assertExists()
+        compose.onRoot().performTouchInput { up() }
+    }
+
+    @Test fun `a drag onto the header at the top does not select the row behind it`() {
+        show(files(30, "Video", "2026-12-27"))
+        list().performScrollToIndex(12)
+        scroll(40.dp) // what is left of row 12 is behind the header
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        drag("Video 15,", "Today", lift = false)
+        compose.mainClock.advanceTimeByFrame()
+        text("Video 13,").assertIsOn()
+        text("Video 12,").assertIsOff()
+        compose.onRoot().performTouchInput { up() }
+    }
 }
