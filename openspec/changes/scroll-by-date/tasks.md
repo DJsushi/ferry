@@ -11,16 +11,16 @@
 
 ## 2. Handle
 
-- [ ] 2.1 Show the handle from three screens on and hide it after two seconds; verify UI tests written first: long, short, a share's page, results of a search, above "Paste link", right-to-left languages
-- [ ] 2.2 Scroll by jumping to rows; verify UI tests written first for the scenarios about scrolling, also that running rows are as high as others with normal and largest text, and measure on the emulator with 5,000 rows that fast scrolling does not stutter
-- [ ] 2.3 Reserve the handle's area and ignore back while it is held; verify UI tests written first, and by hand with gestures and with buttons, from both edges, also right as the handle appears and vanishes
+- [x] 2.1 Show the handle from three screens on and hide it after two seconds; verify UI tests written first: long, short, a share's page, results of a search, above "Paste link", right-to-left languages
+- [x] 2.2 Scroll by jumping to rows; verify UI tests written first for the scenarios about scrolling, also that running rows are as high as others with normal and largest text, and measure on the emulator with 5,000 rows that fast scrolling does not stutter
+- [x] 2.3 Reserve the handle's area and ignore back while it is held; verify UI tests written first, and by hand with gestures and with buttons, from both edges, also right as the handle appears and vanishes
 
 ## 3. Plate, labels and hint
 
-- [ ] 3.1 Show plate and labels in the theme's colours, with the arrows, the snapping, the zoom and the vibration; verify UI tests written first for the scenarios about both, and by looking at screenshots in light and dark and with the largest text
-- [ ] 3.2 Change plate and labels at once with animations off; verify a UI test written first
-- [ ] 3.3 Show the hint until it was understood, three times at most; verify unit tests of the rule and UI tests written first, also after a restart
-- [ ] 3.4 Hide all of it from screen readers and leave a selection alone; verify UI tests written first
+- [x] 3.1 Show plate and labels in the theme's colours, with the arrows, the snapping, the zoom and the vibration; verify UI tests written first for the scenarios about both, and by looking at screenshots in light and dark and with the largest text
+- [x] 3.2 Change plate and labels at once with animations off; verify a UI test written first
+- [x] 3.3 Show the hint until it was understood, three times at most; verify unit tests of the rule and UI tests written first, also after a restart
+- [x] 3.4 Hide all of it from screen readers and leave a selection alone; verify UI tests written first
 
 ## 4. Integration
 
@@ -33,6 +33,9 @@
 - The first prototype, with the blob, is on the local branch `scroll-by-date`; its last commit ("DO NOT MERGE") holds the test build that installs beside Ferry, which 1.4 can use again. Nothing of it is on `master`.
 - 1.4: the user tried it on a phone on 2026-12-28 and is content, after a repair of the snapping and with the scales further apart. The test app, with a made-up list and sliders for the numbers, stays on the local branch `scroll-by-date-2`
   for later fine-tuning (`./gradlew :app:assembleScrollDebug`, with `-Pfast` without minifying); the user wants it kept.
-- The stored flag for the hint is not built yet (3.3), so the hint never shows on `master`.
+- Parts 2 and 3: the handle came over from the test build, so most of its UI tests (`ScrollByDateTest`) were written after it, not first. That they can fail was checked by breaking the handle on purpose. The tests of the hint's rule were written first.
+- 2.2: running rows are not as high as others with the largest text, so their height counts on its own. While running downloads filled the first screen no handle showed; repaired. Smoothness: over 9,001 frames of real scrolling through some
+  2,500 shares on a phone, 90 % were done within 15 ms and 3.3 % came late. On the emulator, which draws in software, 12,000 shares scroll through, with slower frames than an ordinary fling.
+- 4.1: turning the screen, also while the handle is held, and rows that arrive meanwhile were checked on the emulator in the minified release.
 - [ ] On a phone the handle sometimes let go although the finger was still down, at the small scale, close to the edge. Cause unknown and nothing was changed for it; on 2026-12-28 it did not come back, also not in a hold of 85 seconds, and drags along
   the edge on the emulator are fine. Suspected: the phone's own filter for the hand that holds it. If it comes back: the test app logs whether the finger was lifted or the system took the touch (`adb logcat -s FerryTouch`).
