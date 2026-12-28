@@ -84,20 +84,17 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
@@ -158,10 +155,8 @@ import dev.gaens.ferry.ui.spatial
 import dev.gaens.ferry.ui.swipeCorner
 import dev.gaens.ferry.ui.theme.FerryTheme
 import java.util.UUID
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -208,42 +203,31 @@ fun RecentScreen(
     /** The job of the group whose page is open. */
     var openJob by rememberSaveable { mutableStateOf<Int?>(null) }
     val open = page(openJob)
-    var searching by rememberSaveable { mutableStateOf(false) }
-    var query by rememberSaveable { mutableStateOf("") }
-    var chosen by rememberSaveable(stateSaver = CHIPS) { mutableStateOf(emptySet<Chip>()) }
-    val filtering = searching && (query.isNotBlank() || chosen.isNotEmpty())
-    /** What the search found last. */
-    var results by remember { mutableStateOf<Results?>(null) }
-    /** Whether the screen was turned during a search, whose results are not there again yet. */
-    var restoring by remember { mutableStateOf(filtering) }
-    val shown = results.takeIf { filtering }
+    val now = now(clock)
+    val listSearch = rememberSearch(downloads, grouped, now)
+    // Each page starts without one, and at its top. Here and not in the page, which would not find its place again after the settings.
+    val (pageSearch, pageState) = key(openJob) { rememberSearch(open?.files, grouped, now, page = true) to rememberLazyListState() }
+    /** That of what is on the screen. */
+    val search = if (open != null) pageSearch else listSearch
     var selected by rememberSaveable { mutableStateOf(emptyList<String>()) }
-    val pickedRows = if (selected.isEmpty()) emptyList() else (shown?.rows.takeIf { open == null } ?: rows(open?.files ?: listed.takeIf { !grouped }, listedGroups, together = open == null)).filterKeys { it in selected }.values
+    val pickedRows = if (selected.isEmpty()) emptyList() else (search.shown?.rows ?: rows(open?.files ?: listed.takeIf { !grouped }, listedGroups, together = open == null)).filterKeys { it in selected }.values
         .filter { files -> files.any { !it.retrying } }
     val picked = pickedRows.flatten().filterNot { it.retrying } // whose file is on the way
     val toSend = picked.filter { it.location != null }
     val selecting = picked.isNotEmpty()
     BackHandler(selecting) { selected = emptyList() }
     val pages = remember { SeekableTransitionState(openJob.takeIf { open != null }) }
-    val swipe = backSwipe(pages, openJob.takeIf { open != null }, null, enabled = open != null && !selecting) { openJob = null }
+    val swipe = backSwipe(pages, openJob.takeIf { open != null }, null, enabled = open != null && !selecting && !search.on) { openJob = null }
 
     // Kept while a group's page is open, so that going back leads to the same place.
     val groupsState = rememberLazyListState()
     val filesState = rememberLazyListState()
-    val now = now(clock)
-    // The search has a place of its own, so that leaving it leads back to where the list was.
-    val resultsState = rememberLazyListState()
     // A list at its top stays there when the first running share comes, which it would else show only after scrolling up. One that did not show yet, as a page is open, cannot tell whether it can scroll.
     var wasRunning by remember { mutableStateOf(running.isNotEmpty()) }
     SideEffect {
-        if (running.isNotEmpty() && !wasRunning) for (state in listOf(groupsState, filesState, resultsState)) if (state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset == 0) state.requestScrollToItem(0)
+        if (running.isNotEmpty() && !wasRunning) for (state in listOf(groupsState, filesState, listSearch.place)) if (state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset == 0) state.requestScrollToItem(0)
         wasRunning = running.isNotEmpty()
     }
-    /** Whether the results of a new text are still to come. */
-    var toTop by remember { mutableStateOf(false) }
-    val focusField = remember { FocusRequester() }
-    /** Whether the field is to come up ready to type in. */
-    var typing by remember { mutableStateOf(false) }
     /** The row where the switch left the hidden list, and the one that it led to in this list. */
     var switched by rememberSaveable { mutableStateOf<Pair<Place, Place>?>(null) }
     /** Leads the hidden list to what shows at the top of this one, or back to where it was if this one stands as the switch left it. */
@@ -264,46 +248,22 @@ fun RecentScreen(
         switched = place?.let { shown[0] to it }
         if (place == null) other.requestScrollToItem(0) else other.requestScrollToItem(keys.indexOf(place.first), -place.second)
     }
-    fun startSearch() {
-        val state = if (grouped) groupsState else filesState
-        resultsState.requestScrollToItem(state.firstVisibleItemIndex, state.firstVisibleItemScrollOffset)
-        searching = true
-        typing = true
-    }
-    fun ask(text: String = query, chips: Set<Chip> = chosen) {
-        query = text
-        chosen = chips
+    fun ask(text: String = search.query, chips: Set<Chip> = search.chosen) {
+        search.ask(text, chips)
         selected = emptyList() // what left the results while it was selected must not come back so
-        toTop = true
-        if (text.isBlank() && chips.isEmpty()) resultsState.requestScrollToItem(0) // the whole list shows at once
     }
     fun endSearch() {
-        searching = false
-        query = ""
-        chosen = emptySet()
+        search.end()
         selected = emptyList()
     }
-    BackHandler(searching && !selecting && open == null) { endSearch() }
-    val focus = LocalFocusManager.current
-    LaunchedEffect(resultsState.isScrollInProgress) { if (resultsState.isScrollInProgress) focus.clearFocus() } // closes the keyboard
-    var search by remember { mutableStateOf<RecentSearch?>(null) }
-    LaunchedEffect(searching, downloads) {
-        search = if (searching && downloads != null) withContext(Dispatchers.Default) { RecentSearch(downloads) } else null
-    }
-    LaunchedEffect(search, query, chosen, grouped, now) {
-        if (filtering) results = search?.let { withContext(Dispatchers.Default) { it.results(query, chosen, grouped, now) } } ?: return@LaunchedEffect
-        else results = null
-        if (toTop) resultsState.requestScrollToItem(0)
-        toTop = false
-        restoring = false
-    }
-
-    var chips by remember { mutableStateOf(emptyList<Chip>()) }
-    search?.let { search -> chips = remember(search, chosen) { search.chips(chosen) } } // they stay while they fold up
+    BackHandler(search.on && !selecting) { endSearch() }
 
     LaunchedEffect(asked, downloads == null) {
         if (asked == null || downloads == null) return@LaunchedEffect
-        endSearch() // the share may not be among its results; a selection ends too
+        // The share may not be among the results.
+        listSearch.end()
+        pageSearch.end()
+        selected = emptyList()
         // A single file has no page.
         openJob = asked.takeIf { page(asked)?.run { files.size > 1 || share != null } == true }
         if (openJob == null) (if (grouped) groupsState else filesState).requestScrollToItem(0)
@@ -350,7 +310,7 @@ fun RecentScreen(
             val exit = scaleOut(spatial()) + fadeOut(fastEffects())
             Box(contentAlignment = Alignment.BottomEnd) {
                 val paste = stringResource(R.string.paste_link)
-                AnimatedVisibility(!selecting && !searching && open == null, enter = enter, exit = exit) {
+                AnimatedVisibility(!selecting && !search.on && open == null, enter = enter, exit = exit) {
                     ExtendedFloatingActionButton(text = { Text(paste) }, icon = { Icon(painterResource(R.drawable.ic_paste), paste) }, onClick = onPaste)
                 }
                 AnimatedVisibility(buttons, enter = enter, exit = exit) { Row(verticalAlignment = Alignment.CenterVertically) {
@@ -374,7 +334,7 @@ fun RecentScreen(
     ) { padding ->
         // The buttons must not cover the last row. Only a group's page is sometimes without any.
         val space by animateDpAsState(if (selecting) BUTTONS else 0.dp, spatial(), label = "space")
-        if (shown != null && open == null) Finds(query to chosen, shown.rows.size)
+        search.shown?.let { Finds(search.query to search.chosen, it.rows.size) }
         rememberTransition(pages, label = "page").AnimatedContent(transitionSpec = {
             pageMotion(swipe, forward = targetState != null)
         }) { job ->
@@ -383,7 +343,9 @@ fun RecentScreen(
             if (job != null) page(job)?.let { page = it }
             val share = page?.share
             val selecting = selecting && job == openJob
-            val searching = searching && job == null
+            val search = if (job == null) listSearch else pageSearch
+            val searching = search.on && (job == null || job == openJob)
+            val state = if (job != null) remember { pageState } else if (grouped) groupsState else filesState
             val corner by swipeCorner(swipe)
             Surface(Modifier.fillMaxSize(), RoundedCornerShape(corner), MaterialTheme.colorScheme.background, shadowElevation = corner / 5) {
                 Column {
@@ -391,8 +353,8 @@ fun RecentScreen(
                     CenterAlignedTopAppBar(
                         expandedHeight = if (searching) maxOf(64.dp, field + 24.dp) else 64.dp, // the field is higher with large text
                         title = {
-                            // Null for the list, which has the switch or the search there.
-                            val title = if (!selecting) page?.run { share?.name(context) ?: groupTitle(files) }
+                            // Null for the list, which has the switch there, and for the search.
+                            val title = if (!selecting) page?.takeIf { !searching }?.run { share?.name(context) ?: groupTitle(files) }
                             else if (picked.size == pickedRows.size || toSend.isEmpty()) stringResource(R.string.selected_count, pickedRows.size)
                             else stringResource(R.string.selected_files_count, pickedRows.size, toSend.size)
                             // A new count alone does not fade, or it would flicker with every tap.
@@ -401,8 +363,9 @@ fun RecentScreen(
                                 Box(Modifier.heightIn(min = 48.dp), Alignment.Center) {
                                     if (text != null) Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     else if (searching) {
-                                        SearchField(query, stringResource(R.string.search_recent), Modifier.focusRequester(focusField)) { ask(it) }
-                                        LaunchedEffect(Unit) { if (typing) focusField.requestFocus(); typing = false }
+                                        val hint = if (job == null) R.string.search_recent else if (page?.files.orEmpty().any { it.artist != null }) R.string.search_artist else R.string.search_title
+                                        SearchField(search.query, stringResource(hint), Modifier.focusRequester(search.field)) { ask(it) }
+                                        LaunchedEffect(Unit) { if (search.typing) search.field.requestFocus(); search.typing = false }
                                     } else Choices(
                                         R.string.recent_title, listOf(true, false), grouped,
                                         { stringResource(if (it) R.string.groups else R.string.files) }, modifier = Modifier.widthIn(min = 240.dp),
@@ -413,25 +376,25 @@ fun RecentScreen(
                         navigationIcon = {
                             Fade(if (selecting) R.drawable.ic_remove else if (page != null || searching) R.drawable.ic_back else null) { icon ->
                                 if (icon != null) IconButton({
-                                    if (selecting) selected = emptyList() else if (page != null) openJob = null else if (searching) endSearch()
+                                    if (selecting) selected = emptyList() else if (searching) endSearch() else if (page != null) openJob = null
                                 }) {
                                     Icon(painterResource(icon), stringResource(if (icon == R.drawable.ic_back) R.string.back else R.string.stop_selecting))
                                 }
                             }
                         },
                         actions = {
-                            Fade(!selecting && !searching && page == null && !downloads.isNullOrEmpty()) { if (it) IconButton({ startSearch() }) { Icon(painterResource(R.drawable.ic_search), stringResource(R.string.search)) } }
+                            Fade(!selecting && !searching && if (page == null) !downloads.isNullOrEmpty() else share == null) { if (it) IconButton({ search.start(state) }) { Icon(painterResource(R.drawable.ic_search), stringResource(R.string.search)) } }
                         },
                     )
-                    Appear(searching && chips.isNotEmpty()) { Chips(chips, chosen, enabled = !selecting) { ask(chips = if (it in chosen) chosen - it else chosen + it) } }
+                    Appear(searching && search.chips.isNotEmpty()) { search.run { Chips(chips, chosen, enabled = !selecting) { ask(chips = if (it in chosen) chosen - it else chosen + it) } } }
                     AnimatedContent(grouped, transitionSpec = { fadeThrough() }, label = "mode") { grouped ->
                         val whole = remember(page?.files, listed, listedGroups, grouped) { rows(page?.files ?: listed.takeIf { !grouped }, listedGroups, together = page == null) }
                         // Only the lists have headers.
                         val wholeParts = remember(whole, now, page == null) { if (page == null) whole.parts(now) else mapOf(null to whole.toList()) }
-                        val found = shown.takeIf { page == null }
+                        val found = search.shown.takeIf { searching }
                         val rows = found?.rows ?: whole
                         val parts = found?.parts ?: wholeParts
-                        val state = if (page != null) rememberLazyListState() else if (searching) resultsState else if (grouped) groupsState else filesState
+                        val state = if (searching) search.place else if (page != null) state else if (grouped) groupsState else filesState
                         val drag = rememberDragSelect(state, remember(rows) { rows.filterValues { files -> files.any { !it.retrying } }.keys.toList() }, covered = BUTTONS) { selected = it }
                         val row: @Composable LazyItemScope.(String, List<Download>, Boolean) -> Unit = { key, files, timed ->
                             val single = files.singleOrNull()
@@ -470,7 +433,7 @@ fun RecentScreen(
                             )
                         }
                         // Without its rows it would forget its place.
-                        if (downloads != null && !restoring) Box {
+                        if (downloads != null && !search.restoring) Box {
                             LazyColumn(Modifier.fillMaxSize().then(drag.follow), state, padding) {
                                 if (page == null && found == null && running.isNotEmpty()) {
                                     stickyHeader("running") { Header(stringResource(R.string.downloading), moving()) }
@@ -487,12 +450,14 @@ fun RecentScreen(
                                 else if (found != null && rows.isEmpty()) item {
                                     Column(moving().padding(horizontal = 16.dp, vertical = 8.dp)) {
                                         Text(stringResource(R.string.nothing_found), Modifier.padding(vertical = 8.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        if (chosen.isNotEmpty()) OutlinedButton({ ask(chips = emptySet()) }) { Text(stringResource(R.string.clear_filters)) }
+                                        if (search.chosen.isNotEmpty()) OutlinedButton({ ask(chips = emptySet()) }) { Text(stringResource(R.string.clear_filters)) }
                                     }
                                 }
                                 // Anew when the time zone or the 12 or 24 hours changed.
-                                if (page != null && share == null) item { key(now) { Dates(page!!.files, moving()) } }
-                                if (page != null && share == null) page!!.files.filter { it.failed != null && !it.retrying }.let { failures ->
+                                // These speak of the whole share.
+                                val all = page?.files.takeIf { share == null && found == null }.orEmpty()
+                                if (all.isNotEmpty()) item { key(now) { Dates(all, moving()) } }
+                                all.filter { it.failed != null && !it.retrying }.let { failures ->
                                     if (failures.size > 1) item("failures") { FailuresHeader(failures.size, moving(), { onRetry(failures.retryable()) }.takeIf { failures.retryable().size > 1 && !selecting }) }
                                 }
                                 if (share != null) items(share.rows(page!!.files), key = { (item, file) -> file?.key ?: item.id }) { (item, file) ->
@@ -522,8 +487,6 @@ fun RecentScreen(
 
 /** What the page of a share shows: its [files] and, until it ends, how far it is. */
 private data class Page(val files: List<Download>, val share: RunningShare?)
-
-private val CHIPS = listSaver<Set<Chip>, String>({ chips -> chips.flatMap { listOf(it.kind.name, it.value) } }, { it.chunked(2) { (kind, value) -> Chip(Kind.valueOf(kind), value) }.toSet() })
 
 @Composable
 private fun Chips(chips: List<Chip>, chosen: Set<Chip>, enabled: Boolean, onClick: (Chip) -> Unit) = Row(

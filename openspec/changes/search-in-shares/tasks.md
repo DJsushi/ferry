@@ -12,7 +12,7 @@
 ## 3. Search on a page
 
 - [x] 3.1 Find among the files of one share by title and artist only; verify unit tests written first: a word of the post's title, a typo, chips that can tell apart
-- [ ] 3.2 Search on the page; verify UI tests written first: each scenario, also a failed song with "Retry", a turned screen, a notification meanwhile, and no icon while it downloads
+- [x] 3.2 Search on the page; verify UI tests written first: each scenario, also a failed song with "Retry", a turned screen, a notification meanwhile, and no icon while it downloads
 
 ## 4. Integration
 

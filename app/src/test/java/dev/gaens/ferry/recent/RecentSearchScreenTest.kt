@@ -189,13 +189,13 @@ class RecentSearchScreenTest {
         text("harbour").assertDoesNotExist()
     }
 
-    @Test fun `an empty list has no search, nor has a share's page`() {
+    @Test fun `an empty list has no search, but a share's page has`() {
         show(emptyList())
         button("Search").assertDoesNotExist()
         downloads = photos + videos
         button("Search").assertExists()
         text("Harbour towns").performClick()
-        button("Search").assertDoesNotExist()
+        button("Search").assertExists()
     }
 
     @Test fun `each letter leads to the top of the results`() {
@@ -608,5 +608,178 @@ class RecentSearchScreenTest {
         list().performScrollToIndex(41)
         text("2 items").assertExists()
         text("selected").assertDoesNotExist()
+    }
+
+    // On the page of a share
+
+    @Test fun `one song of a playlist is found on its page, and a tap plays it`() {
+        show(videos.take(3), songs)
+        text("A playlist").performClick()
+        button("Search").performClick()
+        field.assertIsFocused()
+        compose.onNodeWithText("Search title", substring = true).assertExists()
+        button("Search").assertDoesNotExist()
+        text("Song 1,").assertExists() // all of them, until something is typed
+        text("1970").assertExists() // when the share was used
+        field.performTextInput("song 17")
+        leaves("Song 1,")
+        assertEquals(listOf("Song" to FontWeight.Bold, "17" to FontWeight.Bold), marks("Song 17,"))
+        text("1970").assertDoesNotExist()
+        text("Song 17,").performClick()
+        assertEquals(listOf("open Song 17,"), events)
+    }
+
+    @Test fun `leaving the search shows the page where it was, and the next page starts without one`() {
+        show(photos, songs)
+        text("A playlist").performClick()
+        list().performScrollToIndex(20)
+        val place = top("Song 22,")
+        search("song 3")
+        leaves("Song 22,")
+        for (n in 1..2) { // first the search, then the page
+            back()
+            field.assertDoesNotExist()
+            if (n == 1) assertEquals(place, top("Song 22,"))
+        }
+        text("Groups").assertExists()
+        text("Harbour towns").performClick()
+        field.assertDoesNotExist()
+        text("Boat 9").assertExists()
+        button("Search").performClick()
+        text("song").assertDoesNotExist()
+    }
+
+    @Test fun `three found songs are selected and sent, and no others`() {
+        show(videos.take(3), songs)
+        text("A playlist").performClick()
+        search("song 2") // 2 and 20 to 29
+        leaves("Song 1,")
+        longPress("Song 2,")
+        text("Song 20,").performClick()
+        text("Song 21,").performClick()
+        compose.onNodeWithText("3 selected").assertExists()
+        button("Send 3").performClick()
+        assertEquals(listOf("send Song 2,, Song 20,, Song 21,"), events)
+        text("Song 22,").assertExists() // the results stay
+        text("Song 1,").assertDoesNotExist()
+    }
+
+    @Test fun `what is removed among the results of a page comes back with undo`() {
+        show(videos.take(3), songs)
+        text("A playlist").performClick()
+        search("song 17")
+        leaves("Song 1,")
+        longPress("Song 17,")
+        button("Remove").performClick()
+        assertEquals(listOf("remove Song 17,"), events)
+        appears("Nothing found")
+        compose.onNodeWithText("Undo").performClick()
+        appears("Song 17,")
+        text("Song 1,").assertDoesNotExist()
+    }
+
+    @Test fun `a page offers only chips that tell its files apart`() {
+        val post = listOf("Gulls" to Options.PHOTO, "Waves" to mp4, "Old harbour" to Options.PHOTO).map { (title, choice) -> file(title, "instagram.com", choice, job = 92, post = "Harbour walk") }
+        show(videos.take(3), post)
+        text("Harbour walk").performClick()
+        openChips("Video")
+        for (name in listOf("Audio", "Sent", "Saved", "Instagram")) chip(name).assertDoesNotExist()
+        choose("Photo")
+        leaves("Waves")
+        text("Gulls").assertExists()
+        field.performTextInput("harbour") // which is also in the title of the post
+        leaves("Gulls")
+        text("Old harbour").assertExists()
+        field.performTextReplacement("waves")
+        appears("Nothing found")
+        text("Clear filters").performClick()
+        appears("Waves")
+    }
+
+    @Test fun `going back leads from the search on a page to the page and then to the results of the list`() {
+        show(videos, photos, listOf(harbour))
+        search("natgeo")
+        leaves("Video 1,")
+        text("Harbour towns").performClick()
+        search("boat 3")
+        leaves("Boat 4")
+        button("Back").performClick()
+        for (i in 1..9) text("Boat $i").assertExists()
+        field.assertDoesNotExist()
+        back()
+        compose.onNodeWithText("natgeo").assertExists()
+        text("Harbour towns").assertExists()
+        text("Video 1,").assertDoesNotExist()
+        back()
+        text("Video 1,").assertExists()
+    }
+
+    @Test fun `a turned screen and the settings keep the search on a page, the results behind it and where both were`() {
+        val list = songs.map { if (it.title == "Song 30,") it.gone() else it }
+        show(videos, list)
+        search("playlist")
+        leaves("Video 1,")
+        text("A playlist").performClick()
+        list().performScrollToIndex(20)
+        val place = top("Song 22,")
+        openChips("Deleted")
+        field.performTextInput("song")
+        list().performScrollToIndex(30)
+        appears("Song 32,")
+        val found = top("Song 32,")
+        val leave = listOf(
+            { text("Settings").performClick(); text("the settings").assertExists(); text("Recent").performClick(); Unit },
+            { downloads = null; tester.emulateSavedInstanceStateRestore(); downloads = videos + list }, // read again
+        )
+        for (way in leave) {
+            way()
+            appears("Song 32,")
+            assertEquals(found, top("Song 32,"))
+            compose.onNodeWithText("song").assertExists()
+            field.assertIsNotFocused()
+        }
+        choose("Deleted")
+        leaves("Song 1,")
+        for (way in leave) {
+            way()
+            appears("Song 30,")
+            chip("Deleted").assertIsSelected()
+            text("Song 1,").assertDoesNotExist()
+        }
+        back()
+        assertEquals(place, top("Song 22,"))
+        back()
+        compose.onNodeWithText("playlist").assertExists()
+        appears("A playlist")
+        text("Video 1,").assertDoesNotExist()
+    }
+
+    @Test fun `a notification ends the search on a page, also when it asks for the same one`() {
+        show(videos.take(3), photos, songs, listOf(harbour))
+        text("Harbour towns").performClick()
+        for ((job, there) in listOf(90 to "Boat 1", 91 to "Song 1,", harbour.job to "Video 1,")) {
+            if (job == harbour.job) search("song 17") else search("boat 3")
+            compose.waitForIdle()
+            if (job != harbour.job) leaves("Boat 4") else leaves("Song 1,")
+            asked = job
+            compose.waitForIdle()
+            field.assertDoesNotExist()
+            text(there).assertExists()
+        }
+        text("Groups").assertExists()
+    }
+
+    @Test fun `a page without a search keeps its place over the settings and a turned screen too`() {
+        show(videos.take(3), songs)
+        text("A playlist").performClick()
+        list().performScrollToIndex(20)
+        val place = top("Song 22,")
+        text("Settings").performClick()
+        text("Recent").performClick()
+        assertEquals(place, top("Song 22,"))
+        downloads = null // as it is read again
+        tester.emulateSavedInstanceStateRestore()
+        downloads = videos.take(3) + songs
+        assertEquals(place, top("Song 22,"))
     }
 }

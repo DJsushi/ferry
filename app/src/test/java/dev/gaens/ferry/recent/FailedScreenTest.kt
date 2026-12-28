@@ -356,6 +356,22 @@ class FailedScreenTest {
         assertEquals(listOf("retry 1-3", "retry 1-3"), events)
     }
 
+    @Test fun `one failed song is found on the page of its share, and tried again alone`() {
+        show(set(3, 17))
+        row("A set").performClick()
+        node("Retry all").assertExists()
+        button("Search").performClick()
+        node("Retry all").assertExists() // nothing is asked for yet
+        compose.onNode(hasSetTextAction()).performTextInput("song 17")
+        leaves("Song 3 of 1")
+        gone("Retry all")
+        row("Song 17 of 1").assertTextContains("No answer in time", substring = true)
+        node("Retry").performClick()
+        assertEquals(listOf("retry 1-17"), events)
+        button("Back").performClick()
+        node("Retry all").assertExists()
+    }
+
     @Test fun `the chip leaves the failed ones, and is there only with some`() {
         grouped = false
         show((1..2).map { file(it).failed() } + file(3) + file(1, 2, null).gone())

@@ -197,6 +197,17 @@ class RunningScreenTest {
         text("Downloading").assertExists()
     }
 
+    @Test fun `its page has no search until the last item is done`() {
+        val share = share(DONE, FETCHING)
+        show(share, files = share.files(1) + old)
+        text("A set").performClick()
+        button("Search").assertDoesNotExist()
+        running = emptyList()
+        downloads = share.files(1, 2) + old
+        assertPage()
+        button("Search").assertExists()
+    }
+
     @Test fun `it cannot be selected, neither by a long press nor by a tap while selecting`() {
         show(share(FETCHING, WAITING))
         text("A set").performTouchInput { longClick() }
