@@ -2,9 +2,9 @@
 
 ## 1. Before anything is built
 
-- [ ] 1.1 Archive `keep-links`, which this change builds on; verify that `openspec validate load-whole-playlists --strict` passes afterwards
-- [ ] 1.2 Read the details of a Spotify playlist with 10,000 songs once from a computer, stopping at the first refusal; note in `design.md` how long it took and whether Spotify refused
-- [ ] 1.3 Tell the user which existing tests have to change, and wait for a yes. Known so far: in `SpotifyListTest` "no more than 300 songs, and the total is told" and the `length=200` in "songs past the 100th are read too"; in `FetchRequestTest` "a job's input holds a whole playlist", which takes its number from the limit
+- [x] 1.1 Archive `keep-links`, which this change builds on; verify that `openspec validate load-whole-playlists --strict` passes afterwards
+- [x] 1.2 Read the details of a Spotify playlist with 10,000 songs once from a computer, stopping at the first refusal; note in `design.md` how long it took and whether Spotify refused
+- [x] 1.3 Tell the user which existing tests have to change, and wait for a yes. Known so far: in `SpotifyListTest` "no more than 300 songs, and the total is told" and the `length=200` in "songs past the 100th are read too"; in `FetchRequestTest` "a job's input holds a whole playlist", which takes its number from the limit
 
 ## 2. Loading
 

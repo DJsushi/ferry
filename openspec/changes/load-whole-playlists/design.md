@@ -17,6 +17,9 @@ Measured on 2026-12-27 on a computer, not on a phone:
 | Spotify, the ids of four playlists with 10,000 songs | All 9,900 past the first 100 in one request, 0.4 s, 1.5 MB. With a smaller `length` in parts |
 | Spotify, details of 400 songs, eight at a time | 7.5 s, none refused. For 9,900 songs that would be about three minutes; not tried |
 
+Measured on 2026-12-28 on a computer, once, before anything was built: a public Spotify playlist with 10,000 entries. All ids past the first 100 came in 0.4 s (1.5 MB); 20 of them were
+files from someone's computer. The details of the other 9,859 songs took 46 s, eight at a time over connections that stay open, about 210 a second and 23 MB. Spotify refused none.
+
 A download of 50 songs on a phone took 20 minutes and 215 MB as MP3, so 100 songs take about 40 minutes and 440 MB. Android lets a background download
 run for six hours a day.
 
