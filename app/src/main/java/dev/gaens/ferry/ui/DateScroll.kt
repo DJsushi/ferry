@@ -8,11 +8,11 @@ import kotlin.math.pow
 /** At the small scale the list moves so many times the finger's way. */
 private const val SMALL = 3f
 /** How far inwards the finger is, in dp, when the medium and the large scale begin. */
-private val BEGINS = listOf(34f, 68f)
+private val BEGINS = listOf(44f, 88f)
 /** They end a little further out, so that a trembling finger does not switch back and forth. */
 private val ENDS = BEGINS.map { it - 10 }
 /** How far from the edge the plate ends at each scale, in dp. */
-private val PLATE = listOf(78f, 114f, 150f)
+private val PLATE = listOf(78f, 124f, 170f)
 
 enum class Kind { HEADER, ROW, RUNNING }
 

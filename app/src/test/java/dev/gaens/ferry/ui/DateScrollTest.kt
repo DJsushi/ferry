@@ -130,15 +130,15 @@ class DateScrollTest {
     }
 
     @Test fun `pulling inwards goes through the scales and back`() {
-        assertEquals(listOf(0, 0, 1, 1, 2, 2), sizes(0f, 33f, 34f, 67f, 68f, 300f))
-        assertEquals(listOf(2, 2, 1, 1, 0, 0), sizes(300f, 58f, 57f, 24f, 23f, 0f))
+        assertEquals(listOf(0, 0, 1, 1, 2, 2), sizes(0f, 43f, 44f, 87f, 88f, 300f))
+        assertEquals(listOf(2, 2, 1, 1, 0, 0), sizes(300f, 78f, 77f, 34f, 33f, 0f))
         assertEquals(listOf(2, 0), sizes(100f, 0f)) // in one step
     }
 
     @Test fun `a trembling finger does not switch back and forth`() {
-        assertEquals(listOf(1, 1, 1, 1), sizes(35f, 33f, 35f, 30f))
-        assertEquals(listOf(2, 2, 2, 2), sizes(69f, 66f, 70f, 60f))
-        assertEquals(listOf(0, 0, 0), sizes(33f, 30f, 33f))
+        assertEquals(listOf(1, 1, 1, 1), sizes(45f, 43f, 45f, 40f))
+        assertEquals(listOf(2, 2, 2, 2), sizes(89f, 86f, 90f, 80f))
+        assertEquals(listOf(0, 0, 0), sizes(43f, 40f, 43f))
     }
 
     private fun sizes(vararg inwards: Float) = inwards.asList().runningFold(scale(0, 300f, 5000f)) { scale, it -> scale.pulled(it, 300f) }.drop(1).map { it.size }
@@ -153,7 +153,7 @@ class DateScrollTest {
 
     @Test fun `a new scale goes on from where the list is`() {
         val small = scale(0, 300f, 5000f)
-        val large = small.pulled(80f, 340f)
+        val large = small.pulled(100f, 340f)
         assertEquals(small.place(340f), large.place(340f), 0f)
         val back = large.pulled(0f, 900f) // below the end of the handle's way
         assertEquals(large.place(BOTTOM), back.place(BOTTOM), 0f)
@@ -241,19 +241,19 @@ class DateScrollTest {
     // Plate
 
     @Test fun `the plate has one place for each scale and gives way a little between them`() {
-        assertEquals(listOf(78f, 114f, 150f), listOf(plateEdge(0, 0f), plateEdge(1, 34f), plateEdge(2, 68f)))
+        assertEquals(listOf(78f, 124f, 170f), listOf(plateEdge(0, 0f), plateEdge(1, 44f), plateEdge(2, 88f)))
         assertEquals(78 + 14 * (1 - Math.exp(-0.5)).toFloat(), plateEdge(0, 20f), 0.01f)
-        assertTrue(plateEdge(0, 33f) < 114 && plateEdge(1, 67f) < 150)
+        assertTrue(plateEdge(0, 43f) < 124 && plateEdge(1, 87f) < 170)
     }
 
     @Test fun `the plate never comes closer to the edge than its place`() {
         assertEquals(78f, plateEdge(0, -30f), 0f)
-        assertEquals(114f, plateEdge(1, 25f), 0f)
+        assertEquals(124f, plateEdge(1, 35f), 0f)
     }
 
     @Test fun `the plate is never further in than 14 dp past its last place`() {
-        for (inwards in 0..1000) assertTrue(plateEdge(sizes(inwards.toFloat()).single(), inwards.toFloat()) <= 164f)
-        assertTrue(abs(164 - plateEdge(2, 1000f)) < 0.1f)
+        for (inwards in 0..1000) assertTrue(plateEdge(sizes(inwards.toFloat()).single(), inwards.toFloat()) <= 184f)
+        assertTrue(abs(184 - plateEdge(2, 1000f)) < 0.1f)
     }
 
     private companion object {
