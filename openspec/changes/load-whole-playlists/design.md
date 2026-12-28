@@ -121,3 +121,8 @@ apart, and preparing the search. The downloads are read once for all items, the 
 ## Migration Plan
 
 `keep-links` is archived first. The commit that brings the limit is marked `feat!:` with a `BREAKING CHANGE:` line. Nothing stored has to be converted.
+
+## Open Questions
+
+- The scenario "More than 10,000" speaks of a YouTube channel and of "The first 10,000 of 12,000". YouTube tells the total only for playlists, so for a channel the sheet says "The first 10,000".
+  Suggested: let the scenario speak of a playlist. The spec is left as it was approved until the user decides.

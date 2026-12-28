@@ -27,8 +27,18 @@
 
 ## 5. Integration
 
-- [ ] 5.1 On the emulator, open a Spotify playlist with 500 songs, a YouTube playlist with more than 1,000 videos, a channel, a mix and a SoundCloud set with more than 100 tracks; look at the sheet and the list at 360 x 640 dp, with the largest text and in dark mode
+- [x] 5.1 On the emulator, open a Spotify playlist with 500 songs, a YouTube playlist with more than 1,000 videos, a channel, a mix and a SoundCloud set with more than 100 tracks; look at the sheet and the list at 360 x 640 dp, with the largest text and in dark mode
 - [ ] 5.2 On a device that YouTube accepts, save 100 songs with "Pick next 100", share the playlist again and check that the next 100 follow; note the time
-- [ ] 5.3 Run the full test suite, repeat 5.1 with one playlist in the minified release build, and check the size of the APKs
+- [x] 5.3 Run the full test suite, repeat 5.1 with one playlist in the minified release build, and check the size of the APKs
 
 ## Follow-ups
+
+- [ ] 5.2 needs a device that YouTube accepts. On the emulator the way through was checked with SoundCloud: of a set with 140 tracks one was saved, the set was shared again, and "Pick next 100" left that one out.
+- [ ] Look at how fast lists load on a phone. On the emulator a YouTube channel brings about 30 videos a second, so 10,000 take five to six minutes, and the sheet has to stay open for it.
+- [ ] Share a playlist of which thousands of items are saved: Android is asked about each file, which was not measured. The sheet and "Pick next 100" do not wait for it, only the note "Already downloaded" does.
+
+Checked on 2026-12-28 on the emulator, in the minified release build at 360 x 640 dp: a Spotify playlist with 594 songs, a YouTube playlist with 6,225 videos (also with the largest text and in dark mode), a
+channel, a SoundCloud set with 140 tracks, a tap and a drag upwards over the limit, a download while the list was loading, and a connection lost while loading. Two things to know:
+
+- YouTube tells no total for a channel. A channel with more than 10,000 videos therefore says "The first 10,000", without "of 12,000". For a playlist the total is there.
+- A video link that belongs to a mix (`watch?v=...&list=RD...`) offers only its video, as before this change. A mix has no page of its own that could be read.
