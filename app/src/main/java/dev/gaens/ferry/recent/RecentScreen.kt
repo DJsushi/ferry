@@ -168,8 +168,10 @@ import dev.gaens.ferry.ui.swipeCorner
 import dev.gaens.ferry.ui.theme.FerryTheme
 import java.util.UUID
 import kotlin.math.abs
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -217,13 +219,18 @@ fun RecentScreen(
     var openJob by rememberSaveable { mutableStateOf<Int?>(null) }
     val open = page(openJob)
     val now = now(clock)
+    val above = running.map { it.job }
+    /** What the groups, for true, and the files consist of. */
+    val whole = remember(listed, listedGroups, above, now) { listOf(true, false).associateWith { Whole(listed.takeIf { _ -> !it }, listedGroups, above, now) } }
+    // Beside the drawing: with thousands of rows a swipe would else begin with a jerk.
+    LaunchedEffect(whole) { withContext(Dispatchers.Default) { whole.values.forEach { it.items } } }
     val listSearch = rememberSearch(downloads, grouped, now)
     // Each page starts without one, and at its top. Here and not in the page, which would not find its place again after the settings.
     val (pageSearch, pageState) = key(openJob) { rememberSearch(open?.files, grouped, now, page = true) to rememberLazyListState() }
     /** That of what is on the screen. */
     val search = if (open != null) pageSearch else listSearch
     var selected by rememberSaveable { mutableStateOf(emptyList<String>()) }
-    val pickedRows = if (selected.isEmpty()) emptyList() else (search.shown?.rows ?: rows(open?.files ?: listed.takeIf { !grouped }, listedGroups, together = open == null)).filterKeys { it in selected }.values
+    val pickedRows = if (selected.isEmpty()) emptyList() else (search.shown?.rows ?: open?.let { rows(it.files, emptyList()) } ?: whole.getValue(grouped).rows).filterKeys { it in selected }.values
         .filter { files -> files.any { !it.retrying } }
     val picked = pickedRows.flatten().filterNot { it.retrying } // whose file is on the way
     val toSend = picked.filter { it.location != null }
@@ -249,9 +256,9 @@ fun RecentScreen(
     fun leadOther() {
         val (state, other) = if (grouped) groupsState to filesState else filesState to groupsState
         val shown = state.shown().ifEmpty { return }
-        val rows = rows(listed.takeIf { !grouped }, listedGroups, together = true)
-        val others = rows(listed.takeIf { grouped }, listedGroups, together = true)
-        val keys = dateItems(running.map { it.job }, others.parts(now)).map { it.key }
+        val rows = whole.getValue(grouped).rows
+        val others = whole.getValue(!grouped).rows
+        val keys = whole.getValue(!grouped).items.map { it.key }
         val back = switched?.takeIf { (_, to) ->
             val y = shown.find { it.first == to.first }?.second
             // At an end of the list the row could not get to its height.
@@ -430,14 +437,14 @@ fun RecentScreen(
                     )
                     Appear(searching && search.chips.isNotEmpty()) { search.run { Chips(chips, chosen, enabled = !selecting) { ask(chips = if (it in chosen) chosen - it else chosen + it) } } }
                     val content: @Composable (Boolean) -> Unit = { mode ->
-                        val whole = remember(page?.files, listed, listedGroups, mode) { rows(page?.files ?: listed.takeIf { !mode }, listedGroups, together = page == null) }
-                        // Only the lists have headers.
-                        val wholeParts = remember(whole, now, page == null) { if (page == null) whole.parts(now) else mapOf(null to whole.toList()) }
+                        val list = whole.getValue(mode)
+                        val ofPage = remember(page?.files) { page?.run { rows(files, emptyList()) } }
                         // Not in both while they still move: they would share its place.
                         val searching = searching && (page != null || mode == grouped)
                         val found = search.shown.takeIf { searching }
-                        val rows = found?.rows ?: whole
-                        val parts = found?.parts ?: wholeParts
+                        val rows = found?.rows ?: ofPage ?: list.rows
+                        // Only the lists have headers.
+                        val parts = found?.parts ?: ofPage?.let { mapOf(null to it.toList()) } ?: list.parts
                         val state = if (searching) search.place else if (page != null) state else if (mode) groupsState else filesState
                         val drag = rememberDragSelect(state, remember(rows) { rows.filterValues { files -> files.any { !it.retrying } }.keys.toList() }, covered = BUTTONS) { selected = it }
                         val row: @Composable LazyItemScope.(String, List<Download>, Boolean) -> Unit = { key, files, timed ->
@@ -514,10 +521,9 @@ fun RecentScreen(
                                 item { Spacer(Modifier.height(if (page != null) space else BUTTONS)) }
                             }
                             if (page == null) {
-                                val above = if (found == null) running.map { it.job } else emptyList()
                                 val direction = LocalLayoutDirection.current
                                 DateHandle(
-                                    state, remember(parts, above) { dateItems(above, parts) }, covered = BUTTONS,
+                                    state, if (found == null) list.items else remember(parts) { dateItems(emptyList(), parts) }, covered = BUTTONS,
                                     Modifier.padding(start = padding.calculateStartPadding(direction), end = padding.calculateEndPadding(direction)), hint, onHeld,
                                 )
                             }
@@ -574,6 +580,13 @@ internal fun rows(files: List<Download>?, groups: List<List<Download>>, together
         val share = if (file.failed != null) shares[file.job] else null
         if (share == null) file.key to listOf(file) else "$TOGETHER${file.job}" to share.sortedBy { it.place }
     }
+}
+
+/** A list of single [files] or, if these are null, of [groups], below the shares that are [running]. Slow the first time when there are thousands. */
+private class Whole(files: List<Download>?, groups: List<List<Download>>, running: List<Int>, now: Long) {
+    val rows by lazy { rows(files, groups, together = true) }
+    val parts by lazy { rows.parts(now) }
+    val items by lazy { dateItems(running, parts) }
 }
 
 /** The key of a row, and how many pixels below the top of the list it begins. */
