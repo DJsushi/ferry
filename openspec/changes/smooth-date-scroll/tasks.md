@@ -3,6 +3,7 @@
 ## 1. Before anything is built
 
 - [x] 1.1 The user reads the proposal and says yes to building
+- [ ] 1.2 The user reads what changed with the strip on 2026-12-28 and says yes to building it
 
 ## 2. Measuring
 
@@ -25,13 +26,19 @@ Before, 2026-12-28, on a fast phone with 120 Hz, compiled as a whole, charging a
 ## 3. Faster
 
 - [x] 3.1 Do not load pictures that fly past; verify a test written first: each scenario
-- [ ] 3.2 Make rows cheaper, one part after the other; verify each with 2.1 and the existing tests
-- [ ] 3.3 Add the rules for the compiler; verify that they are in the release APK, and compare a phone or emulator that compiles only by such rules
-- [ ] 3.4 Compare with the goal. If it is missed, tell the user the numbers and ask before anything else
+- [x] 3.2 Try to make rows cheaper; no step helped, so none stayed
+- [ ] 3.3 Measure the strip of the test app on a phone, in turns with the state before; note the numbers here and settle the open question
+- [ ] 3.4 Choosing rows and speed as plain Kotlin: groups, order, both ends, turning, braking, pace from measured times; verify unit tests written first
+- [ ] 3.5 The strip in the list, from taking over to landing; verify UI tests written first: each scenario
+- [ ] 3.6 Add the rules for the compiler; verify that they are in the release APK, and compare a phone or emulator that compiles only by such rules
+- [ ] 3.7 Compare with the goal. If it is missed, tell the user the numbers and ask before anything else
 
 ## 4. Integration
 
-- [ ] 4.1 Run the full test suite and look at the rows in the minified release: selecting, retrying, a file that goes, light and dark
+- [ ] 4.1 Run the full test suite and look at it in the minified release: the strip in both lists and in a search, running downloads at the top, both ends, light and dark, right to left, large text
 - [ ] 4.2 The user tries it on a phone
 
 ## Follow-ups
+
+- The test app with the strip is kept outside the repository, in `../ferry-strip-test`. Its code is a model, not to be copied as it is.
+- In the test app the pace can change in small steps, as some speeds are avoided. If that shows on a phone, let it change gently.

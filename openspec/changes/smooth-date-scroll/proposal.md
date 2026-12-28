@@ -6,11 +6,11 @@ Scrolling by date at the medium and the large scale stutters. On a fast phone wi
 
 ## What Changes
 
-- Rows become cheaper to build, so that the list keeps up with the finger at every scale.
+- When the handle moves faster than the phone can build rows, a strip of real rows runs past instead: in order, without a break, and with rows left out between groups. When the finger slows down, no more are left out, and the strip brakes into the right place.
 - Pictures that only fly past are no longer loaded.
 - Android compiles Ferry's code for the list ahead of time also on phones that do not compile whole apps.
 
-Nothing looks or works differently.
+Up to that speed, and when a finger scrolls the list itself, nothing looks or works differently.
 
 ## Capabilities
 
@@ -20,9 +20,9 @@ None.
 
 ### Modified Capabilities
 
-- `recent-downloads`: how smooth scrolling has to be, and which pictures are loaded.
+- `recent-downloads`: how smooth scrolling has to be, the strip, and which pictures are loaded.
 
 ## Impact
 
-- `recent/RecentScreen.kt`, `ui/DateHandle.kt`, `share/ShareSheet.kt` (loading of pictures), a file with rules for the compiler. Nothing stored, no new library.
-- No existing test should change.
+- A new file for the strip in `ui`, `recent/RecentScreen.kt`, `ui/DateHandle.kt`, `share/ShareSheet.kt` (loading of pictures), a file with rules for the compiler. Nothing stored, no new library.
+- One existing test may have to change, `pictures that are in memory show while the list flies past`: it looks for a certain row in mid-flight, where the strip may not have it yet. The user is told why first.
