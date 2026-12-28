@@ -217,6 +217,7 @@
     <string name="sign_out_text">Ferry deletes the login from this phone. %s may still list it among your logins, and you can end it there.</string>
     <string name="ask_first">Ask before using the account</string>
     <string name="page_too_slow">%s\'s page took too long to load. Share the link to try again.</string>
+    <string name="page_was_too_slow">%s\'s page took too long to load</string>
     <string name="needs_sign_in">Ferry can\'t read this post without signing in</string>
     <string name="signed_out_of">You\'ve been signed out of %s</string>
     <string name="site_wants_you">%s wants your attention</string>
@@ -234,4 +235,5 @@
     <string name="sign_in_button">Sign in</string>
     <string name="open_site">Open %s</string>
     <string name="share_again">Ferry has to read this post again. Share its link once more.</string>
+    <string name="read_again">Ferry has to read this post again</string>
 </resources>
