@@ -64,6 +64,7 @@ downloaded" stays as it is: there it is about not needing the network. For a sen
 
 Entries whose file is gone count as well; the user decided this on 2026-12-27. Whoever moves the songs to a computer and deletes them on the phone would otherwise get the first 100 again. What the user removes from
 the list counts no longer, which is also the way to get everything once more. The note "Already downloaded" and reusing a file still need the file.
+So the button asks `RecentDownloads.entries`, which has the entries without a file too, and the note `choices`, which has not.
 *Alternative:* count only files that are there. The button would then say what is on the phone, but a long playlist would start again from its beginning.
 
 ### Remember what was chosen, not only what came out

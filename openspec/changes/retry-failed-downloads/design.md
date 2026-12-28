@@ -4,7 +4,7 @@
 
 See proposal.md for the motivation. What is there already:
 - `RecentDownloads` keeps one record per item, choice and action in a DataStore, with `job`, the share it belongs to, and `place`, its place there. Clean-up, reuse, "already
-  downloaded" and handing over all expect a file behind each record. Records that cannot be read are skipped, also by older versions.
+  downloaded" and handing over all expect a file behind each record: they see `all`, which has only files. The list shows `entries`, which has those whose file is gone too. Records that cannot be read are skipped, also by older versions.
 - `FetchWorker` goes on after a failed item, but keeps only the exception and the first three titles. It knows title, link, choice and reason of each failed item.
 - `FetchRequest` can fetch single items of a link by the hashes of their ids. `ReadLinks` keeps the items of a link for the chosen period, and for a month at most.
 - Since `keep-links` entries stay until the user removes them. Those whose file is gone are records of their own under keys that start with `gone`, and offer "Download again".

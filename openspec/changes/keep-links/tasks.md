@@ -4,7 +4,7 @@
 
 - [x] 1.1 Measure the list with 5,000 records on the emulator: reading it at the start, and adding one record; note the numbers in `design.md`, and ask the user before moving to a database if they are over the limits there
 - [x] 1.2 Tell the user which existing tests have to change, and wait for a yes. Known so far: in `RecentDownloadsTest` "a file that is gone is not reused and its entry goes" and "after the period a sent file goes with its notification, a saved one stays"
-- [ ] 1.3 Check that `load-whole-playlists` and `retry-failed-downloads` still fit what was built here, and verify that `openspec validate --changes --strict` passes.
+- [x] 1.3 Check that `load-whole-playlists` and `retry-failed-downloads` still fit what was built here, and verify that `openspec validate --changes --strict` passes.
 
 ## 2. Keeping what a download was
 
@@ -35,3 +35,12 @@
 - [ ] 6.4 Run the full test suite, repeat 6.2 in the minified release build, and check the size of the APKs
 
 ## Follow-ups
+
+- [ ] On a device that YouTube accepts: "Download again" for a song of a Spotify playlist opens the sheet for that song alone, with its artist, and for a deleted group the whole playlist. YouTube refuses the emulator, so only
+  SoundCloud, Reddit and X were tried there.
+- [ ] On a phone: does the grey look right, next to rows with a file and in the dark? Seen on the emulator only.
+- [ ] On a slow phone with a long list: adding one of 5,000 entries takes about 40 ms on the emulator, close to the limit of 50 ms.
+- The clean-up asks Android for each saved file by itself, about 0.4 ms each, and saved entries now stay for good. Asking for all at once would help if starting Ferry gets slow.
+- If Android's media store fails to answer for a moment, the clean-up takes a saved file for deleted, and the entry stays grey although the file is there. Before this change such an entry disappeared.
+- The empty list still says "Nothing downloaded lately", though entries no longer end by themselves. An existing test expects these words, so changing them needs a yes.
+- A Reddit share link is stored as it was shared, not as the address of the post.

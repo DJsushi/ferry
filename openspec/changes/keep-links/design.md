@@ -69,6 +69,10 @@ has 3.8 MB. The minified release build counts, as that is what users have; Andro
 
 So the DataStore stays, but adding is close to the limit, and most of its time is writing the whole file. A slow phone may be over it. It happens once per finished item, in the background.
 
+Measured again with everything built, release as installed: with 5,000 files the first read takes 100 to 105 ms and adding 36 to 52 ms, about 40 ms in the middle; with half of the entries grey 97 to 104 ms
+and 37 to 51 ms, about 42 ms in the middle. The first one added in a new process takes 101 to 109 ms, as it reads the file as well. The list of 5,020 entries is on screen 1.1 to 1.2 s after the start and scrolls
+without visible stops (3 of 248 frames late). The clean-up that turns 2,500 entries grey at once takes 1.3 s, the next one 60 ms.
+
 ## Risks / Trade-offs
 
 - [Entries no longer disappear by themselves, and someone may count on that] → the change is named first in the release notes, and "Remove" forgets everything about an entry.
