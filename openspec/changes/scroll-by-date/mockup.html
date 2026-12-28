@@ -84,6 +84,7 @@ h2{position:sticky;top:0;z-index:1;margin:0;background:var(--bg);color:var(--pri
 <li>Pull inwards for bigger steps: from days to months to years. The plate snaps into one of three places, with one, two or three arrows. Go back to the edge for small steps.</li>
 </ul>
 <fieldset><legend>List</legend><div class="seg" id="fill"><button data-v="years" aria-pressed="true">Five years</button><button data-v="year" aria-pressed="false">One year</button><button data-v="few" aria-pressed="false">Few</button></div></fieldset>
+<fieldset><legend>Slowest speed</legend><div class="seg" id="slow"><button data-v="1.5" aria-pressed="false">1.5 (before)</button><button data-v="3" aria-pressed="true">3</button><button data-v="5" aria-pressed="false">5</button></div></fieldset>
 <fieldset><legend>Animations</legend><div class="seg" id="anim"><button data-v="on" aria-pressed="true">On</button><button data-v="off" aria-pressed="false">Off</button></div></fieldset>
 <fieldset><legend>Hint for the first time</legend><div class="seg"><button id="again">Show it again</button></div></fieldset>
 <small>All entries are made up. Grey rows are files that are gone but can be downloaded again. A web page cannot switch off Android's back gesture, so the phone stands a little away from the edge here.</small>
@@ -100,7 +101,7 @@ h2{position:sticky;top:0;z-index:1;margin:0;background:var(--bg);color:var(--pri
 <script>
 {
 const $ = id => document.getElementById(id), list = $('list'), phone = $('phone'), grip = $('grip'), column = $('column'), plate = $('plate'), hint = $('hint'), finger = $('finger');
-const DAY = 864e5, now = new Date(), set = { fill: 'years', anim: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'off' : 'on', mode: 'groups' };
+const DAY = 864e5, now = new Date(), set = { fill: 'years', slow: '3', anim: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'off' : 'on', mode: 'groups' };
 
 // ---- Made-up entries, the same at each visit
 let seed = 7;
@@ -159,7 +160,7 @@ const pages = () => list.scrollHeight / list.clientHeight, end = () => list.scro
 const track = () => ({ top: list.offsetTop + 36, bottom: list.offsetTop + list.clientHeight - 90 });
 
 // ---- Handle and scale
-const SLOW = 1.5, UP = [34, 68], DOWN = [24, 58], GAP = 34;
+const UP = [34, 68], DOWN = [24, 58], GAP = 34;
 /** How far from the edge the plate rests at each scale, and how tall it is. */
 const REST = [78, 114, 150], TALL = [82, 96, 110];
 let held = null, hide, gear = 0, taught = false, teach;
@@ -188,7 +189,7 @@ const rest = () => { grip.style.transform = `translateY(${place() - 32}px)`; gri
  * begins, so each height stands for one place, and the labels stand still while the finger moves.
  */
 const lay = (y, pos) => {
-  const { top, bottom } = track(), gain = left => SLOW * Math.pow(Math.max(left, SLOW) / SLOW, gear / 2);
+  const { top, bottom } = track(), slow = +set.slow, gain = left => slow * Math.pow(Math.max(left, slow) / slow, gear / 2);
   const above = gain(pos / Math.max(1, y - top)), below = gain((end() - pos) / Math.max(1, bottom - y));
   held.to = h => Math.min(end(), Math.max(0, pos + (h - y) * (h < y ? above : below)));
   held.at = p => y + (p - pos) / (p < pos ? above : below);
@@ -255,9 +256,9 @@ const drop = () => { if (!held) return; clear(); held = null; pull(30); teaching
 for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) grip.addEventListener(t, drop);
 $('again').addEventListener('click', () => taught = false);
 
-for (const id of ['fill', 'anim', 'mode']) {
+for (const id of ['fill', 'slow', 'anim', 'mode']) {
   const press = () => { for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.v === set[id]); phone.classList.toggle('moves', set.anim === 'on'); };
-  $(id).addEventListener('click', e => { const v = e.target.dataset.v; if (!v) return; set[id] = v; press(); if (id !== 'anim') draw(); });
+  $(id).addEventListener('click', e => { const v = e.target.dataset.v; if (!v) return; set[id] = v; press(); if (id === 'fill' || id === 'mode') draw(); });
   press();
 }
 draw();
