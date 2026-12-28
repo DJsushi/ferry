@@ -327,12 +327,34 @@ class ScrollByDateTest {
         downloads = listOf(file("Video new,", -0.1f)) + downloads
         compose.waitForIdle()
         assertEquals(rows, visible())
-        touch { moveTo(it) }
-        assertEquals(rows, visible())
+        move(inwards = -100f)
+        assertSmallStep()
+        move(inwards = 100f)
         toEnd()
         text("Video 1000,").assertExists()
         moveTo(0f)
         text("Video new,").assertExists()
+    }
+
+    @Test fun `when the topmost row goes meanwhile the next touch does not move the list`() {
+        show(files(1000))
+        list().performScrollToIndex(60)
+        grab()
+        move(down = 7f)
+        val first = visible().minBy { it.value }.key
+        downloads = downloads.filter { it.title != first }
+        compose.waitForIdle()
+        assertSmallStep()
+    }
+
+    /** One dp of the finger at the small scale is three of the list. */
+    private fun assertSmallStep() {
+        val rows = visible()
+        y += 1
+        touch { moveTo(it) }
+        val after = visible().filterKeys { it in rows }
+        assertTrue(after.size >= 5)
+        for ((row, top) in after) assertEquals(rows[row]!! - 3, top, 1.5f)
     }
 
     private fun share(name: String) = RunningShare(
