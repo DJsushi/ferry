@@ -22,7 +22,7 @@ video or audio. Spotify tracks are matched to YouTube Music.
 - The signing key is the user's: never ask for its password, never put the key into the repository.
 - Reminder: from 2027-01-10 on, remind the user to add the release key to Bitwarden. Delete this line once they have.
 - Plans in `openspec/changes/`, written on 2026-12-27 to be built in this order, one at a time, each only after the user's yes:
-  `show-dates`, `scroll-by-date`, `open-where-it-matters`, `search-recent`, `show-running-downloads`,
+  `show-dates`, `scroll-by-date`, `search-recent`, `show-running-downloads`,
   `load-whole-playlists` (breaking, so the middle number goes up), `retry-failed-downloads`. Archive each before starting
   the next, as they change the same requirements. Remove a name here once it is archived.
 - Planned, each as a change of its own: sign-in for Reddit, then Instagram stories (the user asked for stories again on 2026-12-27).
