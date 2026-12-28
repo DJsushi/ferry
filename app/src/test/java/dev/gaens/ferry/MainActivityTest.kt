@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -18,6 +19,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -26,8 +28,10 @@ import dev.gaens.ferry.recent.Download
 import dev.gaens.ferry.recent.Failed
 import dev.gaens.ferry.recent.Reason
 import dev.gaens.ferry.recent.RecentScreen
+import dev.gaens.ferry.running.RunningShare
 import dev.gaens.ferry.share.ShareAction
 import dev.gaens.ferry.ui.theme.FerryTheme
+import java.util.UUID
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -38,7 +42,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 
-/** What a tap on a notification shows. */
+/** What a tap on a notification shows, and what a visit to the settings leaves as it was. */
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "w360dp-h800dp")
 class MainActivityTest {
@@ -49,6 +53,7 @@ class MainActivityTest {
     private var downloads by mutableStateOf<List<Download>?>(null)
     private var grouped by mutableStateOf(true)
     private var asked by mutableStateOf<Int?>(null)
+    private var running by mutableStateOf(emptyList<RunningShare>())
 
     /** The first [files] files of the share with this [job]. */
     private fun share(job: Int, files: Int) = List(files) {
@@ -58,7 +63,7 @@ class MainActivityTest {
     private fun show() = tester.setContent {
         FerryTheme {
             Tabs(
-                recent = { RecentScreen(downloads, grouped, { grouped = it }, {}, {}, { _, _ -> }, asked = asked, onAsked = { asked = null }) },
+                recent = { RecentScreen(downloads, grouped, { grouped = it }, {}, {}, { _, _ -> }, asked = asked, onAsked = { asked = null }, running = running) },
                 settings = { Text("the settings") }, asked = asked,
             )
         }
@@ -128,6 +133,72 @@ class MainActivityTest {
         asked = 1
         assertPage(1, 2)
         compose.onNodeWithText("the settings").assertDoesNotExist()
+        Espresso.pressBack()
+        assertList()
+    }
+
+    private val long = (40 downTo 1).flatMap { share(it, 2) }
+    private fun list() = compose.onNode(hasScrollToIndexAction())
+    private fun top(text: String) = compose.onNodeWithText(text).getUnclippedBoundsInRoot().top
+    private fun visitSettings() {
+        click("Settings")
+        compose.onNodeWithText("the settings").assertExists()
+        compose.onNodeWithText("Groups").assertDoesNotExist()
+        click("Recent")
+        compose.onNodeWithText("the settings").assertDoesNotExist()
+    }
+
+    @Test fun `the settings lead back to the same place in both lists`() {
+        downloads = long
+        show()
+        for ((mode, row) in listOf("Groups" to "Post 20", "Files" to "Photo 30-0")) {
+            click(mode)
+            list().performScrollToIndex(20)
+            list().performTouchInput { swipeUp(centerY, centerY - 45, 1000) }
+            val place = top(row)
+            visitSettings()
+            assertEquals(place, top(row))
+            click("Settings")
+            tester.emulateSavedInstanceStateRestore()
+            click("Recent")
+            assertEquals("turned meanwhile", place, top(row))
+        }
+    }
+
+    @Test fun `the settings lead back to the page of a share, and that to the same place in the list`() {
+        downloads = long
+        show()
+        list().performScrollToIndex(20)
+        val place = top("Post 20")
+        click("Post 20")
+        visitSettings()
+        assertPage(20, 2)
+        Espresso.pressBack()
+        assertList()
+        assertEquals(place, top("Post 20"))
+    }
+
+    @Test fun `a share that starts over a page after the settings does not take the list to its top`() {
+        downloads = long
+        show()
+        list().performScrollToIndex(20)
+        click("Post 20")
+        visitSettings()
+        running = listOf(RunningShare(UUID.randomUUID(), ShareAction.SAVE, "instagram.com", "Post 50"))
+        assertPage(20, 2)
+        Espresso.pressBack()
+        assertList()
+        compose.onNodeWithText("Post 20").assertIsDisplayed()
+    }
+
+    @Test fun `a notification in the settings opens its page over another one that was left open`() {
+        downloads = share(2, 2) + share(1, 2)
+        show()
+        click("Post 2")
+        click("Settings")
+        asked = 1
+        assertPage(1, 2)
+        compose.onNodeWithText("Photo 2-0").assertDoesNotExist()
         Espresso.pressBack()
         assertList()
     }

@@ -249,6 +249,61 @@ class RecentSearchScreenTest {
         }
     }
 
+    // The settings
+
+    @Test fun `the settings lead back to the search, the place in the results and that in the list`() {
+        show(videos, songs)
+        grouped = false
+        list().performScrollToIndex(20)
+        val place = top("Video 22,")
+        search("song")
+        leaves("Video 22,")
+        list().performScrollToIndex(30)
+        val found = top("Song 32,")
+        text("Settings").performClick()
+        text("the settings").assertExists()
+        text("Recent").performClick()
+        appears("Song 32,")
+        assertEquals(found, top("Song 32,"))
+        field.assertIsNotFocused()
+        text("song").assertExists()
+        back()
+        assertEquals(place, top("Video 22,"))
+    }
+
+    @Test fun `the settings lead back to a selection, which back ends`() {
+        show(videos)
+        list().performScrollToIndex(20)
+        val place = top("Video 22,")
+        longPress("Video 22,")
+        text("Settings").performClick()
+        text("the settings").assertExists()
+        text("Recent").performClick()
+        compose.onNodeWithText("1 selected").assertExists()
+        assertEquals(place, top("Video 22,"))
+        back()
+        text("selected").assertDoesNotExist()
+        text("Groups").assertExists()
+    }
+
+    @Test fun `a notification in the settings ends a search that was left open, whether its share has a page or not`() {
+        show(videos, photos, listOf(harbour))
+        for (job in listOf(90, harbour.job)) {
+            search("video 7")
+            leaves("Harbour")
+            text("Settings").performClick()
+            asked = job
+            compose.waitForIdle()
+            if (job == 90) {
+                text("Boat 9").assertExists()
+                back()
+            }
+            field.assertDoesNotExist()
+            text("Groups").assertExists()
+            text("Video 1,").assertExists()
+        }
+    }
+
     // Chips
 
     private fun chip(name: String) = compose.onNode(hasText(name) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected))

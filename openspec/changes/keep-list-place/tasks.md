@@ -2,7 +2,7 @@
 
 ## 1. Settings and back
 
-- [ ] 1.1 Keep the list's screen while the settings show; verify UI tests written first: each scenario, also a search and a selection, and that a turned screen still keeps them
+- [x] 1.1 Keep the list's screen while the settings show; verify UI tests written first: each scenario, also a search and a selection, and that a turned screen still keeps them
 
 ## 2. Groups and files
 
@@ -14,3 +14,5 @@
 - [ ] 3.1 Run the full test suite and try both on the emulator with the long made-up list and with animations on and off
 
 ## Follow-ups
+
+- [ ] While the settings show, the list's place is kept as a row's number, not as the row itself. When rows come in above it meanwhile, as a download starts or ends, the list comes back that many rows further up. The same after a turned screen, as before. Decide whether that is worth more code.

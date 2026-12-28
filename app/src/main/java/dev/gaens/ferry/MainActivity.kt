@@ -25,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -178,10 +179,11 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-/** Shows [recent] when a share is [asked] for there. */
+/** Shows [recent] when a share is [asked] for there. Each tab comes back as it was left. */
 @Composable
 fun Tabs(recent: @Composable () -> Unit, settings: @Composable () -> Unit, asked: Int? = null) {
     var inSettings by rememberSaveable { mutableStateOf(false) }
+    val kept = rememberSaveableStateHolder()
     LaunchedEffect(asked) { if (asked != null) inSettings = false }
     Scaffold(
         contentWindowInsets = WindowInsets(0), // each screen has its own top bar
@@ -193,7 +195,7 @@ fun Tabs(recent: @Composable () -> Unit, settings: @Composable () -> Unit, asked
         },
     ) { padding ->
         AnimatedContent(inSettings, Modifier.padding(padding).consumeWindowInsets(padding), { fadeThrough() }, label = "tab") {
-            if (it) settings() else recent()
+            kept.SaveableStateProvider(it) { if (it) settings() else recent() }
         }
     }
 }

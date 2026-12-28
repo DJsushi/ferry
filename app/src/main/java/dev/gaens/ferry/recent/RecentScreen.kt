@@ -226,10 +226,10 @@ fun RecentScreen(
     val now = now(clock)
     // The search has a place of its own, so that leaving it leads back to where the list was.
     val resultsState = rememberLazyListState()
-    // A list at its top stays there when the first running share comes, which it would else show only after scrolling up.
+    // A list at its top stays there when the first running share comes, which it would else show only after scrolling up. One that did not show yet, as a page is open, cannot tell whether it can scroll.
     var wasRunning by remember { mutableStateOf(running.isNotEmpty()) }
     SideEffect {
-        if (running.isNotEmpty() && !wasRunning) for (state in listOf(groupsState, filesState, resultsState)) if (!state.canScrollBackward) state.requestScrollToItem(0)
+        if (running.isNotEmpty() && !wasRunning) for (state in listOf(groupsState, filesState, resultsState)) if (state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset == 0) state.requestScrollToItem(0)
         wasRunning = running.isNotEmpty()
     }
     /** Whether the results of a new text are still to come. */
