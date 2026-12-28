@@ -132,10 +132,11 @@ class Strip(private val places: Places, private val span: Int, private val tail:
     }
 
     /**
-     * Runs on for so many seconds [dt] towards the [place] where the finger is now, at most with this [pace] in pixels per second. Returns
-     * whether it is there: then it shows what the list does.
+     * Runs on for so many seconds [dt] towards the [place] where the finger is now, at most with this [pace] in pixels per second. In full
+     * flight it makes up for no more than [most] seconds, or the frame after a long one would take even longer. Returns whether it is
+     * there: then it shows what the list does.
      */
-    fun step(place: Float, dt: Float, pace: Float): Boolean {
+    fun step(place: Float, dt: Float, pace: Float, most: Float = dt): Boolean {
         speed += ((place - this.place) / dt - speed) * (1 - exp(-dt / 0.03f))
         this.place = place
         val slow = abs(speed) < pace
@@ -147,7 +148,7 @@ class Strip(private val places: Places, private val span: Int, private val tail:
         val left = if (anew) span.toFloat() else maxOf(0f, (place - lead()) * way)
         // Slows down evenly over the last screen, and then goes along with the finger. On a slow phone that has to be faster than its pace.
         val brake = maxOf(pace, 2 * span / BRAKE)
-        var far = minOf(left, minOf(if (slow) brake else pace, maxOf(0f, speed * way) + brake * sqrt(left / span)) * dt)
+        var far = minOf(left, minOf(if (slow) brake else pace, maxOf(0f, speed * way) + brake * sqrt(left / span)) * if (slow) dt else minOf(dt, most))
         // A pixel more, as the place on the screen is rounded.
         if (way > 0) { while (bottom() < span + far + 1 && next(pace)) {}; far = minOf(far, maxOf(0f, bottom() - span)) }
         else { while (top > -far - 1 && next(pace)) {}; far = minOf(far, maxOf(0f, -top)) }

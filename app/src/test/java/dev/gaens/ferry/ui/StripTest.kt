@@ -179,6 +179,25 @@ class StripTest {
         assertTrue("$time", time <= 0.25f)
     }
 
+    @Test fun `frames that take long do not hold it up when the finger stops`() {
+        val strip = strip(5000f, 1f)
+        var place = 5000f
+        repeat(20) { place += 5 * PACE * LONG; strip.step(place, LONG, PACE, most = 1.25f * FRAME) }
+        var frames = 1
+        while (!strip.step(place, LONG, PACE, most = 1.25f * FRAME)) frames++
+        assertTrue("$frames", frames <= 4)
+        assertEquals(list(place), strip.rows())
+    }
+
+    @Test fun `in full flight frames that take long do not become even longer`() {
+        val strip = strip(5000f, 1f)
+        repeat(20) {
+            val before = strip.moved
+            strip.step(5000f + (it + 1) * 5 * PACE * LONG, LONG, PACE, most = 1.25f * FRAME)
+            assertTrue(abs(strip.moved - before) <= 1.25f * FRAME * PACE + 1)
+        }
+    }
+
     @Test fun `while the list is built behind it, it goes along with that`() {
         val strip = strip(5000f, 1f)
         strip.fly(5000f, 100_000f to 5 * PACE)
@@ -231,6 +250,7 @@ class StripTest {
         const val SPAN = 800
         const val TAIL = 100
         const val FRAME = 1 / 120f
+        const val LONG = 0.08f
         /** Two and a half rows a frame. */
         const val PACE = 2.45f * 56 / FRAME
         /** While it brakes on a slow phone. */

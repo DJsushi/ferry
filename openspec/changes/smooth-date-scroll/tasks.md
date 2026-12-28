@@ -53,3 +53,5 @@ The strip of the test app, 2026-12-28, on the same phone, two runs each in turns
 
 - The test app with the strip is kept outside the repository, in `../ferry-strip-test`. Its code is a model, not to be copied as it is.
 - In the test app the pace can change in small steps, as some speeds are avoided. If that shows on a phone, let it change gently.
+- `BackToTopTest`, `with animations off nothing springs in groups, on a page and in a search`, failed once on a busy computer and then passed four times: its `search()` waits for a row that is there before the search already. Not part of this change.
+- On an emulator that managed only about 10 frames a second, the strip still ran in order. How fast it lands there since frames that take long count in full is checked by unit tests only.

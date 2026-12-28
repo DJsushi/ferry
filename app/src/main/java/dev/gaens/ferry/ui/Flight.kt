@@ -178,8 +178,7 @@ class Flight(private val scope: CoroutineScope, private val view: View, private 
         val strip = strip!!
         if (runs) {
             val before = strip.moved
-            // After a frame that took too long the strip lags, or the next one would take even longer.
-            val there = strip.step(finger, dt.coerceIn(0.001f, 1.25f * frame), pace.speed(row, frame))
+            val there = strip.step(finger, dt.coerceIn(0.001f, 0.1f), pace.speed(row, frame), most = 1.25f * frame)
             ran = abs(strip.moved - before)
             off = strip.moved.roundToInt().toFloat()
             edges = strip.edges
