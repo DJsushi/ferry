@@ -17,7 +17,15 @@
 
 - [x] 3.1 On the emulator, save ten items, cancel two, kill Ferry halfway and let Android start the job again; verify that eight are there once
 - [x] 3.2 Look at list and page at 360 x 640 dp, with the largest text, in light and dark, and with animations off
-- [ ] 3.3 Run the full test suite, repeat 3.1 in the minified release build, and check the size of the APKs
-- [ ] 3.4 Check that `retry-failed-downloads` still fits what was built. It repeats and changes "Running shares in the list" and "Cancel single items" from here and "Chips" from `recent-search`: copy over whatever changed in these three while building, or it is lost when that plan is archived; verify that `openspec validate retry-failed-downloads --strict` passes
+- [x] 3.3 Run the full test suite, repeat 3.1 in the minified release build, and check the size of the APKs
+- [x] 3.4 Check that `retry-failed-downloads` still fits what was built. It repeats and changes "Running shares in the list" and "Cancel single items" from here and "Chips" from `recent-search`: copy over whatever changed in these three while building, or it is lost when that plan is archived; verify that `openspec validate retry-failed-downloads --strict` passes
 
 ## Follow-ups
+
+- [ ] With TalkBack on a phone: a running row is read with its title and how far it is, the progress does not interrupt the reading, and the X says "Cancel" and the title
+- [ ] On a device that YouTube accepts: cancel the item that is being fetched, and one that is being converted, for a YouTube playlist and a Spotify playlist. Checked on the emulator with X, Reddit and SoundCloud
+- [ ] The user looks at the list, at the page and at the texts "Downloading", "Waiting", "Cancel …"
+- [ ] The user confirms how the last open item of a send behaves: when it is cancelled and others are ready, these are handed over (scenario "Send without one item"). `design.md` says for every share that
+  the job is then cancelled as a whole, which is what happens for a save and for a send with nothing ready
+- [ ] The user confirms that a search with a text or a chip shows no running rows, only results; the finished files of a running save are found there
+- A single photo that is on its way is not cut off in the middle, as with "Cancel" before: it is dropped when its request ends
