@@ -24,7 +24,7 @@ video or audio. Spotify tracks are matched to YouTube Music.
 - Plan in `openspec/changes/`: `scroll-by-date`. The user said yes to building it on 2026-12-28 and is content with the test build (task 1.4). Remove its name here once it is archived.
 - Plan in `openspec/changes/`: `keep-list-place`. Built on 2026-12-28; the user tried it on a phone and is content. Remove its name here once it is archived.
 - Plans in `openspec/changes/`: `calm-dates`, `search-in-shares`, `swipe-lists`. All three built on 2026-12-28; the user tries them on a phone before the next release (open tasks `calm-dates` 4.2 and `swipe-lists` 3.2). Remove their names here once they are archived.
-- Plan in `openspec/changes/`: `ask-before-cleaning`. Written on 2026-12-28 as the user asked; not a yes to building yet. Archive it after `calm-dates`. Remove its name here once it is archived.
+- Plans in `openspec/changes/`: `ask-before-cleaning`, `save-sent-files`. Written on 2026-12-28 as the user asked; not a yes to building yet. Archive the first after `calm-dates`. Remove their names here once they are archived.
 - The local branch `scroll-by-date-2` holds an app that tries out scrolling by date with a made-up list and sliders. The user wants it kept for later fine-tuning: do not delete it, and do not merge its "DO NOT MERGE" commits.
 - Planned, each as a change of its own: sign-in for Reddit, then Instagram stories (the user asked for stories again on 2026-12-27).
   What is known about them is in the archived change `2026-12-27-add-site-sign-in`, `proposal.md` and `research.md`.
