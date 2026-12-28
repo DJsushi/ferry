@@ -39,7 +39,7 @@ The strip of the test app, 2026-12-28, on the same phone, two runs each in turns
 - [x] 3.1 Do not load pictures that fly past; verify a test written first: each scenario
 - [x] 3.2 Try to make rows cheaper; no step helped, so none stayed
 - [x] 3.3 Measure the strip of the test app on a phone, in turns with the state before; note the numbers here and settle the open question
-- [ ] 3.4 Choosing rows and speed as plain Kotlin: groups, order, both ends, turning, braking, pace from measured times; verify unit tests written first
+- [x] 3.4 Choosing rows and speed as plain Kotlin: groups, order, both ends, turning, braking, pace from measured times; verify unit tests written first
 - [ ] 3.5 The strip in the list, from taking over to landing; verify UI tests written first: each scenario
 - [ ] 3.6 Add the rules for the compiler; verify that they are in the release APK, and compare a phone or emulator that compiles only by such rules
 - [ ] 3.7 Compare with the goal. If it is missed, tell the user the numbers and ask before anything else
