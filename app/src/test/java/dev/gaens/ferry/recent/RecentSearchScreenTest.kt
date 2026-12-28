@@ -1,11 +1,13 @@
 package dev.gaens.ferry.recent
 
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -40,6 +42,8 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.gaens.ferry.Tabs
@@ -82,13 +86,14 @@ class RecentSearchScreenTest {
     private var downloads by mutableStateOf<List<Download>?>(null)
     private var grouped by mutableStateOf(true)
     private var asked by mutableStateOf<Int?>(null)
+    private var direction by mutableStateOf(LayoutDirection.Ltr)
     private val events = mutableListOf<String>()
 
     private fun show(vararg files: List<Download>) {
         downloads = files.toList().flatten()
         tester.setContent {
             val scope = rememberCoroutineScope()
-            FerryTheme {
+            CompositionLocalProvider(LocalLayoutDirection provides direction) { FerryTheme {
                 Tabs(
                     recent = {
                         RecentScreen(
@@ -105,7 +110,7 @@ class RecentSearchScreenTest {
                     },
                     settings = { Text("the settings") }, asked = asked,
                 )
-            }
+            } }
         }
     }
 
@@ -124,6 +129,19 @@ class RecentSearchScreenTest {
     }
 
     // Opening and leaving
+
+    @Test fun `the icon stands in the corner at the end, and the arrow at the start`() {
+        show(videos)
+        for ((direction, right) in listOf(LayoutDirection.Ltr to true, LayoutDirection.Rtl to false)) {
+            this.direction = direction
+            assertEquals(right, button("Search").getUnclippedBoundsInRoot().left > 180.dp)
+            button("How Ferry works").assertDoesNotExist() // it is in the settings
+            button("Search").performClick()
+            button("Search").assertDoesNotExist()
+            assertEquals(right, button("Back").getUnclippedBoundsInRoot().left < 180.dp)
+            back()
+        }
+    }
 
     @Test fun `the search opens ready to type in, over the whole list where it is, and leaves it there`() {
         show(videos, listOf(harbour))

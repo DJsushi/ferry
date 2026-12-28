@@ -87,7 +87,6 @@ class MainActivity : ComponentActivity() {
                         onOpen = ::open,
                         onSend = ::send,
                         onRemove = { files, undone -> lifecycleScope.launch { recent.remove(files, undone) } },
-                        onHelp = { HelpActivity.open(this, motion) },
                         onPaste = { startActivity(Intent(this, PasteActivity::class.java)) },
                         onAgain = { link, action -> startActivity(ShareActivity.share(this, link, action)) },
                         asked = asked, onAsked = { asked = null },
@@ -109,6 +108,7 @@ class MainActivity : ComponentActivity() {
                         onLimits = { lifecycleScope.launch { recent.setLimits(it) } },
                         animations = motion.enabled, onAnimations = { motion.enabled = it }, space = space,
                         accounts = accounts, onSignIn = { SignInActivity.open(this, it) }, onSignOut = model::signOut, onAsks = model::setAsks,
+                        onHelp = { HelpActivity.open(this, motion) },
                     )
                 },
                 asked = asked,

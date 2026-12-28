@@ -79,7 +79,7 @@ class RecentScreenTest {
                     downloads = downloads!! - files.toSet()
                     scope.launch { undone = undo(); if (undone == true) downloads = before }
                 },
-                onHelp = { events += "help" }, onPaste = { events += "paste" },
+                onPaste = { events += "paste" },
                 onAgain = { link, action -> events += "again $action $link" },
             )
         }
@@ -484,15 +484,6 @@ class RecentScreenTest {
         downloads = emptyList()
         text("Nothing downloaded yet").assertExists()
         text("Share the link to Ferry").assertExists()
-    }
-
-    @Test fun `the question mark opens the help, but not over a group or a selection`() {
-        downloads = listOf(video) + post
-        show()
-        button("How Ferry works").performClick()
-        assertEquals(listOf("help"), events)
-        text("Post by natgeo").performClick()
-        button("How Ferry works").assertDoesNotExist()
     }
 
     @Test fun `a link can be pasted from both lists, also when they are empty`() {

@@ -1,23 +1,29 @@
 package dev.gaens.ferry.settings
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.gaens.ferry.R
 import dev.gaens.ferry.account.Site
@@ -54,8 +60,11 @@ class SettingsScreenTest {
     private val opened = mutableListOf<Site>()
     private val signedOut = mutableListOf<Site>()
 
+    private var direction by mutableStateOf(LayoutDirection.Ltr)
+    private var helped = 0
+
     private fun show() = compose.setContent {
-        FerryTheme {
+        CompositionLocalProvider(LocalLayoutDirection provides direction) { FerryTheme {
             SettingsScreen(
                 defaults, engine, limits,
                 onChange = { new -> defaults = defaults.map { if (it.action == new.action) new else it } },
@@ -64,8 +73,21 @@ class SettingsScreenTest {
                 onLimits = { limits = it },
                 animations = animations, onAnimations = { animations = it }, space = space,
                 accounts = accounts, onSignIn = { opened += it }, onSignOut = { signedOut += it }, onAsks = { site, asks -> accounts = accounts?.map { if (it.site == site) it.copy(asks = asks) else it } },
+                onHelp = { helped++ },
             )
+        } }
+    }
+
+    @Test fun `the question mark in the corner opens the help`() {
+        show()
+        for ((direction, right) in listOf(LayoutDirection.Ltr to true, LayoutDirection.Rtl to false)) {
+            this.direction = direction
+            val button = compose.onNodeWithContentDescription("How Ferry works")
+            val (bounds, screen) = button.getUnclippedBoundsInRoot() to compose.onRoot().getUnclippedBoundsInRoot()
+            assertEquals(right, bounds.left > screen.right / 2)
+            button.performClick()
         }
+        assertEquals(2, helped)
     }
 
     @Test fun `two defaults for one site make one group with a save and a send row`() {

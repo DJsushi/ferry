@@ -7,7 +7,7 @@
 
 ## 2. Icons
 
-- [ ] 2.1 Put the search icon on the right and the question mark into the settings, and name the settings in `README.md`; verify UI tests written first: both places, also in a language written from right to left, help and back, no search with an empty list
+- [x] 2.1 Put the search icon on the right and the question mark into the settings, and name the settings in `README.md`; verify UI tests written first: both places, also in a language written from right to left, help and back, no search with an empty list
 
 ## 3. Search on a page
 

@@ -19,6 +19,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -35,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -85,11 +88,17 @@ fun SettingsScreen(
     onSignIn: (Site) -> Unit = {},
     onSignOut: (Site) -> Unit = {},
     onAsks: (Site, Boolean) -> Unit = { _, _ -> },
+    onHelp: () -> Unit = {},
 ) {
     // The key of the default being edited, so a rotation keeps the sheet open.
     var editing by rememberSaveable { mutableStateOf<Pair<String, ShareAction>?>(null) }
     var leaving by rememberSaveable { mutableStateOf<Site?>(null) }
-    Scaffold(topBar = { CenterAlignedTopAppBar(title = { Text(stringResource(R.string.tab_settings)) }) }) { padding ->
+    Scaffold(topBar = {
+        CenterAlignedTopAppBar(
+            title = { Text(stringResource(R.string.tab_settings)) },
+            actions = { IconButton(onHelp) { Icon(painterResource(R.drawable.ic_help), stringResource(R.string.help_title)) } },
+        )
+    }) { padding ->
         LazyColumn(contentPadding = padding) {
             if (defaults?.isEmpty() == true) item {
                 Text(

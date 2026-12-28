@@ -180,7 +180,6 @@ fun RecentScreen(
     onOpen: (Download) -> Unit,
     onSend: (List<Download>) -> Unit,
     onRemove: (List<Download>, undone: suspend () -> Boolean) -> Unit,
-    onHelp: () -> Unit = {},
     onPaste: () -> Unit = {},
     onAgain: (link: String, ShareAction) -> Unit = { _, _ -> },
     clock: () -> Long = System::currentTimeMillis,
@@ -412,16 +411,16 @@ fun RecentScreen(
                             }
                         },
                         navigationIcon = {
-                            Fade(if (selecting) R.drawable.ic_remove else if (page != null || searching) R.drawable.ic_back else if (downloads.isNullOrEmpty()) null else R.drawable.ic_search) { icon ->
+                            Fade(if (selecting) R.drawable.ic_remove else if (page != null || searching) R.drawable.ic_back else null) { icon ->
                                 if (icon != null) IconButton({
-                                    if (selecting) selected = emptyList() else if (page != null) openJob = null else if (searching) endSearch() else startSearch()
+                                    if (selecting) selected = emptyList() else if (page != null) openJob = null else if (searching) endSearch()
                                 }) {
-                                    Icon(painterResource(icon), stringResource(when (icon) { R.drawable.ic_back -> R.string.back; R.drawable.ic_search -> R.string.search; else -> R.string.stop_selecting }))
+                                    Icon(painterResource(icon), stringResource(if (icon == R.drawable.ic_back) R.string.back else R.string.stop_selecting))
                                 }
                             }
                         },
                         actions = {
-                            Fade(!selecting && !searching && page == null) { if (it) IconButton(onHelp) { Icon(painterResource(R.drawable.ic_help), stringResource(R.string.help_title)) } }
+                            Fade(!selecting && !searching && page == null && !downloads.isNullOrEmpty()) { if (it) IconButton({ startSearch() }) { Icon(painterResource(R.drawable.ic_search), stringResource(R.string.search)) } }
                         },
                     )
                     Appear(searching && chips.isNotEmpty()) { Chips(chips, chosen, enabled = !selecting) { ask(chips = if (it in chosen) chosen - it else chosen + it) } }
