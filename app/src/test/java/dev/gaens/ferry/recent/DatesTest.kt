@@ -34,7 +34,7 @@ class DatesTest {
     private val now get() = at("2026-12-27 12:00")
     private fun header(time: String, now: String = "2026-12-27 12:00") = context.header(at(time), at(now)).replace(",", "") // some versions of the language data have a comma there
     private fun below(time: String, now: String = "2026-12-27 12:00") = headerKey(at(time), at(now))
-    private fun times(time: String) = context.times(at(time), now).map { it.replace('\u202f', ' ') }
+    private fun time(time: String) = context.time(at(time), now).replace('\u202f', ' ')
 
     @Test fun `each of the last seven days has its header, then each month`() {
         assertEquals("Today", header("2026-12-27 00:00"))
@@ -77,30 +77,31 @@ class DatesTest {
         val noon = now
         TimeZone.setDefault(TimeZone.getTimeZone("Asia/Tokyo"))
         assertEquals("Today", context.header(time, noon))
-        assertEquals(listOf("07:30"), context.times(time, noon))
+        assertEquals("07:30", context.time(time, noon))
         TimeZone.setDefault(TimeZone.getTimeZone("America/Los_Angeles"))
         assertEquals("Yesterday", context.header(time, noon))
-        assertEquals(listOf("14:30"), context.times(time, noon))
+        assertEquals("14:30", context.time(time, noon))
     }
 
     @Test fun `a time in the future stands under today`() {
         assertEquals("Today", header("2027-02-03 10:00"))
         assertEquals(below("2026-12-27 09:00"), below("2027-02-03 10:00"))
-        assertEquals(listOf("10:00"), times("2027-02-03 10:00"))
+        assertEquals("10:00", time("2027-02-03 10:00"))
     }
 
-    @Test fun `a row has its time below a day, and its date too below a month`() {
-        assertEquals(listOf("14:32"), times("2026-12-27 14:32"))
-        assertEquals(listOf("08:05"), times("2026-12-21 08:05"))
-        assertEquals(listOf("14 Nov", "18:05"), times("2026-11-14 18:05"))
-        assertEquals(listOf("14 Nov", "18:05"), times("2025-11-14 18:05")) // the header says the year
+    @Test fun `a row has its time below a day, and only its date below a month`() {
+        assertEquals("14:32", time("2026-12-27 14:32"))
+        assertEquals("08:05", time("2026-12-21 08:05")) // the seventh day
+        assertEquals("20 Dec", time("2026-12-20 23:59")) // the eighth
+        assertEquals("14 Nov", time("2026-11-14 18:05"))
+        assertEquals("14 Nov", time("2025-11-14 18:05")) // the header says the year
     }
 
     @Config(qualifiers = "en-rUS")
     @Test fun `twelve hours in american english`() {
         hours("12")
-        assertEquals(listOf("2:32 PM"), times("2026-12-27 14:32"))
-        assertEquals(listOf("Nov 14", "6:05 PM"), times("2026-11-14 18:05"))
+        assertEquals("2:32 PM", time("2026-12-27 14:32"))
+        assertEquals("Nov 14", time("2026-11-14 18:05"))
         assertEquals("Friday December 25", header("2026-12-25 08:00"))
     }
 
@@ -108,7 +109,7 @@ class DatesTest {
     @Test fun `another language`() {
         assertEquals("Freitag 25. Dezember", header("2026-12-25 08:00"))
         assertEquals("November 2026", header("2026-11-14 08:00"))
-        assertEquals(listOf("14. Nov.", "18:05"), times("2026-11-14 18:05"))
+        assertEquals("14. Nov.", time("2026-11-14 18:05"))
     }
 
     @Test fun `a share's page has all of the date, and the first day only if it was another`() {

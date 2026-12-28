@@ -134,7 +134,7 @@ class FailedScreenTest {
         show(listOf(file(1, 1, null), file(1, 2, null).failed(), file(1, 3, null).gone(), file(1, 4, null).failed(Reason.NO_MATCH), file(1, 5, null)))
         val heights = (1..5).map { row("Song 1 of $it").getUnclippedBoundsInRoot().run { bottom - top } }
         assertEquals(List(5) { 56.dp }, heights)
-        row("Song 1 of 2").assertTextContains(ApplicationProvider.getApplicationContext<Application>().times(now - 2001, now)[0])
+        row("Song 1 of 2").assertTextContains(ApplicationProvider.getApplicationContext<Application>().time(now - 2001, now))
     }
 
     // Groups

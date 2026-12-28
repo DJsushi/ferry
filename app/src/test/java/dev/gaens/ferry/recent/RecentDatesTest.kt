@@ -216,11 +216,10 @@ class RecentDatesTest {
         for ((text, place) in places) assertEquals(text, place, top(text))
     }
 
-    @Test fun `a row says its time below a day, and its date too below a month`() {
+    @Test fun `a row says its time below a day, and only its date below a month`() {
         show(listOf(file("New", "2026-12-27 14:32"), file("Old", "2026-11-14 18:05")))
         text("New").assertTextEquals("New", "14:32", "reddit.com · Sent · Video · 720p · MP4")
-        text("Old").assertTextEquals("Old", "14 Nov", "reddit.com · Sent · Video · 720p · MP4", "18:05")
-        assertTrue(inside("14 Nov").getUnclippedBoundsInRoot().bottom <= inside("18:05").getUnclippedBoundsInRoot().top)
+        text("Old").assertTextEquals("Old", "14 Nov", "reddit.com · Sent · Video · 720p · MP4")
     }
 
     @Test fun `a group has the time of its file used last`() {
@@ -250,13 +249,12 @@ class RecentDatesTest {
     @GraphicsMode(GraphicsMode.Mode.NATIVE) // real fonts
     @Test fun `a long title leaves room for the time`() {
         show(listOf(file("Old", "2026-11-13 18:06")))
-        val times = listOf("13 Nov", "18:06")
-        val before = times.map { inside(it).getUnclippedBoundsInRoot() }
+        val before = inside("13 Nov").getUnclippedBoundsInRoot()
         downloads = listOf(file("A very long title ".repeat(7), "2026-11-13 18:06"))
         compose.waitForIdle()
-        assertEquals(before, times.map { inside(it).getUnclippedBoundsInRoot() })
-        assertTrue(inside("A very long title").getUnclippedBoundsInRoot().right < before[0].left)
-        assertTrue(before.all { it.right <= compose.onNodeWithContentDescription("Send").getUnclippedBoundsInRoot().left })
+        assertEquals(before, inside("13 Nov").getUnclippedBoundsInRoot())
+        assertTrue(inside("A very long title").getUnclippedBoundsInRoot().right < before.left)
+        assertTrue(before.right <= compose.onNodeWithContentDescription("Send").getUnclippedBoundsInRoot().left)
         val title = mutableListOf<TextLayoutResult>()
         inside("A very long title").performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(title) }
         assertTrue(title.single().isLineEllipsized(0))

@@ -27,11 +27,10 @@ fun Context.header(time: Long, now: Long): String = when (val days = daysAgo(tim
     else -> format(time, if (days < DAYS) DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_NO_YEAR else DateUtils.FORMAT_NO_MONTH_DAY or DateUtils.FORMAT_SHOW_YEAR)
 }
 
-/** What a row shows of its time: the hour, after the date if its header has only the month. */
-fun Context.times(time: Long, now: Long): List<String> = listOfNotNull(
-    if (daysAgo(time, now) < DAYS) null else format(time, DateUtils.FORMAT_ABBREV_MONTH or DateUtils.FORMAT_NO_YEAR),
-    DateUtils.formatDateTime(this, time, DateUtils.FORMAT_SHOW_TIME),
-)
+/** What a row shows of its time: the hour, or the date if its header has only the month. */
+fun Context.time(time: Long, now: Long): String =
+    if (daysAgo(time, now) < DAYS) DateUtils.formatDateTime(this, time, DateUtils.FORMAT_SHOW_TIME)
+    else format(time, DateUtils.FORMAT_ABBREV_MONTH or DateUtils.FORMAT_NO_YEAR)
 
 fun Context.fullDate(time: Long) = format(time, DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_SHOW_TIME)
 

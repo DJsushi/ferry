@@ -456,7 +456,7 @@ fun RecentScreen(
                                 // Without a title it stands in its place.
                                 count = if (files[0].post != null) stringResource(R.string.items, before.size) else null,
                                 marks = found?.marks(files).orEmpty(),
-                                times = if (timed) context.times(files.used(), now) else emptyList(),
+                                time = if (timed) context.time(files.used(), now) else null,
                                 problem = if (single?.failed != null) context.reason(single) else if (left.isEmpty()) null
                                     else stringResource(if (key.startsWith(TOGETHER)) R.string.not_downloaded_count else R.string.failed_count, left.size),
                                 broken = before.isEmpty(),
@@ -667,14 +667,14 @@ private fun source(file: Download) = stringResource(if (file.action == ShareActi
 
 /**
  * [checked] is null unless the user is selecting. A group has the [thumbnails] of all its files. One that is [gone] is grey and has
- * [onAgain], where that is possible, in place of [onSend]. A screen reader hears [count] for the number on the pictures. A search found the [marks] in the title. At the end of each line stands one of the [times].
+ * [onAgain], where that is possible, in place of [onSend]. A screen reader hears [count] for the number on the pictures. A search found the [marks] in the title. At the end stands the [time].
  * The [problem] stands before the [details]. Where nothing but failures are, the row is [broken] and has a button with the [offer] in place of the others.
  */
 @Composable
 fun Entry(
     modifier: Modifier, thumbnails: List<String?>, title: String, details: String, checked: Boolean? = null,
     onClick: () -> Unit, onLongClick: (() -> Unit)? = null, onSend: () -> Unit, gone: Boolean = false, onAgain: (() -> Unit)? = null,
-    count: String? = null, marks: List<IntRange> = emptyList(), times: List<String> = emptyList(),
+    count: String? = null, marks: List<IntRange> = emptyList(), time: String? = null,
     problem: String? = null, broken: Boolean = false, offer: Pair<String, () -> Unit>? = null,
 ) {
     val button = if (gone) onAgain ?: offer?.second else onSend
@@ -690,13 +690,13 @@ fun Entry(
         }
         Pictures(thumbnails, gone, count, broken)
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
-            Line(marked(title, marks), times.getOrNull(0), MaterialTheme.typography.bodyLarge, if (gone && !broken) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified)
+            Line(marked(title, marks), time, MaterialTheme.typography.bodyLarge, if (gone && !broken) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified)
             val error = SpanStyle(MaterialTheme.colorScheme.error)
             Line(buildAnnotatedString {
                 if (problem != null) withStyle(error) { append(problem) }
                 if (problem != null && details.isNotEmpty()) append(" · ")
                 append(details)
-            }, times.getOrNull(1), MaterialTheme.typography.bodySmall, MaterialTheme.colorScheme.onSurfaceVariant)
+            }, null, MaterialTheme.typography.bodySmall, MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (button != null) AnimatedVisibility(checked == null, enter = expandHorizontally(spatial()) + fadeIn(effects()), exit = shrinkHorizontally(spatial()) + fadeOut(fastEffects())) {
             if (offer != null && gone && onAgain == null) TextButton(button) { Text(offer.first) }
