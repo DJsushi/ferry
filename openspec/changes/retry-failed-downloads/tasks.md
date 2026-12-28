@@ -8,7 +8,7 @@
 ## 2. Reasons and refusals
 
 - [ ] 2.1 Give each reason a fixed name and its offer in one table; verify unit tests written first: every message a failure can carry is in the table, an unknown name reads as "The download failed" with "Retry"
-- [ ] 2.2 Recognize YouTube's refusals, with a message of their own; verify unit tests written first on the engine's real output, and that a private video still counts as private
+- [x] 2.2 Recognize YouTube's refusals, with a message of their own; verify unit tests written first on the engine's real output, and that a private video still counts as private
 - [ ] 2.3 Stop after five refusals in a row; verify tests of `FetchWorker` written first: blocked in the middle, now and then, items already downloaded still handed over
 
 ## 3. Keeping failures

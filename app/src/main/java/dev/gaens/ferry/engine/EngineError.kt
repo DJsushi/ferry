@@ -9,6 +9,7 @@ sealed interface EngineError {
         get() = when (this) {
             Unsupported -> R.string.link_not_supported
             NoNetwork -> R.string.no_network
+            Refused -> R.string.refused
             LoginRequired -> R.string.login_required
             Unavailable -> R.string.content_unavailable
             BrokenExtractor -> R.string.broken_extractor
@@ -18,6 +19,8 @@ sealed interface EngineError {
     /** No extractor found media: the share-intake "This link isn't supported" case. */
     data object Unsupported : EngineError
     data object NoNetwork : EngineError
+    /** YouTube takes Ferry for a bot or gets too many requests. It passes by itself. */
+    data object Refused : EngineError
     /** Private content, or a site that wants an account or cookies. */
     data object LoginRequired : EngineError
     /** Removed, deleted or never existed. */
@@ -31,6 +34,8 @@ sealed interface EngineError {
             "No address associated with hostname", "Network is unreachable",
             "Temporary failure in name resolution", "Failed to establish a new connection",
         )
+        /** Without YouTube's "you're", whose apostrophe varies. */
+        private val REFUSED = listOf("not a bot", "requiring a captcha", "rate-limited by YouTube")
         private val LOGIN = listOf("--cookies", "Sign in", "authentication", "login required", "Private video", "is private")
         private val UNAVAILABLE = listOf("unavailable", "not available", "HTTP Error 404", "HTTP Error 410", "has been removed", "does not exist")
 
@@ -41,6 +46,8 @@ sealed interface EngineError {
             return when {
                 "Unsupported URL:" in error -> Unsupported
                 has(NO_NETWORK) -> NoNetwork
+                // Before the login: YouTube says "Sign in to confirm you're not a bot".
+                has(REFUSED) || "[youtube" in error && "HTTP Error 429" in error -> Refused
                 // Before the broken extractor: Instagram's login error also says "please report this issue".
                 has(LOGIN) -> LoginRequired
                 "please report this issue" in error -> BrokenExtractor

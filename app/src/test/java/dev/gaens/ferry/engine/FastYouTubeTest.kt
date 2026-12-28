@@ -27,8 +27,9 @@ class FastYouTubeTest {
             assertEquals(url, listOf(fast, emptyList()), runs(url, R.string.fetch_failed))
     }
 
-    @Test fun `no second run without a network or for another site`() {
+    @Test fun `no second run without a network, after a refusal or for another site`() {
         assertEquals(1, runs("https://youtu.be/x", R.string.no_network).size)
+        assertEquals("a refusal", 1, runs("https://youtu.be/x", R.string.refused).size)
         assertEquals(1, runs("https://www.instagram.com/p/x/?u=youtube.com/", R.string.fetch_failed).size)
         assertEquals(1, runs("https://notyoutube.com/x", R.string.fetch_failed).size)
     }

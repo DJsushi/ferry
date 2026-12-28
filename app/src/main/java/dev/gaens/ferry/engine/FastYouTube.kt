@@ -9,11 +9,11 @@ private val YOUTUBE = Regex("""^https?://([a-z0-9-]+\.)*(youtube\.com|youtu\.be)
 
 /**
  * Runs [block] with the yt-dlp options for the fast YouTube client, and once more without them when
- * that fails, so yt-dlp's own slower clients get their turn. Other sites ignore the options.
+ * that fails, so yt-dlp's own slower clients get their turn, but not to get around a refusal. Other sites ignore the options.
  */
 suspend fun <T> fastYouTube(url: String, block: suspend (options: List<String>) -> T): T = try {
     block(FAST_CLIENT)
 } catch (e: ShareFailure) {
-    if (!YOUTUBE.containsMatchIn(url) || e.messageRes == R.string.no_network) throw e
+    if (!YOUTUBE.containsMatchIn(url) || e.messageRes in listOf(R.string.no_network, R.string.refused)) throw e
     block(emptyList())
 }

@@ -38,6 +38,7 @@
     <string name="matched_song">%1$s · YouTube Music</string>
     <string name="no_network">No internet connection</string>
     <string name="no_answer">No answer in time. The connection may be slow.</string>
+    <string name="refused">YouTube refuses downloads for now. Try again later.</string>
     <string name="login_required">This content is private or needs a login</string>
     <string name="content_unavailable">This content was removed or isn\'t available</string>
     <string name="broken_extractor">Ferry can\'t read this site right now. Updating the engine in Ferry\'s settings may fix it.</string>
