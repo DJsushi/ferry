@@ -30,13 +30,12 @@
 
 ## Follow-ups
 
-- The first prototype, with the blob, is on the local branch `scroll-by-date`; its last commit ("DO NOT MERGE") holds the test build that installs beside Ferry, which 1.4 can use again. Nothing of it is on `master`.
-- 1.4: the user tried it on a phone on 2026-12-28 and is content, after a repair of the snapping and with the scales further apart. The test app, with a made-up list and sliders for the numbers, stays on the local branch `scroll-by-date-2`
-  for later fine-tuning (`./gradlew :app:assembleScrollDebug`, with `-Pfast` without minifying); the user wants it kept.
+- The first prototype, with the blob, and the test app with a made-up list and sliders were on local branches, which the user had deleted on 2026-12-28. Nothing of them is on `master`.
+- 1.4: the user tried it on a phone on 2026-12-28 and is content, after a repair of the snapping and with the scales further apart.
 - Parts 2 and 3: the handle came over from the test build, so most of its UI tests (`ScrollByDateTest`) were written after it, not first. That they can fail was checked by breaking the handle on purpose. The tests of the hint's rule were written first.
 - 2.2: running rows are not as high as others with the largest text, so their height counts on its own. While running downloads filled the first screen no handle showed; repaired. Smoothness: over 9,001 frames of real scrolling through some
   2,500 shares on a phone, 90 % were done within 15 ms and 3.3 % came late. On the emulator, which draws in software, 12,000 shares scroll through, with slower frames than an ordinary fling.
 - 4.1: turning the screen, also while the handle is held, and rows that arrive meanwhile were checked on the emulator in the minified release.
 - 4.2: 934 tests, none failed; the handle works in the minified release on Android 17 and Android 9.
 - [ ] On a phone the handle sometimes let go although the finger was still down, at the small scale, close to the edge. Cause unknown and nothing was changed for it; on 2026-12-28 it did not come back, also not in a hold of 85 seconds, and drags along
-  the edge on the emulator are fine. Suspected: the phone's own filter for the hand that holds it. If it comes back: the test app logs whether the finger was lifted or the system took the touch (`adb logcat -s FerryTouch`).
+  the edge on the emulator are fine. Suspected: the phone's own filter for the hand that holds it. If it comes back: log whether the finger was lifted or the system took the touch.
