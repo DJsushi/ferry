@@ -1,5 +1,60 @@
 # Changelog
 
+## [0.2.0](https://github.com/DJsushi/ferry/compare/v0.1.2...v0.2.0) (2026-12-28)
+
+
+### ⚠ BREAKING CHANGES
+
+* At most 100 items of a link can be downloaded at a time. Until now it was up to 300.
+
+### Features
+
+* divide the list of downloads by day and month ([461bf25](https://github.com/DJsushi/ferry/commit/461bf25278a5c58d0e5c58fb89b405872bff1306))
+* download at most 100 items at a time, with "Pick next 100" for long playlists ([ef4656f](https://github.com/DJsushi/ferry/commit/ef4656f2467780e3d2cd06df36cd47cabe200aad))
+* keep downloads in the list when their file is gone, and download them again with one tap ([2de9a11](https://github.com/DJsushi/ferry/commit/2de9a110ce7a503350a6eeb16adc62afb457f27d))
+* keep the place in the list after a visit to the settings ([8799f20](https://github.com/DJsushi/ferry/commit/8799f20be1f0b8699b93387b2cd74230f5cb6cfd))
+* list downloads that failed with the reason and a button to try them again ([114d53a](https://github.com/DJsushi/ferry/commit/114d53ad87b8fb0269bfda00afc8693aeaf4de4b))
+* mark what a search found, and say how much it was ([2b26cdb](https://github.com/DJsushi/ferry/commit/2b26cdb018a34089c5142206494523ed85e9cab1))
+* narrow a search in the list down with filters ([457255f](https://github.com/DJsushi/ferry/commit/457255ff5f08d7e5af37dddd6bf2b0b154891b6f))
+* offer "No limit" for sent files, and show how much space they take ([d123ce5](https://github.com/DJsushi/ferry/commit/d123ce55c8e780f6225489975ee15fc12bef7128))
+* offer whole playlists from Spotify, YouTube and SoundCloud, up to 10,000 items ([ff26b86](https://github.com/DJsushi/ferry/commit/ff26b86797c80533075b0e8c996bb670cdd22c65))
+* open the page of a share when its notification is tapped ([b0d14ef](https://github.com/DJsushi/ferry/commit/b0d14ef7bc92aea01854ad9d2f4ee4db36260ce8))
+* put the search in the right corner, and the help in the settings ([5c75200](https://github.com/DJsushi/ferry/commit/5c75200998f960c36ec3606d8fd1b3013c42d9d0))
+* put the time of each row level with its button ([b1578f9](https://github.com/DJsushi/ferry/commit/b1578f93878f41d5591f5b956883ae598ee0a61e))
+* remember which quality was chosen when a video has only a lower one ([9d5e330](https://github.com/DJsushi/ferry/commit/9d5e3302c8a2d509437325a8bad2931055d3c363))
+* say "Deleted" in place of "File deleted" in the list ([ff1c6ab](https://github.com/DJsushi/ferry/commit/ff1c6ab6625397a64c4c72c7fcc03562a60cef48))
+* say at the handle for scrolling by date how to make bigger steps ([39e578f](https://github.com/DJsushi/ferry/commit/39e578f298abe830bdb970767825fa62d68e20aa))
+* say how many files a group has only on its picture, unless some are deleted ([ccbf192](https://github.com/DJsushi/ferry/commit/ccbf192a6a78216f68bf4e93addeef09b750bdeb))
+* say how much of a long playlist is loaded, also during a search ([6a4752f](https://github.com/DJsushi/ferry/commit/6a4752f1ef55ea13008a057609d2bf925c95e5ff))
+* say when YouTube refuses downloads for now, instead of calling the content private ([d9b89cf](https://github.com/DJsushi/ferry/commit/d9b89cf33f937cea17565872200334a2a3c13364))
+* scroll a long list by date with a handle at its edge ([202fb51](https://github.com/DJsushi/ferry/commit/202fb517faa6385d5df54e63977ec598c13c3d42))
+* search the files of one share on its page ([f0c3ddc](https://github.com/DJsushi/ferry/commit/f0c3ddc20c543bbd070570bfac35957ca004fc60))
+* search the list of downloads by title, post, artist and site ([3923839](https://github.com/DJsushi/ferry/commit/3923839594e3bcc8838533db43fedf1b7290f886))
+* show how Ferry works when it is opened for the first time ([9eec01b](https://github.com/DJsushi/ferry/commit/9eec01b823870efa8887f0a69a16a7201e152034))
+* show on a share's page when it was last used and first downloaded ([7f3f796](https://github.com/DJsushi/ferry/commit/7f3f7962a37e16f439127b3161f9ace7733e5499))
+* show on each row when it was last used ([80f80db](https://github.com/DJsushi/ferry/commit/80f80db4383e2de766832df45f0f2bfebe0c69ec))
+* show one short time or date on each row in the list ([8f97362](https://github.com/DJsushi/ferry/commit/8f973625e86afb7996f61ee823442f07722b4ff5))
+* show running downloads in the list, with a page of their items that can be cancelled one by one ([c23e654](https://github.com/DJsushi/ferry/commit/c23e6544796558ae2815aa1a7e1a6c878e400aab))
+* show the site's logo on the picture, and type, quality and format of each row at a glance ([d766885](https://github.com/DJsushi/ferry/commit/d7668852c99bfa6557c1bb148167d2fb2159b9f2))
+* stay at the same spot when switching between groups and files ([9906431](https://github.com/DJsushi/ferry/commit/990643165c98ab8b6007c7b1bfe930185bdbd0cf))
+* swipe sideways to change between groups and files ([7a446e4](https://github.com/DJsushi/ferry/commit/7a446e41614c806892a4ec11710408788f64fdee))
+* wait for the connection when it drops during a download, and ask YouTube for nothing more after five refusals ([b7bb2a0](https://github.com/DJsushi/ferry/commit/b7bb2a0c7732821d396f50c73ca3e04359dcd79b))
+
+
+### Bug Fixes
+
+* do not download a song again that Spotify lists twice ([3d753b4](https://github.com/DJsushi/ferry/commit/3d753b456a7ba0bbfdbb9a64ce9957274416ceee))
+* fade the whole logo of a deleted file ([59a7d73](https://github.com/DJsushi/ferry/commit/59a7d732569c544a896c52d9a37bb8d80d3bce7a))
+* line up the times of rows with and without a button ([4aec22d](https://github.com/DJsushi/ferry/commit/4aec22d7a884ffbb9fe70c6439f5926bd75a72a5))
+* say "Nothing downloaded yet" in the empty list, as entries no longer end by themselves ([8dcc489](https://github.com/DJsushi/ferry/commit/8dcc489b9752a97c83084eabd93208ee93100f97))
+* say how many files a group has only on its picture, also when some are deleted ([038f92f](https://github.com/DJsushi/ferry/commit/038f92fcfc4a428591355e7763e9b22298ed5b19))
+
+
+### Performance Improvements
+
+* prepare both lists beside the drawing, so that a swipe does not jerk with thousands of rows ([11ede66](https://github.com/DJsushi/ferry/commit/11ede6612acde4248fd05e5f1163ece118106a0c))
+* read downloads, titles and searches of a long playlist once instead of again and again ([9c8d8ad](https://github.com/DJsushi/ferry/commit/9c8d8ad2710babd206a2463106eed0c7a656c211))
+
 ## [0.1.2](https://github.com/DJsushi/ferry/compare/v0.1.1...v0.1.2) (2026-12-27)
 
 
