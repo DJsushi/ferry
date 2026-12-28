@@ -26,7 +26,7 @@
 
 - [ ] 4.1 On a phone, try it with the left and the right hand, while a download adds a row, and while the screen turns
 - [x] 4.2 Run the full test suite and try the handle in the minified release build
-- [ ] 4.3 Ask the user whether the branch `scroll-by-date` with the first prototype can go
+- [x] 4.3 Ask the user whether the branch `scroll-by-date` with the first prototype can go
 
 ## Follow-ups
 

@@ -25,7 +25,6 @@ video or audio. Spotify tracks are matched to YouTube Music.
 - Plan in `openspec/changes/`: `keep-list-place`. Built on 2026-12-28; the user tried it on a phone and is content. Remove its name here once it is archived.
 - Plans in `openspec/changes/`: `calm-dates`, `search-in-shares`, `swipe-lists`. All three built on 2026-12-28; released with 0.2.0. Still open: `swipe-lists` 3.2, whether scrolling on a phone changes the list by accident. Remove their names here once they are archived.
 - Plans in `openspec/changes/`: `ask-before-cleaning`, `save-sent-files`. The user read them on 2026-12-28 and finds them good, but wants 0.2.0 released without them. Ask before building. Archive the first after `calm-dates`. Remove their names here once they are archived.
-- The local branch `scroll-by-date-2` holds an app that tries out scrolling by date with a made-up list and sliders. The user wants it kept for later fine-tuning: do not delete it, and do not merge its "DO NOT MERGE" commits.
 - Planned, each as a change of its own: sign-in for Reddit, then Instagram stories (the user asked for stories again on 2026-12-27).
   What is known about them is in the archived change `2026-12-27-add-site-sign-in`, `proposal.md` and `research.md`.
 - Archived changes may have open checks in their `tasks.md`; the user goes through them bit by bit:
