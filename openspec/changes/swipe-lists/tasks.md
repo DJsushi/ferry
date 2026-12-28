@@ -6,8 +6,8 @@
 
 ## 2. Swiping
 
-- [ ] 2.1 Put both lists beside each other and let the switch slide them; verify that the existing tests about places and the switch still pass unchanged
-- [ ] 2.2 Swipe between them, with the same spot from the start of the swipe; verify UI tests written first: each scenario of the first requirement, also there and back, and a swipe that was taken back and one after it
+- [x] 2.1 Put both lists beside each other and let the switch slide them; verify that the existing tests about places and the switch still pass unchanged
+- [x] 2.2 Swipe between them, with the same spot from the start of the swipe; verify UI tests written first: each scenario of the first requirement, also there and back, and a swipe that was taken back and one after it
 - [ ] 2.3 Leave the other gestures alone; verify UI tests written first: each scenario of the second requirement, also in the search, on a page and while selecting
 
 ## 3. Integration

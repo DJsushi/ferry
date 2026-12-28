@@ -13,6 +13,8 @@ import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.SeekableTransitionState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.rememberTransition
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -20,7 +22,13 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.ScrollableDefaults
+import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.DragInteraction
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,6 +55,9 @@ import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -84,11 +95,13 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -145,7 +158,6 @@ import dev.gaens.ferry.ui.Fade
 import dev.gaens.ferry.ui.ItemKind
 import dev.gaens.ferry.ui.backSwipe
 import dev.gaens.ferry.ui.effects
-import dev.gaens.ferry.ui.fadeThrough
 import dev.gaens.ferry.ui.fastEffects
 import dev.gaens.ferry.ui.moving
 import dev.gaens.ferry.ui.pageMotion
@@ -155,6 +167,7 @@ import dev.gaens.ferry.ui.spatial
 import dev.gaens.ferry.ui.swipeCorner
 import dev.gaens.ferry.ui.theme.FerryTheme
 import java.util.UUID
+import kotlin.math.abs
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -230,6 +243,8 @@ fun RecentScreen(
     }
     /** The row where the switch left the hidden list, and the one that it led to in this list. */
     var switched by rememberSaveable { mutableStateOf<Pair<Place, Place>?>(null) }
+    /** The next [switched], which counts once the other list has arrived. */
+    var led by remember { mutableStateOf(switched) }
     /** Leads the hidden list to what shows at the top of this one, or back to where it was if this one stands as the switch left it. */
     fun leadOther() {
         val (state, other) = if (grouped) groupsState to filesState else filesState to groupsState
@@ -245,9 +260,33 @@ fun RecentScreen(
         // Of a share whose files were used on several days the groups have only one header, so a header of the files may have no counterpart.
         val same = if (state.canScrollBackward) shown.mapNotNull { (key, y) -> counterpart(key, rows, others)?.to(y) } else emptyList()
         val place = (listOfNotNull(back) + same).find { it.first in keys }
-        switched = place?.let { shown[0] to it }
+        led = place?.let { shown[0] to it }
         if (place == null) other.requestScrollToItem(0) else other.requestScrollToItem(keys.indexOf(place.first), -place.second)
     }
+    val scope = rememberCoroutineScope()
+    /** Whether animations are off, which a swipe would not notice by itself. */
+    val still = scope.coroutineContext[MotionDurationScale]?.scaleFactor == 0f
+    // The lists stand beside each other. Anew once both are read, as only then it is known which one shows.
+    val lists = remember(downloads == null) { PagerState(if (grouped) 0 else 1) { 2 } }
+    suspend fun slideTo(mode: Boolean) = lists.animateScrollToPage(if (mode) 0 else 1, animationSpec = SLIDE)
+    LaunchedEffect(lists, grouped) { if (lists.targetPage == 0 != grouped) slideTo(grouped) }
+    fun switchTo(mode: Boolean) {
+        switched = led
+        onGrouped(mode)
+    }
+    val arrived by rememberUpdatedState { mode: Boolean -> if (mode != grouped) switchTo(mode) }
+    LaunchedEffect(lists) {
+        // Null on the way, so that a swipe that was taken back arrives too: it may have stopped a switch.
+        snapshotFlow { lists.currentPage.takeIf { !lists.isScrollInProgress && abs(lists.currentPageOffsetFraction) < 0.01f } }.collect {
+            if (it == null) return@collect
+            if (lists.currentPageOffsetFraction != 0f) lists.requestScrollToPage(it) // or a pixel of the other list may stay
+            arrived(it == 0)
+        }
+    }
+    val lead by rememberUpdatedState { leadOther() }
+    val swipes = remember { MutableInteractionSource() }
+    LaunchedEffect(swipes) { swipes.interactions.collect { if (it is DragInteraction.Start) lead() } }
+    val swiped by swipes.collectIsDraggedAsState()
     fun ask(text: String = search.query, chips: Set<Chip> = search.chosen) {
         search.ask(text, chips)
         selected = emptyList() // what left the results while it was selected must not come back so
@@ -281,7 +320,6 @@ fun RecentScreen(
         val link = row.link() ?: return Toast.makeText(context, R.string.link_not_stored, Toast.LENGTH_LONG).show()
         onAgain(link, row.action())
     }
-    val scope = rememberCoroutineScope()
     fun tell(reason: String) {
         snackbar.currentSnackbarData?.dismiss()
         scope.launch { snackbar.showSnackbar(reason, duration = SnackbarDuration.Long) }
@@ -367,9 +405,13 @@ fun RecentScreen(
                                         SearchField(search.query, stringResource(hint), Modifier.focusRequester(search.field)) { ask(it) }
                                         LaunchedEffect(Unit) { if (search.typing) search.field.requestFocus(); search.typing = false }
                                     } else Choices(
-                                        R.string.recent_title, listOf(true, false), grouped,
+                                        R.string.recent_title, listOf(true, false), (if (swiped) lists.currentPage else lists.targetPage) == 0,
                                         { stringResource(if (it) R.string.groups else R.string.files) }, modifier = Modifier.widthIn(min = 240.dp),
-                                    ) { if (it != grouped) leadOther(); openJob = null; onGrouped(it) }
+                                    ) { mode ->
+                                        if (mode != grouped) { leadOther(); switchTo(mode) }
+                                        openJob = null
+                                        scope.launch { slideTo(mode) } // also back from the middle of a swipe, when nothing changed yet
+                                    }
                                 }
                             }
                         },
@@ -387,14 +429,16 @@ fun RecentScreen(
                         },
                     )
                     Appear(searching && search.chips.isNotEmpty()) { search.run { Chips(chips, chosen, enabled = !selecting) { ask(chips = if (it in chosen) chosen - it else chosen + it) } } }
-                    AnimatedContent(grouped, transitionSpec = { fadeThrough() }, label = "mode") { grouped ->
-                        val whole = remember(page?.files, listed, listedGroups, grouped) { rows(page?.files ?: listed.takeIf { !grouped }, listedGroups, together = page == null) }
+                    val content: @Composable (Boolean) -> Unit = { mode ->
+                        val whole = remember(page?.files, listed, listedGroups, mode) { rows(page?.files ?: listed.takeIf { !mode }, listedGroups, together = page == null) }
                         // Only the lists have headers.
                         val wholeParts = remember(whole, now, page == null) { if (page == null) whole.parts(now) else mapOf(null to whole.toList()) }
+                        // Not in both while they still move: they would share its place.
+                        val searching = searching && (page != null || mode == grouped)
                         val found = search.shown.takeIf { searching }
                         val rows = found?.rows ?: whole
                         val parts = found?.parts ?: wholeParts
-                        val state = if (searching) search.place else if (page != null) state else if (grouped) groupsState else filesState
+                        val state = if (searching) search.place else if (page != null) state else if (mode) groupsState else filesState
                         val drag = rememberDragSelect(state, remember(rows) { rows.filterValues { files -> files.any { !it.retrying } }.keys.toList() }, covered = BUTTONS) { selected = it }
                         val row: @Composable LazyItemScope.(String, List<Download>, Boolean) -> Unit = { key, files, timed ->
                             val single = files.singleOrNull()
@@ -479,6 +523,13 @@ fun RecentScreen(
                             }
                         }
                     }
+                    if (job != null) content(grouped)
+                    // Not by its own scrolling: with that a screen reader would run on from the last group into the files.
+                    else HorizontalPager(lists, Modifier.scrollable(
+                        lists, Orientation.Horizontal, enabled = downloads != null && !searching && !selecting,
+                        reverseDirection = ScrollableDefaults.reverseDirection(LocalLayoutDirection.current, Orientation.Horizontal, reverseScrolling = false),
+                        flingBehavior = PagerDefaults.flingBehavior(lists, snapAnimationSpec = if (still) snap() else SLIDE), interactionSource = swipes,
+                    ), userScrollEnabled = false) { content(it == 0) }
                 }
             }
         }
@@ -508,6 +559,9 @@ private fun label(chip: Chip) = when (chip.kind) {
     Kind.FILE -> stringResource(if (chip == MISSING) R.string.filter_failed else R.string.filter_deleted)
     Kind.SITE -> chip.value
 }
+
+/** How the lists move sideways: like [spatial], but without going too far, which the pager cannot at its ends. */
+private val SLIDE = spring<Float>(stiffness = 700f)
 
 /** Begins the key of a row for several failed downloads of a share. */
 private const val TOGETHER = "together "
