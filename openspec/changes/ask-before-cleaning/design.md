@@ -1,0 +1,40 @@
+# Design
+
+## Context
+
+See proposal.md for the motivation. `RecentDownloads.setLimits` stores both limits and cleans up at once. The same clean-up runs whenever Ferry comes to the front. Ferry's copies of sent files lie in a folder that only Ferry can reach; saved files belong to the gallery or the music, and
+Ferry never deletes them. A grey row keeps its link, and "Download again" opens the sheet with it.
+
+## Goals / Non-Goals
+
+**Goals:** no file goes by a slip of the finger, and a row tells who deleted its file.
+
+**Non-Goals:** a question before the usual clean-up, which does what the user has set; an undo for it; asking when Ferry is told to remove entries, which has its "Undo".
+
+## Decisions
+
+### Ferry asks only when files would go
+A question each time would soon be answered without reading. The clean-up and the question use the same function to tell which files go, so they cannot disagree. It is a dialog like the one for signing out, with "Delete" and "Cancel". The word is "Delete" and not "Clean up", as it cannot be undone.
+
+### Sent and gone means cleaned up
+Nobody but Ferry can delete a copy of a sent file, and nobody but the user a saved one. So the row can tell it from what is stored already, and it is right for entries from before the update as well.
+*Alternative:* store the reason with each entry. More to keep, and unknown for old entries.
+
+### Both in one share
+There is one place for what became of the files. "2 cleaned up · 1 deleted" would be too long for it, so the row says "3 deleted", which is true for all, and the page tells them apart.
+
+### The brush is Material's `cleaning_services`
+Material's `brush` is one for painting and stands for editing in other apps.
+
+### A chip of its own
+With one chip "Deleted" for both, rows would show up that say "Cleaned up". Whoever wants all grey rows chooses both.
+
+## Risks / Trade-offs
+
+- [After moving to a new phone the list may come along without the files, and sent ones then say "Cleaned up"] → "Download again" helps the same way.
+- [Files may reach the new period while the question shows] → those go as well, as they would a moment later.
+- [The brush is hard to make out at that size] → looked at on the emulator, and the words stand beside it.
+
+## Open Questions
+
+- "Download again" for all missing files of a group at once? Now a group without any file has it for the whole share, but one with some files left has it only file by file on its page.
