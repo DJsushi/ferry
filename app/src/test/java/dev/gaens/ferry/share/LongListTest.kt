@@ -276,6 +276,23 @@ class LongListTest {
         assertEquals((101..200).map { "Part $it" }, confirmed)
     }
 
+    @Test fun `songs without a match are left out, others that failed are not, and each can be picked by hand`() {
+        share(items(1..500), done = done(4..100, mp4))
+        state = (state as SheetState.Ready).copy(hopeless = setOf("youtube 1", "youtube 2"))
+        tap("Pick next 100")
+        compose.onNodeWithText("Download 100", substring = true).performClick()
+        assertEquals((listOf(3) + (101..199)).map { "Part $it" }, confirmed)
+        state = (state as SheetState.Ready).copy(hopeless = setOf("youtube 2")) // the user removed the row of the first
+        tap("Pick none")
+        tap("Pick next 100")
+        compose.onNodeWithText("Download 100", substring = true).performClick()
+        assertEquals((listOf(1, 3) + (101..198)).map { "Part $it" }, confirmed)
+        tap("Pick none")
+        tap("Show all")
+        tap("Part 2")
+        there("Done · 1")
+    }
+
     @Test fun `with everything downloaded there is no button, but single items can be picked`() {
         share(items(1..150), done = done(1..150, mp4))
         compose.onNodeWithText("Pick", substring = true).assertDoesNotExist()

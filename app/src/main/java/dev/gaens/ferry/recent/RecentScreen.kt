@@ -43,6 +43,7 @@ import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Badge
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -64,6 +65,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -74,6 +76,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -96,19 +99,26 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleStartEffect
 import dev.gaens.ferry.R
+import dev.gaens.ferry.account.Site
+import dev.gaens.ferry.fetch.FetchRequest
+import dev.gaens.ferry.fetch.running
 import dev.gaens.ferry.help.Steps
 import dev.gaens.ferry.media.Choice
 import dev.gaens.ferry.media.Format
 import dev.gaens.ferry.media.MediaType
 import dev.gaens.ferry.media.Options
 import dev.gaens.ferry.media.Quality
+import dev.gaens.ferry.running.RunningItem
 import dev.gaens.ferry.running.RunningRow
 import dev.gaens.ferry.running.RunningShare
 import dev.gaens.ferry.search.Finds
@@ -133,8 +143,10 @@ import dev.gaens.ferry.ui.selectable
 import dev.gaens.ferry.ui.spatial
 import dev.gaens.ferry.ui.swipeCorner
 import dev.gaens.ferry.ui.theme.FerryTheme
+import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -142,7 +154,8 @@ import kotlinx.coroutines.withTimeoutOrNull
  * What Ferry downloaded, one row per share or per file; grey where the file is gone. A null [downloads] means it is still
  * being read. [onSend] gets only what has a file. [onRemove] gets a function that waits until the user took the removal back or let it stand.
  * The page of the share with the job [asked] opens, or the list if it has none; [onAsked] says that this was done.
- * The shares that are [running] stand at the top, and until they end their files are only on their pages.
+ * The shares that are [running] stand at the top, and until they end their files are only on their pages. Retries among them show in the rows of what failed.
+ * [onRetry] and [onCancelRetry] get failed downloads of one share.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -162,7 +175,11 @@ fun RecentScreen(
     running: List<RunningShare> = emptyList(),
     onCancel: (RunningShare) -> Unit = {},
     onCancelItem: (RunningShare, item: String) -> Unit = { _, _ -> },
+    onRetry: (List<Download>) -> Unit = {},
+    onSignIn: (Download) -> Unit = {},
+    onCancelRetry: (List<Download>) -> Unit = {},
 ) {
+    val (retries, running) = remember(running) { running.partition { it.retry } }
     val groups = remember(downloads) { downloads.orEmpty().groups() }
     val jobs = running.map { it.job }.toSet()
     /** What the lists show below the running shares. */
@@ -171,7 +188,7 @@ fun RecentScreen(
     fun page(job: Int?): Page? {
         val files = groups.find { it[0].job == job }.orEmpty()
         val share = running.find { it.job == job && it.items.size > 1 }
-        return if (files.isEmpty() && share == null) null else Page(files, share)
+        return if (files.isEmpty() && share == null) null else Page(files.sortedBy { it.failed == null }, share) // failed ones first, or nobody would find one among 50
     }
     /** The job of the group whose page is open. */
     var openJob by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -186,9 +203,10 @@ fun RecentScreen(
     var restoring by remember { mutableStateOf(filtering) }
     val shown = results.takeIf { filtering }
     var selected by rememberSaveable { mutableStateOf(emptyList<String>()) }
-    val pickedRows = if (selected.isEmpty()) emptyList() else (shown?.rows.takeIf { open == null } ?: rows(open?.files ?: listed.takeIf { !grouped }, listedGroups)).filterKeys { it in selected }.values
-    val picked = pickedRows.flatten()
-    val toSend = picked.filterNot { it.gone }
+    val pickedRows = if (selected.isEmpty()) emptyList() else (shown?.rows.takeIf { open == null } ?: rows(open?.files ?: listed.takeIf { !grouped }, listedGroups, together = open == null)).filterKeys { it in selected }.values
+        .filter { files -> files.any { !it.retrying } }
+    val picked = pickedRows.flatten().filterNot { it.retrying } // whose file is on the way
+    val toSend = picked.filter { it.location != null }
     val selecting = picked.isNotEmpty()
     BackHandler(selecting) { selected = emptyList() }
     val pages = remember { SeekableTransitionState(openJob.takeIf { open != null }) }
@@ -267,6 +285,11 @@ fun RecentScreen(
     fun again(row: List<Download>) {
         val link = row.link() ?: return Toast.makeText(context, R.string.link_not_stored, Toast.LENGTH_LONG).show()
         onAgain(link, row.action())
+    }
+    val scope = rememberCoroutineScope()
+    fun tell(reason: String) {
+        snackbar.currentSnackbarData?.dismiss()
+        scope.launch { snackbar.showSnackbar(reason, duration = SnackbarDuration.Long) }
     }
     fun remove() {
         val count = picked.size
@@ -367,32 +390,48 @@ fun RecentScreen(
                     )
                     Appear(searching && chips.isNotEmpty()) { Chips(chips, chosen, enabled = !selecting) { ask(chips = if (it in chosen) chosen - it else chosen + it) } }
                     AnimatedContent(grouped, transitionSpec = { fadeThrough() }, label = "mode") { grouped ->
-                        val whole = remember(page?.files, listed, listedGroups, grouped) { rows(page?.files ?: listed.takeIf { !grouped }, listedGroups) }
+                        val whole = remember(page?.files, listed, listedGroups, grouped) { rows(page?.files ?: listed.takeIf { !grouped }, listedGroups, together = page == null) }
                         // Only the lists have headers.
                         val wholeParts = remember(whole, now, page == null) { if (page == null) whole.parts(now) else mapOf(null to whole.toList()) }
                         val found = shown.takeIf { page == null }
                         val rows = found?.rows ?: whole
                         val parts = found?.parts ?: wholeParts
                         val state = if (page != null) rememberLazyListState() else if (searching) resultsState else if (grouped) groupsState else filesState
-                        val drag = rememberDragSelect(state, rows.keys.toList(), covered = BUTTONS) { selected = it }
+                        val drag = rememberDragSelect(state, remember(rows) { rows.filterValues { files -> files.any { !it.retrying } }.keys.toList() }, covered = BUTTONS) { selected = it }
                         val row: @Composable LazyItemScope.(String, List<Download>, Boolean) -> Unit = { key, files, timed ->
                             val single = files.singleOrNull()
                             val gone = files.all { it.gone }
-                            Entry(
-                                moving(), files.map { it.thumbnail }, single?.title ?: groupTitle(files),
-                                if (single != null) "${if (gone) "${stringResource(R.string.file_deleted)} · " else ""}${source(single)} · ${choiceSummary(single.choice)}" else groupDetails(files),
+                            val failures = files.filter { it.failed != null }
+                            val before = files - failures.toSet() // what is or was there
+                            val left = failures.filterNot { it.retrying }
+                            val again = left.retryable()
+                            val offer = if (again.isNotEmpty()) stringResource(if (again.size > 1) R.string.retry_all else R.string.retry) to { onRetry(again) }
+                                else left.find { it.failed!!.reason.offer == Offer.SIGN_IN }?.let { stringResource(R.string.sign_in_button) to { onSignIn(it) } }
+                            val retry = files.singleRetry()
+                            if (retry != null) {
+                                val share = retries.find { it.id == retry } ?: running(retry, FetchRequest(files[0].action, files[0].choice, files[0].shared!!)).retrying(files)
+                                if (single == null) RunningRow(share, moving(), { openJob = files[0].job }.takeIf { !selecting && page == null }) { onCancelRetry(files) }
+                                else RunningRow(share.waiting, share.item(single) ?: RunningItem(single.item, single.title, single.thumbnail), single.title, moving()) { onCancelRetry(files) }
+                            } else Entry(
+                                moving(), before.ifEmpty { files }.map { it.thumbnail }, single?.title ?: groupTitle(files),
+                                if (single?.failed != null) "" else if (single != null) "${if (gone) "${stringResource(R.string.file_deleted)} · " else ""}${source(single)} · ${choiceSummary(single.choice)}" else groupDetails(files),
                                 checked = if (selecting) key in selected else null,
                                 onClick = {
                                     if (selecting) selected = if (key in selected) selected - key else selected + key
                                     else if (gone) again(files)
+                                    else if (single?.failed != null) tell(context.reason(single))
                                     else if (single != null) onOpen(single) else openJob = files[0].job
                                 },
-                                onLongClick = { drag.start(key, selected) }, onSend = { onSend(files.filterNot { it.gone }) },
-                                gone = gone, onAgain = { again(files) }.takeIf { files.link() != null },
+                                onLongClick = { drag.start(key, selected) }, onSend = { onSend(files.filter { it.location != null }) },
+                                gone = files.none { it.location != null }, onAgain = { again(files) }.takeIf { before.isNotEmpty() && offer == null && files.link() != null },
                                 // Unless the text says it.
-                                count = if (files[0].post != null && files.none { it.gone }) stringResource(R.string.items, files.size) else null,
+                                count = if (files[0].post != null && (failures.isNotEmpty() || files.none { it.gone })) stringResource(R.string.items, before.size) else null,
                                 marks = found?.marks(files).orEmpty(),
                                 times = if (timed) context.times(files.used(), now) else emptyList(),
+                                problem = if (single?.failed != null) context.reason(single) else if (left.isEmpty()) null
+                                    else stringResource(if (key.startsWith(TOGETHER)) R.string.not_downloaded_count else R.string.failed_count, left.size),
+                                broken = before.isEmpty(),
+                                offer = offer,
                             )
                         }
                         // Without its rows it would forget its place.
@@ -417,9 +456,12 @@ fun RecentScreen(
                             }
                             // Anew when the time zone or the 12 or 24 hours changed.
                             if (page != null && share == null) item { key(now) { Dates(page!!.files, moving()) } }
+                            if (page != null && share == null) page!!.files.filter { it.failed != null && !it.retrying }.let { failures ->
+                                if (failures.size > 1) item("failures") { FailuresHeader(failures.size, moving(), { onRetry(failures.retryable()) }.takeIf { failures.retryable().size > 1 && !selecting }) }
+                            }
                             if (share != null) items(share.rows(page!!.files), key = { (item, file) -> file?.key ?: item.id }) { (item, file) ->
                                 if (file != null) row(file.key, listOf(file), false)
-                                else RunningRow(share, item, item.title.ifBlank { stringResource(R.string.item_number, share.items.indexOf(item) + 1, share.items.size) }, moving()) { onCancelItem(share, item.id) }
+                                else RunningRow(share.waiting, item, item.title.ifBlank { stringResource(R.string.item_number, share.items.indexOf(item) + 1, share.items.size) }, moving()) { onCancelItem(share, item.id) }
                             } else for ((header, rows) in parts) {
                                 if (header != null) stickyHeader(header) { Header(context.header(rows[0].second.used(), now), moving()) }
                                 items(rows, key = { (key) -> key }) { (key, files) -> row(key, files, header != null) }
@@ -455,13 +497,40 @@ private fun Chips(chips: List<Chip>, chosen: Set<Chip>, enabled: Boolean, onClic
 private fun label(chip: Chip) = when (chip.kind) {
     Kind.TYPE -> typeLabel(MediaType.valueOf(chip.value))
     Kind.ACTION -> stringResource(if (chip.value == ShareAction.SAVE.name) R.string.saved else R.string.filter_sent)
-    Kind.FILE -> stringResource(R.string.filter_deleted)
+    Kind.FILE -> stringResource(if (chip == MISSING) R.string.filter_failed else R.string.filter_deleted)
     Kind.SITE -> chip.value
 }
 
-/** What each row stands for, by its key: one of the [files], or a whole group where those are null. */
-internal fun rows(files: List<Download>?, groups: List<List<Download>>): Map<String, List<Download>> =
-    files?.associate { it.key to listOf(it) } ?: groups.associateBy { "${it[0].job}" }
+/** Begins the key of a row for several failed downloads of a share. */
+private const val TOGETHER = "together "
+
+/** What each row stands for, by its key: one of the [files], or a whole group where those are null. With [together] the failed ones of a share are one row. */
+internal fun rows(files: List<Download>?, groups: List<List<Download>>, together: Boolean = false): Map<String, List<Download>> {
+    if (files == null) return groups.associateBy { "${it[0].job}" }
+    val shares = if (together) files.filter { it.failed != null }.groupBy { it.job }.filterValues { it.size > 1 } else emptyMap()
+    return files.associate { file ->
+        val share = if (file.failed != null) shares[file.job] else null
+        if (share == null) file.key to listOf(file) else "$TOGETHER${file.job}" to share.sortedBy { it.place }
+    }
+}
+
+/** The one job that tries all of these again. */
+private fun List<Download>.singleRetry(): UUID? = map { it.failed?.retry }.distinct().singleOrNull()
+
+/** Why this [download] failed. */
+private fun Context.reason(download: Download): String = getString(download.failed!!.reason.text, Site.of(download.shared.orEmpty())?.label ?: download.site)
+
+/** Above several failed items on the page of their share. */
+@Composable
+private fun FailuresHeader(count: Int, modifier: Modifier, onRetryAll: (() -> Unit)?) = Row(
+    modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically,
+) {
+    Text(
+        stringResource(R.string.not_downloaded_count, count), Modifier.weight(1f).semantics { heading() },
+        style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.error,
+    )
+    if (onRetryAll != null) TextButton(onRetryAll) { Text(stringResource(R.string.retry_all)) }
+}
 
 /** The rows below each header, by its key. */
 internal fun Map<String, List<Download>>.parts(now: Long) = toList().groupBy { (_, files) -> headerKey(files.used(), now) }
@@ -497,7 +566,8 @@ private fun Header(text: String, modifier: Modifier) = Text(
 @Composable
 private fun Dates(files: List<Download>, modifier: Modifier) = Column(modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
     val context = LocalContext.current
-    val first = if (files.any { it.first == null }) null else files.minOf { it.first!! }
+    val there = files.filter { it.failed == null }
+    val first = if (there.isEmpty() || there.any { it.first == null }) null else there.minOf { it.first!! }
     for (text in listOfNotNull(context.fullDate(files.used()), context.firstDay(first, files.used())?.let { stringResource(R.string.first_downloaded, it) }))
         Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
@@ -512,9 +582,11 @@ private fun groupTitle(group: List<Download>) = group[0].post ?: group.singleOrN
 private fun groupDetails(group: List<Download>): String {
     val site = group[0].site
     val gone = group.count { it.gone }
+    val retrying = group.count { it.retrying }
     return listOfNotNull(
+        if (retrying == 0) null else stringResource(R.string.retrying_count, retrying),
         // Without a title the count stands in its place, and else on the picture.
-        if (group[0].post == null || gone == 0) null else stringResource(R.string.items, group.size),
+        if (group[0].post == null || gone == 0 || group.any { it.failed != null }) null else stringResource(R.string.items, group.size),
         when (gone) { 0 -> null; group.size -> stringResource(R.string.files_deleted); else -> stringResource(R.string.deleted_count, gone) },
         // A send may include files that were saved before.
         if (group.all { it.action == group[0].action }) source(group[0]) else site,
@@ -528,14 +600,16 @@ private fun source(file: Download) = stringResource(if (file.action == ShareActi
 /**
  * [checked] is null unless the user is selecting. A group has the [thumbnails] of all its files. One that is [gone] is grey and has
  * [onAgain], where that is possible, in place of [onSend]. A screen reader hears [count] for the number on the pictures. A search found the [marks] in the title. At the end of each line stands one of the [times].
+ * The [problem] stands before the [details]. Where nothing but failures are, the row is [broken] and has a button with the [offer] in place of the others.
  */
 @Composable
 fun Entry(
     modifier: Modifier, thumbnails: List<String?>, title: String, details: String, checked: Boolean? = null,
     onClick: () -> Unit, onLongClick: (() -> Unit)? = null, onSend: () -> Unit, gone: Boolean = false, onAgain: (() -> Unit)? = null,
     count: String? = null, marks: List<IntRange> = emptyList(), times: List<String> = emptyList(),
+    problem: String? = null, broken: Boolean = false, offer: Pair<String, () -> Unit>? = null,
 ) {
-    val button = if (gone) onAgain else onSend
+    val button = if (gone) onAgain ?: offer?.second else onSend
     val end by animateDpAsState(if (button != null && checked == null) 4.dp else 16.dp, spatial(), label = "end")
     Row(
         modifier.fillMaxWidth().heightIn(min = 56.dp)
@@ -546,13 +620,19 @@ fun Entry(
         AnimatedVisibility(checked != null, enter = expandHorizontally(spatial()) + fadeIn(effects()), exit = shrinkHorizontally(spatial()) + fadeOut(fastEffects())) {
             Checkbox(checked == true, onCheckedChange = null, Modifier.padding(end = 16.dp))
         }
-        Pictures(thumbnails, gone, count)
+        Pictures(thumbnails, gone, count, broken)
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
-            Line(marked(title, marks), times.getOrNull(0), MaterialTheme.typography.bodyLarge, if (gone) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified)
-            Line(AnnotatedString(details), times.getOrNull(1), MaterialTheme.typography.bodySmall, MaterialTheme.colorScheme.onSurfaceVariant)
+            Line(marked(title, marks), times.getOrNull(0), MaterialTheme.typography.bodyLarge, if (gone && !broken) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified)
+            val error = SpanStyle(MaterialTheme.colorScheme.error)
+            Line(buildAnnotatedString {
+                if (problem != null) withStyle(error) { append(problem) }
+                if (problem != null && details.isNotEmpty()) append(" · ")
+                append(details)
+            }, times.getOrNull(1), MaterialTheme.typography.bodySmall, MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (button != null) AnimatedVisibility(checked == null, enter = expandHorizontally(spatial()) + fadeIn(effects()), exit = shrinkHorizontally(spatial()) + fadeOut(fastEffects())) {
-            IconButton(button) {
+            if (offer != null && gone && onAgain == null) TextButton(button) { Text(offer.first) }
+            else IconButton(button) {
                 if (gone) Icon(painterResource(R.drawable.ic_download), stringResource(R.string.download_again))
                 else Icon(painterResource(R.drawable.ic_send), stringResource(R.string.action_send))
             }
@@ -567,9 +647,16 @@ private fun Line(text: AnnotatedString, time: String?, style: TextStyle, color: 
     if (time != null) Text(time, Modifier.padding(start = 8.dp).alignByBaseline(), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1)
 }
 
-/** One picture or several; [pale] where there is no file. */
+/** One picture or several; [pale] where there is no file, and with a sign for what is [broken]. */
 @Composable
-internal fun Pictures(thumbnails: List<String?>, pale: Boolean, count: String? = null) = if (thumbnails.size == 1) Thumbnail(thumbnails[0], pale) else Stack(thumbnails, pale, count)
+internal fun Pictures(thumbnails: List<String?>, pale: Boolean, count: String? = null, broken: Boolean = false) = Box {
+    if (thumbnails.size == 1) Thumbnail(thumbnails[0], pale) else Stack(thumbnails, pale, count, badge = !broken)
+    // The edge sets it off from the picture.
+    if (broken) Icon(
+        painterResource(R.drawable.ic_error), stringResource(R.string.not_downloaded),
+        Modifier.align(Alignment.BottomEnd).offset(4.dp, 2.dp).size(18.dp).background(MaterialTheme.colorScheme.background, CircleShape), MaterialTheme.colorScheme.error,
+    )
+}
 
 @Composable
 private fun Thumbnail(url: String?, gone: Boolean, modifier: Modifier = Modifier.size(40.dp)) =
@@ -581,12 +668,12 @@ private fun Thumbnail(url: String?, gone: Boolean, modifier: Modifier = Modifier
 
 /** The first picture over the second, with how many there are. As big as a single one, so that all rows line up. */
 @Composable
-private fun Stack(thumbnails: List<String?>, gone: Boolean, count: String?) = Box(Modifier.size(40.dp)) {
+private fun Stack(thumbnails: List<String?>, gone: Boolean, count: String?, badge: Boolean) = Box(Modifier.size(40.dp)) {
     val colors = MaterialTheme.colorScheme
     Thumbnail(thumbnails[1], gone, Modifier.size(32.dp).align(Alignment.TopEnd))
     // The edge keeps two similar pictures apart.
     Thumbnail(thumbnails[0], gone, Modifier.align(Alignment.BottomStart).size(34.dp).background(colors.background, MaterialTheme.shapes.small).padding(top = 2.dp, end = 2.dp))
-    Badge(Modifier.align(Alignment.BottomEnd).offset(4.dp, 2.dp).testTag("count").clearAndSetSemantics { if (count != null) contentDescription = count },
+    if (badge) Badge(Modifier.align(Alignment.BottomEnd).offset(4.dp, 2.dp).testTag("count").clearAndSetSemantics { if (count != null) contentDescription = count },
         if (gone) colors.surfaceVariant else colors.primary, if (gone) colors.onSurfaceVariant else colors.onPrimary) { Text("${thumbnails.size}") }
 }
 

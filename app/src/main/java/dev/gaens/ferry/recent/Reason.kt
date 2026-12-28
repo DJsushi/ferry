@@ -37,6 +37,9 @@ enum class Reason(val message: Int, val offer: Offer, val text: Int = message) {
     SEVERAL_ITEMS(R.string.several_items, NOTHING);
 
     companion object {
+        /** What only a page opened with the account can lead to. */
+        val WITH_ACCOUNT = setOf(PAGE_TOO_SLOW, PAGE_UNREADABLE, ADDRESS_EXPIRED)
+
         fun of(e: Exception): Reason = entries.find { it.message == (e as? ShareFailure)?.messageRes } ?: FAILED
 
         /** A newer version may have stored a [name] that this one does not know. */

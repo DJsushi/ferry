@@ -299,6 +299,47 @@ class ShareAccountTest {
         assertEquals(1, pages)
     }
 
+    // Another try of failed downloads
+
+    private fun retry() = model().apply { start(link, ShareAction.SAVE, retry = true) }
+
+    @Test fun `another try asks before it uses the account, and after a yes only the job opens the page`() {
+        default(ShareAction.SAVE)
+        val model = retry()
+        model.awaitAsk(Ask.TRY)
+        idle()
+        assertNull(model.end.value)
+        model.useAccount(dontAsk = false)
+        model.awaitEnd(ShareEnd.Retry)
+        assertEquals(0 to 0, reads to pages)
+    }
+
+    @Test fun `a no to another try starts nothing`() {
+        val model = retry()
+        model.awaitAsk(Ask.TRY)
+        assertNull(model.close())
+        assertNull(model.leave())
+        idle()
+        assertNull(model.end.value)
+        assertEquals(0 to 0, reads to pages)
+    }
+
+    @Test fun `with the warning off another try starts without a question`() {
+        accounts.setAsks(Site.INSTAGRAM, false)
+        retry().awaitEnd(ShareEnd.Retry)
+        assertEquals(0 to 0, reads to pages)
+    }
+
+    @Test fun `a paused account is not used for another try, also with the warning off`() {
+        accounts.setAsks(Site.INSTAGRAM, false)
+        accounts.pause(Site.INSTAGRAM)
+        val model = retry()
+        model.awaitAsk(Ask.PAUSED)
+        model.useAccount(dontAsk = false)
+        idle()
+        assertNull(model.end.value)
+    }
+
     // On X, beside Instagram
 
     private val xLink = SharedLink.parse("https://x.com/NASA/status/1")!!

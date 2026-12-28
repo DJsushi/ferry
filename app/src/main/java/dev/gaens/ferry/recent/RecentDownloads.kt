@@ -95,6 +95,9 @@ private const val FILE = ""
 /** The files of each share together, in the order they were picked; the share used last goes first. */
 fun List<Download>.groups(): List<List<Download>> = groupBy { it.job }.values.map { files -> files.sortedBy { it.place } }
 
+/** What another try may help, and is not tried again already. */
+fun List<Download>.retryable() = filter { it.failed != null && !it.retrying && it.failed.reason.offer == Offer.RETRY }
+
 /** When one of these files was used last. */
 fun List<Download>.used() = maxOf { it.used }
 
@@ -222,10 +225,10 @@ class RecentDownloads(
     /** What the [job] is trying again, in its order. */
     suspend fun retried(job: UUID): List<Download> = store.data.first().records(FAILED).filter { it.failed!!.retry == job }.sortedBy { it.place }
 
-    /** What is still listed as failed is not tried again any more: all that these [jobs] tried, or a single [item]. */
-    suspend fun endRetry(jobs: Set<UUID>, item: String? = null) {
+    /** What is still listed as failed is not tried again any more: all that these [jobs] tried, or some [items] of it. */
+    suspend fun endRetry(jobs: Set<UUID>, items: Collection<String>? = null) {
         store.edit { prefs ->
-            prefs.records(FAILED).filter { it.failed!!.retry in jobs && (item == null || it.item == item) }.forEach { prefs.write(it.copy(failed = it.failed!!.copy(retry = null))) }
+            prefs.records(FAILED).filter { it.failed!!.retry in jobs && (items == null || it.item in items) }.forEach { prefs.write(it.copy(failed = it.failed!!.copy(retry = null))) }
         }
     }
 

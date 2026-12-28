@@ -23,6 +23,8 @@ import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.gaens.ferry.media.Options
 import dev.gaens.ferry.recent.Download
+import dev.gaens.ferry.recent.Failed
+import dev.gaens.ferry.recent.Reason
 import dev.gaens.ferry.recent.RecentScreen
 import dev.gaens.ferry.share.ShareAction
 import dev.gaens.ferry.ui.theme.FerryTheme
@@ -94,6 +96,19 @@ class MainActivityTest {
         assertPage(1, 4)
         downloads = share(1, 5)
         assertPage(1, 5)
+    }
+
+    @Test fun `a share with a failed item opens its page, and one with nothing else the list`() {
+        val failed = share(1, 2)[1].copy(location = null, failed = Failed(Reason.NO_ANSWER))
+        downloads = share(1, 1) + failed
+        show()
+        asked = 1
+        assertPage(1, 2)
+        Espresso.pressBack()
+        downloads = listOf(failed)
+        asked = 1
+        assertList()
+        compose.onNodeWithText("Retry").assertExists()
     }
 
     @Test fun `a share with one file so far opens the list, which stays when there are more`() {

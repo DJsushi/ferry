@@ -62,7 +62,7 @@ class ShareActivity : ComponentActivity() {
                     SiteDefaults.of(applicationContext), { id, request -> Fetches.send(applicationContext, id, request) },
                     // The addresses of a post read with the account go to no other browser.
                     { if (it.account) StreamSizes.ask(it.info, SignedInPage.agent(applicationContext)) else StreamSizes.ask(it.info) },
-                    { RecentDownloads.of(applicationContext).choices(it) }, RecentDownloads.of(applicationContext)::done, ReadLinks.of(applicationContext), Resolver::canonical,
+                    { RecentDownloads.of(applicationContext).choices(it) }, RecentDownloads.of(applicationContext)::done, RecentDownloads.of(applicationContext)::hopeless, ReadLinks.of(applicationContext), Resolver::canonical,
                     Accounts.of(applicationContext), { Resolver.withAccount(applicationContext, it) },
                     resolver = Resolver.of(applicationContext),
                 )
@@ -71,6 +71,8 @@ class ShareActivity : ComponentActivity() {
     }
 
     private var action = ShareAction.SAVE
+    /** The failed downloads to try again. Only Ferry itself can start this activity by its own name, other apps start an alias. */
+    private val retry get() = if (intent.component?.className == ShareActivity::class.java.name) intent.getStringArrayListExtra(RETRY) else null
     /**
      * Tells the end of a share whose sheet the user left, for as long as Android keeps the sheet; the
      * job itself tells it too. This one covers an end before the job, or just as the user leaves.
@@ -101,7 +103,7 @@ class ShareActivity : ComponentActivity() {
             link == null -> return close(R.string.no_link_found)
             !link.supported -> return close(R.string.link_not_supported)
             link.kind == SharedLink.Kind.SpotifyPodcast -> return close(R.string.podcasts_not_supported)
-            else -> model.start(link, action, ask = intent.getBooleanExtra(ASK, false))
+            else -> model.start(link, action, ask = intent.getBooleanExtra(ASK, false), retry = retry != null)
         }
         lifecycleScope.launch {
             // Only in front: Android ignores a share menu opened from the background, and the
@@ -178,7 +180,11 @@ class ShareActivity : ComponentActivity() {
                 is ShareEnd.Send -> notifications.showResult(notifications.readyToSend(
                     end.title, end.uris, end.mimeType, end.failed, end.reasons, notifications.picture(end.thumbnail), end.missing,
                 ))
-                is ShareEnd.Message -> notifications.showResult(notifications.failed(model.title, notifications.reason(end.res), notifications.picture(model.thumbnail)))
+                is ShareEnd.Message -> notifications.showResult(notifications.failed(
+                    model.title, notifications.reason(end.res), notifications.picture(model.thumbnail),
+                    tap = if (model.state.value is SheetState.Fetching) notifications.list() else null, // without a download there is nothing in the list
+                ))
+                ShareEnd.Retry -> retry()
                 else -> {}
             }
             finish()
@@ -212,7 +218,15 @@ class ShareActivity : ComponentActivity() {
             startActivity(SentFiles.shareMenu(this, end.uris, end.mimeType))
             slideAway()
         }
+        ShareEnd.Retry -> {
+            retry()
+            slideAway()
+        }
         ShareEnd.Close -> slideAway()
+    }
+
+    private fun retry() {
+        lifecycleScope.launch { Fetches.retry(this@ShareActivity, retry.orEmpty(), page = true) }
     }
 
     /** Ends the activity once the sheet is gone. */
@@ -234,6 +248,7 @@ class ShareActivity : ComponentActivity() {
     companion object {
         private const val TAG = "FerryShare"
         private const val ASK = "ask"
+        private const val RETRY = "retry"
 
         /** Hands [link] to "Ferry Save" or "Ferry Send" as if another app had shared it. */
         fun share(context: Context, link: String, action: ShareAction): Intent = Intent(Intent.ACTION_SEND).setType("text/plain")
@@ -242,5 +257,9 @@ class ShareActivity : ComponentActivity() {
 
         /** Shares [link] once more, but begins with the question about the account. Any app can send this, so it must never answer it. */
         fun ask(context: Context, link: String, action: ShareAction): Intent = share(context, link, action).putExtra(ASK, true)
+
+        /** Asks about the account and then tries the failed downloads with these [keys] again, all from [link]. */
+        fun retry(context: Context, link: String, keys: List<String>): Intent =
+            Intent(context, ShareActivity::class.java).putExtra(Intent.EXTRA_TEXT, link).putStringArrayListExtra(RETRY, ArrayList(keys))
     }
 }

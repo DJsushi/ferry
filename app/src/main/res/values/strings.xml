@@ -97,6 +97,12 @@
     <string name="file_deleted">File deleted</string>
     <string name="files_deleted">Files deleted</string>
     <string name="deleted_count">%d deleted</string>
+    <string name="failed_count">%d failed</string>
+    <string name="retrying_count">%d retrying</string>
+    <string name="not_downloaded">Not downloaded</string>
+    <string name="not_downloaded_count">%d not downloaded</string>
+    <string name="retry">Retry</string>
+    <string name="retry_all">Retry all</string>
     <string name="download_again">Download again</string>
     <string name="link_not_stored">Ferry didn\'t store this link yet. Share it again to get it back.</string>
     <string name="no_app_opens">No app can open this file</string>
@@ -162,6 +168,7 @@
     <string name="found_count">%d found</string>
     <string name="filter_sent">Sent</string>
     <string name="filter_deleted">Deleted</string>
+    <string name="filter_failed">Failed</string>
     <string name="clear_filters">Clear filters</string>
     <string name="nothing_found">Nothing found</string>
     <string name="first_of">The first %1$,d of %2$,d</string>

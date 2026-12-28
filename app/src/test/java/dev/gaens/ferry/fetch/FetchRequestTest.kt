@@ -25,6 +25,12 @@ class FetchRequestTest {
         assertEquals(request, FetchRequest.from(request.toData())) // WorkManager throws above 10 KB
     }
 
+    @Test fun `another try knows its share`() {
+        val request = FetchRequest(ShareAction.SAVE, choice, "https://example.com/list", picks = listOf(1), retryOf = -5)
+        assertEquals(request, FetchRequest.from(request.toData()))
+        assertNull(FetchRequest.from(request.copy(retryOf = null).toData()).retryOf)
+    }
+
     @Test fun `the only item of a link goes along`() {
         val request = FetchRequest.of(ShareAction.SEND, choice, "https://example.com/a", items.take(1), items.take(1))
         assertEquals("site 1", request.target?.id)

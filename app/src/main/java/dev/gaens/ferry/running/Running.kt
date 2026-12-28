@@ -36,6 +36,8 @@ data class RunningShare(
     val over: Boolean = false,
     /** The connection is gone, and the job waits for it. */
     val waiting: Boolean = false,
+    /** Another try of failed downloads, which shows in their rows. */
+    val retry: Boolean = false,
 ) {
     /** `Download.job` */
     val job get() = id.hashCode()
@@ -53,6 +55,15 @@ data class RunningShare(
     fun rows(files: List<Download>): List<Pair<RunningItem, Download?>> = left.map { item -> item to files.find { action == ShareAction.SAVE && item.id in it.ids } }
         .filter { (item, file) -> file != null || action == ShareAction.SEND || item.state != ItemState.DONE }
         .distinctBy { (item, file) -> file?.key ?: item.id }
+
+    /** Another try of these failed [downloads], before its job knows more. */
+    fun retrying(downloads: List<Download>) = copy(
+        title = if (downloads.size == 1) downloads[0].title else downloads[0].post, thumbnail = downloads[0].thumbnail,
+        items = downloads.map { RunningItem(it.item, it.title, it.thumbnail) }, retry = true,
+    )
+
+    /** What a retry fetches for this failed [download]. */
+    fun item(download: Download): RunningItem? = items.find { it.id in download.ids } ?: items.singleOrNull().takeIf { download.item == download.shared }
 
     fun name(context: Context) = title ?: left.singleOrNull()?.title ?: context.getString(R.string.items, left.size)
 }

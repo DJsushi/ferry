@@ -34,8 +34,8 @@ fun Context.progressText(number: Int, count: Int, size: Long?): String? = listOf
     size?.let { getString(R.string.about_size, Formatter.formatShortFileSize(this, it)) },
 ).joinToString(" · ").ifEmpty { null }
 
-/** The notifications of one fetch job, all under the job's own id. [link] is what it fetches. */
-class Notifications(private val context: Context, private val job: UUID, private val link: String = "") {
+/** The notifications of one fetch job, all under the job's own id. [link] is what it fetches. Of another try for a [share], its end and all taps belong to that one. */
+class Notifications(private val context: Context, private val job: UUID, private val link: String = "", val share: Int = job.hashCode()) {
     val id = job.hashCode()
     private val manager = channels(context)
 
@@ -68,15 +68,17 @@ class Notifications(private val context: Context, private val job: UUID, private
         ).joinToString(" · ")
         return result(title, listOf(details), android.R.drawable.stat_sys_download_done, picture).apply {
             if (uri != null) {
-                setContentIntent(PendingIntent.getActivity(context, id, viewFile(uri, mimeType), PendingIntent.FLAG_IMMUTABLE))
+                setContentIntent(PendingIntent.getActivity(context, share, viewFile(uri, mimeType), PendingIntent.FLAG_IMMUTABLE))
             }
         }.build()
     }
 
-    /** Tapping it opens the share's page. [failed] more items could not be fetched, for [reasons]. */
-    fun savedSeveral(title: String, uris: List<Uri>, failed: Int = 0, reasons: List<Int> = emptyList(), picture: Bitmap? = null, missing: List<String> = emptyList()): Notification = result(
+    /** Tapping it opens the share's page. [failed] more items could not be fetched, for [reasons]. [done] is a string resource. */
+    fun savedSeveral(
+        title: String, uris: List<Uri>, failed: Int = 0, reasons: List<Int> = emptyList(), picture: Bitmap? = null, missing: List<String> = emptyList(), done: Int = R.string.saved,
+    ): Notification = result(
         title,
-        listOfNotNull(failures(uris.size, failed, reasons), missing(failed, missing), "${context.getString(R.string.saved)} · ${contents(uris)}"),
+        listOfNotNull(failures(uris.size, failed, reasons), missing(failed, missing), "${context.getString(done)} · ${contents(uris)}"),
         if (failed == 0) android.R.drawable.stat_sys_download_done else android.R.drawable.stat_notify_error,
         picture,
     ).setContentIntent(openShare()).build()
@@ -95,18 +97,21 @@ class Notifications(private val context: Context, private val job: UUID, private
         )
             .setPriority(NotificationCompat.PRIORITY_HIGH) // Android 7, which has no channels
             .setContentIntent(PendingIntent.getActivity(
-                context, id, SentFiles.shareMenu(context, uris, mimeType).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE,
+                context, share, SentFiles.shareMenu(context, uris, mimeType).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE,
             ))
             .build()
 
-    /** Tapping it opens [tap], if there is something to do about it. */
+    /** Tapping it opens [tap]: [list], or what can be done about it. */
     fun failed(title: String, reason: String, picture: Bitmap? = null, tap: Intent? = null): Notification =
         result(title, listOf(reason), android.R.drawable.stat_notify_error, picture)
-            .setContentIntent(tap?.let { PendingIntent.getActivity(context, id, it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE) })
+            .setContentIntent(tap?.let { PendingIntent.getActivity(context, share, it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE) })
             .build()
 
+    /** Ferry's list, or the page of this share where it has several entries. */
+    fun list(): Intent = MainActivity.intent(context, share)
+
     private fun openShare() =
-        PendingIntent.getActivity(context, id, MainActivity.intent(context, id), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        PendingIntent.getActivity(context, share, list(), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
     /** "2 videos, 1 photo · 13 MB"; without the size when that of one file is unknown. */
     private fun contents(uris: List<Uri>): String {
@@ -137,12 +142,12 @@ class Notifications(private val context: Context, private val job: UUID, private
         .setOnlyAlertOnce(true) // the job and a sheet just left may both show the same end
 
     /** Under a tag, because WorkManager removes the progress notification of the same id at the end. */
-    fun showResult(notification: Notification) = show(notification, TAG)
+    fun showResult(notification: Notification) = show(notification, TAG, share)
 
     fun cancelProgress() = manager.cancel(id)
 
     /** Without the permission the job goes on, only unseen. */
-    fun show(notification: Notification, tag: String? = null) {
+    fun show(notification: Notification, tag: String? = null, id: Int = this.id) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
         ) manager.notify(tag, id, notification)

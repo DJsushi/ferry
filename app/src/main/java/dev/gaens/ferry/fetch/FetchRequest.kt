@@ -96,6 +96,8 @@ data class FetchRequest(
     val size: Long? = null,
     /** The user agreed to use the account for this share, and its one page is not used yet. */
     val page: Boolean = false,
+    /** For another try of failed downloads, which are [picks] or the whole [link]: the `Download.job` of their share. */
+    val retryOf: Int? = null,
 ) {
     fun toData(): Data = workDataOf(
         "action" to action.name,
@@ -115,6 +117,7 @@ data class FetchRequest(
         "picks" to picks.toIntArray(),
         "size" to (size ?: 0L),
         "page" to page,
+        "retryOf" to retryOf,
     )
 
     companion object {
@@ -145,6 +148,7 @@ data class FetchRequest(
             picks = data.getIntArray("picks")?.toList().orEmpty(),
             size = data.getLong("size", 0).takeIf { it > 0 },
             page = data.getBoolean("page", false),
+            retryOf = data.keyValueMap["retryOf"] as Int?,
         )
     }
 }

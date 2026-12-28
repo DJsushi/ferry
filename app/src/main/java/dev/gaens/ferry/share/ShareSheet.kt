@@ -114,11 +114,11 @@ sealed interface SheetState {
     data object Loading : SheetState
     /**
      * [downloaded] are the choices whose file Ferry already has, for each `MediaItem.id`. [done] are those it lists as downloaded for this action, also
-     * without a file; only a list that does not fit into one download needs them. While [loading], more [items] come in at the end.
+     * without a file, and [hopeless] the ids of those that failed for good; only a list that does not fit into one download needs these two. While [loading], more [items] come in at the end.
      */
     data class Ready(
         val items: List<MediaItem>, val offer: Offer, val downloaded: Map<String, Set<Choice>> = emptyMap(), val loading: Boolean = false,
-        val done: Map<String, Set<Choice>> = emptyMap(),
+        val done: Map<String, Set<Choice>> = emptyMap(), val hopeless: Set<String> = emptySet(),
     ) : SheetState {
         val item get() = items.first()
     }
@@ -287,8 +287,8 @@ fun SheetContent(
     val several = ready != null && ready.items.size > 1
     var choice by rememberSaveable(ready == null, saver = ChoiceSaver) { mutableStateOf(ready?.offer?.initial) }
     var rememberChoice by rememberSaveable { mutableStateOf(false) }
-    val done = remember(ready?.done, choice) {
-        { item: MediaItem -> ready?.done?.get(item.id)?.let { had -> (choice ?: ready.offer.initial).let { it in had || Options.fit(it, item.info) in had } } == true }
+    val done = remember(ready?.done, ready?.hopeless, choice) {
+        { item: MediaItem -> item.id in ready?.hopeless.orEmpty() || ready?.done?.get(item.id)?.let { had -> (choice ?: ready.offer.initial).let { it in had || Options.fit(it, item.info) in had } } == true }
     }
 
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp)) {

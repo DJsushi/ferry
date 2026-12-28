@@ -7,6 +7,7 @@ import dev.gaens.ferry.media.Options
 import dev.gaens.ferry.media.Quality
 import dev.gaens.ferry.share.ShareAction
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class RecentSearchTest {
@@ -61,6 +62,16 @@ class RecentSearchTest {
     }
 
     @Test fun `deleted ones without text`() = assertEquals(listOf("Rain"), find("", DELETED))
+
+    @Test fun `failed ones have a chip, count as neither sent nor saved, and are found by their title`() {
+        val failed = ferry.copy(item = "f", title = "Storm", location = null, failed = Failed(Reason.NO_ANSWER))
+        assertEquals(listOf("Storm"), find("", MISSING, files = all + failed))
+        assertEquals("both show all without a file", listOf("Rain", "Storm"), find("", MISSING, DELETED, files = all + failed))
+        assertEquals(listOf("Storm"), find("storm", files = all + failed))
+        assertFalse("Storm" in find("", sent, files = all + failed) + find("", saved, files = all + failed))
+        assertEquals(listOf(DELETED, MISSING), chips(all + failed).filter { it.kind == Kind.FILE })
+        assertFalse(MISSING in chips(all))
+    }
 
     @Test fun `text and chip`() = assertEquals(listOf("Harbour Lights"), find("harbour", spotify))
 

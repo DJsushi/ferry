@@ -695,7 +695,7 @@ class RecentDownloadsTest {
         }
         reopened {
             assertEquals(setOf(job), it.retries())
-            it.endRetry(setOf(job), "a")
+            it.endRetry(setOf(job), listOf("a"))
             assertEquals(listOf("b"), it.retried(job).map { d -> d.item })
             it.endRetry(setOf(job))
             assertEquals(failures.toSet(), it.failures().toSet())

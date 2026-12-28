@@ -46,6 +46,8 @@ sealed interface ShareEnd {
         val title: String, val uris: List<Uri>, val mimeType: String, val failed: Int = 0, val reasons: List<Int> = emptyList(), val thumbnail: String? = null,
         val missing: List<String> = emptyList(),
     ) : ShareEnd
+    /** Try the failed downloads again, now with the account. */
+    data object Retry : ShareEnd
     data object Close : ShareEnd
 }
 
@@ -59,6 +61,8 @@ class ShareViewModel(
     private val downloaded: suspend (items: Set<String>) -> Map<String, Set<Choice>> = { emptyMap() },
     /** The choices that Ferry lists as downloaded for this action, with or without a file. */
     private val done: suspend (items: Set<String>, ShareAction) -> Map<String, Set<Choice>> = { _, _ -> emptyMap() },
+    /** Those that failed with this action for a reason that another try would not change. */
+    private val hopeless: suspend (items: Set<String>, ShareAction) -> Set<String> = { _, _ -> emptySet() },
     private val links: ReadLinks? = null,
     /** The link as [links] knows it. */
     private val canonical: suspend (SharedLink) -> SharedLink = { it },
@@ -82,6 +86,8 @@ class ShareViewModel(
     private var reading: Job? = null
     /** A default whose link is still being read here, so that no job knows of it yet. */
     private var unread: Choice? = null
+    /** Only the question about the account, for another try of failed downloads. Their job then opens the page. */
+    private var retry = false
     /** Whether this share may still open its one page with the account. */
     private var page = false
     val url: String get() = link.url
@@ -92,14 +98,16 @@ class ShareViewModel(
     val title: String get() = fetching?.let { (if (it.count > 1) it.item?.post else null) ?: it.item?.info?.title } ?: link.site
     val thumbnail: String? get() = fetching?.item?.info?.thumbnail
 
-    /** With [ask] the link is known to need an account, and the question comes first. */
-    fun start(link: SharedLink, action: ShareAction, ask: Boolean = false) {
+    /** With [ask] the link is known to need an account, and the question comes first. With [retry] nothing comes after it. */
+    fun start(link: SharedLink, action: ShareAction, ask: Boolean = false, retry: Boolean = false) {
         if (::link.isInitialized) return
         this.link = link
         this.action = action
+        this.retry = retry
         reading = viewModelScope.launch {
             if (ask && accounts != null) return@launch needAccount(accounts)
             page = accounts != null && site?.let { withContext(Dispatchers.IO) { !accounts.asks(it) } } == true
+            if (retry && accounts != null) return@launch needAccount(accounts)
             val default = defaults.get(link.site, action)
             if (default != null && action == ShareAction.SAVE && link.holdsOne) {
                 end.value = ShareEnd.Save(FetchRequest(action, default, link.url, page = page)) // the job reads the link
@@ -212,6 +220,10 @@ class ShareViewModel(
     }
 
     private suspend fun readWithAccount(accounts: Accounts) {
+        if (retry) {
+            end.value = ShareEnd.Retry
+            return
+        }
         val default = defaults.get(link.site, action)
         state.value = SheetState.Loading // also with a default: nothing would go on if the user closed the sheet now
         val address = canonical(link)
@@ -254,7 +266,8 @@ class ShareViewModel(
         val before = (state.value as? SheetState.Ready)?.downloaded.orEmpty()
         val long = items.size > MAX_PICKS
         val done = if (long || loading) done(items.ids(), action) else emptyMap()
-        return SheetState.Ready(items, offer.copy(initial = initial), if (long) before else downloaded(items.ids()), loading, done)
+        val hopeless = if (long || loading) hopeless(items.ids(), action) else emptySet()
+        return SheetState.Ready(items, offer.copy(initial = initial), if (long) before else downloaded(items.ids()), loading, done, hopeless)
     }
 
     private suspend fun keep(address: SharedLink, items: List<MediaItem>) {

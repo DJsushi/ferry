@@ -39,12 +39,12 @@ fun RunningRow(share: RunningShare, modifier: Modifier, onClick: (() -> Unit)?, 
     Running(modifier, share.left.map { it.thumbnail }.ifEmpty { listOf(share.thumbnail) }, share.name(context), details, share.percent, bar = true, onClick = onClick, onCancel = onCancel)
 }
 
-/** An item on the page of its [share], called [title], as long as there is no file to show. Paler until it is its turn. */
+/** An [item] called [title], as long as there is no file to show. Paler until it is its turn. With [noNetwork] its job waits for the connection. */
 @Composable
-fun RunningRow(share: RunningShare, item: RunningItem, title: String, modifier: Modifier, onCancel: () -> Unit) {
+fun RunningRow(noNetwork: Boolean, item: RunningItem, title: String, modifier: Modifier, onCancel: () -> Unit) {
     val state = when (item.state) {
         ItemState.WAITING -> R.string.waiting
-        ItemState.FETCHING -> if (share.waiting) R.string.waiting_for_connection else R.string.downloading
+        ItemState.FETCHING -> if (noNetwork) R.string.waiting_for_connection else R.string.downloading
         ItemState.DONE -> R.string.done
         ItemState.FAILED, ItemState.CANCELLED -> R.string.fetch_failed // a cancelled one has no row
     }

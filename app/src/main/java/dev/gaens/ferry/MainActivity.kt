@@ -75,6 +75,10 @@ class MainActivity : ComponentActivity() {
             val engine by model.engine.collectAsState()
             Tabs(
                 recent = {
+                    LifecycleStartEffect(Unit) {
+                        Fetches.listOnScreen = true
+                        onStopOrDispose { Fetches.listOnScreen = false }
+                    }
                     RecentScreen(
                         downloads?.first.takeIf { grouped != null }, grouped ?: true,
                         onGrouped = { lifecycleScope.launch { recent.setGrouped(it) } },
@@ -86,6 +90,9 @@ class MainActivity : ComponentActivity() {
                         onAgain = { link, action -> startActivity(ShareActivity.share(this, link, action)) },
                         asked = asked, onAsked = { asked = null },
                         running = downloads?.second.orEmpty(), onCancel = { Fetches.cancel(this, it.id) }, onCancelItem = { share, item -> Running.cancel(share.id, item) },
+                        onRetry = ::retry,
+                        onSignIn = { startActivity(ShareActivity.ask(this, it.shared!!, it.action)) },
+                        onCancelRetry = { lifecycleScope.launch { Fetches.cancelRetry(this@MainActivity, it) } },
                     )
                 },
                 settings = {
@@ -124,6 +131,16 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         lifecycleScope.launch { recent.clean() } // a saved file may have been deleted in the gallery
+        lifecycleScope.launch { Fetches.endLostRetries(this@MainActivity) }
+    }
+
+    /** Tries these [failed] downloads of one share again, after the question about the account where that is needed. */
+    private fun retry(failed: List<Download>) {
+        lifecycleScope.launch {
+            val keys = failed.map { it.key }
+            if (Fetches.needsAccount(this@MainActivity, failed)) startActivity(ShareActivity.retry(this@MainActivity, failed[0].shared!!, keys))
+            else Fetches.retry(this@MainActivity, keys)
+        }
     }
 
     private fun open(download: Download) = try {

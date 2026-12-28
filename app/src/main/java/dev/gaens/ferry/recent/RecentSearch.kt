@@ -12,10 +12,11 @@ enum class Kind { TYPE, ACTION, FILE, SITE }
 data class Chip(val kind: Kind, val value: String)
 
 val DELETED = Chip(Kind.FILE, "DELETED")
+val MISSING = Chip(Kind.FILE, "FAILED")
 
 /** From left to right. The sites follow. */
 private val CHIPS = listOf(MediaType.VIDEO, MediaType.AUDIO, MediaType.PHOTO).map { Chip(Kind.TYPE, it.name) } +
-    listOf(ShareAction.SEND, ShareAction.SAVE).map { Chip(Kind.ACTION, it.name) } + DELETED
+    listOf(ShareAction.SEND, ShareAction.SAVE).map { Chip(Kind.ACTION, it.name) } + DELETED + MISSING
 
 /** The matched parts of the title of a file and of that of its post. */
 data class Marks(val title: List<IntRange>, val post: List<IntRange>)
@@ -34,7 +35,10 @@ class RecentSearch(private val files: List<Download>) {
     private val search = Search(files.mapIndexed { i, it -> listOf(it.title, it.post.orEmpty(), it.artist.orEmpty(), it.site, apps[i].orEmpty()) })
     /** All that each file fits. */
     private val chips = files.mapIndexed { i, it ->
-        setOfNotNull(Chip(Kind.TYPE, it.choice.type.name), Chip(Kind.ACTION, it.action.name), DELETED.takeIf { _ -> it.gone }, Chip(Kind.SITE, apps[i] ?: it.site))
+        setOfNotNull(
+            Chip(Kind.TYPE, it.choice.type.name), if (it.failed != null) MISSING else Chip(Kind.ACTION, it.action.name), // nothing was sent or saved
+            DELETED.takeIf { _ -> it.gone }, Chip(Kind.SITE, apps[i] ?: it.site),
+        )
     }
     private val counts = chips.flatten().groupingBy { it }.eachCount()
 
