@@ -307,7 +307,7 @@ class ShareViewModel(
     private suspend fun follow(item: MediaItem?, count: Int, request: FetchRequest) {
         send(id, request).collect {
             when (it) {
-                is FetchState.Running -> state.value = SheetState.Fetching(item, it.percent, count)
+                is FetchState.Running -> state.value = SheetState.Fetching(item, it.percent, count, it.waiting)
                 is FetchState.Done -> end.value = ShareEnd.Send(it.title, it.uris, it.mimeType, it.failed, it.reasons, it.thumbnail, it.missing)
                 is FetchState.Failed -> if (it.loginNeeded && accounts != null) {
                     // A finished job's id cannot be used again.

@@ -18,8 +18,8 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 
 sealed interface FetchState {
-    /** A null [percent] means there is nothing to count: waiting, joining or converting. */
-    data class Running(val percent: Int?) : FetchState
+    /** A null [percent] means there is nothing to count: waiting, joining or converting. While [waiting] the connection is gone. */
+    data class Running(val percent: Int?, val waiting: Boolean = false) : FetchState
     /** [failed] counts the picked items that are not among [uris], and [reasons] says why, as string resources. */
     data class Done(
         val title: String, val uris: List<Uri>, val mimeType: String, val failed: Int = 0, val reasons: List<Int> = emptyList(), val thumbnail: String? = null,
@@ -74,6 +74,6 @@ object Fetches {
             info.outputData.getInt(FetchWorker.ERROR, R.string.fetch_failed), info.outputData.getBoolean(FetchWorker.LOGIN_NEEDED, false),
         )
         WorkInfo.State.CANCELLED -> FetchState.Cancelled
-        else -> FetchState.Running(info.progress.getInt(FetchWorker.PERCENT, -1).takeIf { it >= 0 })
+        else -> FetchState.Running(info.progress.getInt(FetchWorker.PERCENT, -1).takeIf { it >= 0 }, info.progress.getBoolean(FetchWorker.WAITING, false))
     }
 }

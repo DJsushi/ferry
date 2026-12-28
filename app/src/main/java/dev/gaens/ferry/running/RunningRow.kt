@@ -35,16 +35,16 @@ import dev.gaens.ferry.recent.Pictures
 @Composable
 fun RunningRow(share: RunningShare, modifier: Modifier, onClick: (() -> Unit)?, onCancel: () -> Unit) {
     val context = LocalContext.current
-    val details = context.progressText(share.number, share.left.size, share.size) ?: if (share.items.isEmpty()) stringResource(R.string.reading_link) else share.site
+    val details = if (share.waiting) stringResource(R.string.waiting_for_connection) else context.progressText(share.number, share.left.size, share.size) ?: if (share.items.isEmpty()) stringResource(R.string.reading_link) else share.site
     Running(modifier, share.left.map { it.thumbnail }.ifEmpty { listOf(share.thumbnail) }, share.name(context), details, share.percent, bar = true, onClick = onClick, onCancel = onCancel)
 }
 
-/** An item on the page of its share, called [title], as long as there is no file to show. Paler until it is its turn. */
+/** An item on the page of its [share], called [title], as long as there is no file to show. Paler until it is its turn. */
 @Composable
-fun RunningRow(item: RunningItem, title: String, modifier: Modifier, onCancel: () -> Unit) {
+fun RunningRow(share: RunningShare, item: RunningItem, title: String, modifier: Modifier, onCancel: () -> Unit) {
     val state = when (item.state) {
         ItemState.WAITING -> R.string.waiting
-        ItemState.FETCHING -> R.string.downloading
+        ItemState.FETCHING -> if (share.waiting) R.string.waiting_for_connection else R.string.downloading
         ItemState.DONE -> R.string.done
         ItemState.FAILED, ItemState.CANCELLED -> R.string.fetch_failed // a cancelled one has no row
     }

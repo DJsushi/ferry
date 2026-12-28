@@ -34,6 +34,8 @@ data class RunningShare(
     val percent: Int? = null,
     /** The user cancelled the last item that was not done, which ends the share. */
     val over: Boolean = false,
+    /** The connection is gone, and the job waits for it. */
+    val waiting: Boolean = false,
 ) {
     /** `Download.job` */
     val job get() = id.hashCode()

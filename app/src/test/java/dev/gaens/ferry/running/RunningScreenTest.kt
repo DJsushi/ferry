@@ -133,6 +133,17 @@ class RunningScreenTest {
         assertEquals(listOf("cancel soundcloud.com"), events)
     }
 
+    @Test fun `while the connection is gone the row and the item say that Ferry waits`() {
+        val share = share(DONE, FETCHING, WAITING).copy(waiting = true)
+        show(share, files = share.files(1) + old)
+        text("A set").assertTextContains("Waiting for connection").assert(hasContentDescription("30%"))
+        text("A set").performClick()
+        text("Song 2").assertTextContains("Waiting for connection")
+        text("Song 3").assertTextContains("Waiting")
+        running = listOf(share.copy(waiting = false))
+        text("Song 2").assertTextContains("Downloading")
+    }
+
     @Test fun `when a save ends its row is a normal one below today`() {
         val share = share(DONE, FETCHING)
         show(share, files = share.files(1) + old)

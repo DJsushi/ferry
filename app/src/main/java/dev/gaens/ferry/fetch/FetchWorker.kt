@@ -4,6 +4,8 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.ServiceInfo
 import android.graphics.Bitmap
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.util.Log
@@ -27,6 +29,7 @@ import dev.gaens.ferry.media.MediaType
 import dev.gaens.ferry.media.Options
 import dev.gaens.ferry.media.SizeEstimate
 import dev.gaens.ferry.recent.Download
+import dev.gaens.ferry.recent.Reason
 import dev.gaens.ferry.recent.RecentDownloads
 import dev.gaens.ferry.resolve.LoginNeeded
 import dev.gaens.ferry.resolve.MediaItem
@@ -62,6 +65,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Fetches the items of one share, one after another, in a folder of its own, which is gone when the job ends, however it ends.
@@ -82,8 +86,14 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
     private var page = false
     /** What that page told, for all items. */
     private var pageRead: kotlin.Result<List<MediaItem>>? = null
+    /** What it is to fetch, once it has read the link. */
+    private var picks = emptyList<Pick>()
     /** What this job has so far. */
     private val fetched = mutableListOf<Fetched>()
+    /** Why it asks for nothing more. */
+    private var stop: Exception? = null
+    /** How often the site refused since the last download. */
+    private var refusals = 0
 
     /** [page] is its own where a playlist told it. */
     private class Pick(val target: FetchTarget, val choice: Choice, val size: Long?, val listed: Boolean = false, val post: String? = null, val page: String? = null)
@@ -94,6 +104,8 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         var ids = known?.ids ?: listOf(target.id)
         /** Its record, once it is saved. */
         var saved: Download? = null
+        /** Its place among the picks. */
+        var place = 0
     }
     /** [download] is null when Ferry could not find the saved file again. */
     private class Delivered(val uri: Uri?, val mimeType: String, val choice: Choice, val download: Download?, val undo: () -> Unit = {})
@@ -111,7 +123,7 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
             Notifications.cancelResult(applicationContext, notifications.id) // of a run that Android stopped
             foreground(title())
             dir.deleteRecursively() // left over when the process died and WorkManager runs the job again
-            val picks = picks(request, link)
+            picks = connected { picks(request, link) }
             val without = withContext(Dispatchers.IO) { if (cancelled.exists()) cancelled.readLines() else emptyList() }
             val items = picks.map { it.target.run { RunningItem(id, title, thumbnail, it.size, if (id in without) ItemState.CANCELLED else ItemState.WAITING) } }
             val read = share.copy(title = if (picks.size == 1) picks[0].target.title else picks[0].post, thumbnail = picks[0].target.thumbnail, items = items, over = items.none { it.open })
@@ -123,11 +135,13 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
             reporting { progress ->
                 picks.forEachIndexed { i, pick ->
                     val end = attempt(failures) {
-                        val item = unlessCancelled(i) { fetch(pick, i, request.action, link) { progress(i, it) } }
+                        val item = unlessCancelled(i) { connected { fetch(pick, i, request.action, link) { progress(i, it) } } }
                         if (item == null) return@attempt ItemState.CANCELLED
+                        if (item !in fetched && item.known == null) refusals = 0
                         // From here on it is too late to cancel the item.
                         if (item in fetched) item.saved?.let { recent.record(it.copy(others = item.ids.drop(1))) }
                         else {
+                            item.place = i
                             // Not to be stopped halfway: Ferry would not know the file and save it again.
                             if (saves) withContext(NonCancellable) { delivered += save(item, request.choice, link, picks[0].post, i, start - i) }
                             fetched += item
@@ -135,6 +149,7 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
                         ItemState.DONE
                     } ?: ItemState.FAILED
                     if (end == ItemState.FAILED && named) missing += pick.target.title
+                    if (end == ItemState.FAILED && Reason.of(failures.last()) == Reason.REFUSED && ++refusals == REFUSALS) stop = failures.last()
                     if (saves || end == ItemState.CANCELLED) File(dir, "$i").deleteRecursively()
                     Running.update(id, i) { it.copy(state = end) }
                     if (end == ItemState.DONE) Running.update(id) { it.copy(over = false) } // the cancel came too late
@@ -190,6 +205,42 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
             currentCoroutineContext().ensureActive()
             if (gone()) null else throw e
         }
+    }
+
+    /** Waits for the connection when [step] fails without one, and then does it again. */
+    private suspend fun <T> connected(step: suspend () -> T): T {
+        while (true) try {
+            return step()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (e === stop || online(applicationContext)) throw e
+            Log.w(TAG, "waiting for the connection", e)
+            if (!awaitConnection()) throw ShareFailure(R.string.no_network, e).also { stop = it }
+        }
+    }
+
+    /** False when it stays away. */
+    private suspend fun awaitConnection(): Boolean {
+        Running.update(id) { it.copy(waiting = true) }
+        // Later the reporter tells it.
+        if (picks.isEmpty()) tell(0, applicationContext.getString(R.string.waiting_for_connection))
+        val back = try {
+            withTimeoutOrNull(patience) {
+                while (!online(applicationContext)) delay(1000)
+                true
+            } ?: false
+        } finally {
+            Running.update(id) { it.copy(waiting = false) }
+        }
+        if (picks.isEmpty()) tell(null, null)
+        return back
+    }
+
+    /** Shows how far the job is, in the sheet and in the notification. */
+    private suspend fun tell(percent: Int?, text: String?, picture: Bitmap? = null, title: String = title()) {
+        setProgress(workDataOf(PERCENT to (percent ?: -1), WAITING to share.waiting))
+        notifications.show(notifications.progress(title, percent, text, picture))
     }
 
     private suspend fun picks(request: FetchRequest, link: SharedLink): List<Pick> {
@@ -252,15 +303,16 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         val reporter = launch {
             launch { picture.value = notifications.picture(share.thumbnail) }
             launch { Running.shares.map { share.items.filter { it.state == ItemState.CANCELLED }.map { it.id } }.distinctUntilChanged().collect(::note) }
-            val texts = Running.shares.map { title() to share.run { notifications.progressText(number, left.size, size) } }.distinctUntilChanged()
+            val texts = Running.shares.map {
+                title() to share.run { if (waiting) applicationContext.getString(R.string.waiting_for_connection) else notifications.progressText(number, left.size, size) }
+            }.distinctUntilChanged()
             combine(progress, texts, picture, ::Triple).conflate().collect { (at, texts, picture) ->
                 val (item, percent) = at
                 // Also when the user cancelled an item, and not with how far the one before was.
-                val overall = share.run { all.percent(number - 1, percent.takeIf { items.getOrNull(item)?.state == ItemState.FETCHING }, left.size) }
+                val overall = share.run { all.percent(number - 1, percent.takeIf { items.getOrNull(item)?.state == ItemState.FETCHING }, left.size) ?: 0.takeIf { waiting } } // the bar stands still
                 Running.update(id) { it.copy(percent = overall) }
                 Running.update(id, item) { it.copy(percent = percent) }
-                setProgress(workDataOf(PERCENT to (overall ?: -1)))
-                notifications.show(notifications.progress(texts.first, overall, texts.second, picture))
+                tell(overall, texts.second, picture, texts.first)
                 delay(500) // Android drops notification updates that come faster
             }
         }
@@ -279,6 +331,7 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         progress(null)
         sameSong(pick)?.let { return it }
         reuse(pick, action)?.let { return it }
+        stop?.let { throw it }
         if (pick.listed) {
             val item = item(applicationContext, pick.target.url, link.site)
             return fetch(Pick(FetchTarget.of(item), Options.fit(pick.choice, item.info), pick.size, page = pick.page), number, action, link, progress)
@@ -389,7 +442,7 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         }
         val now = System.currentTimeMillis()
         // The first pick counts as used last, so the list and the share menu keep the post's order.
-        recent.add(delivered.mapNotNull { it.download }.mapIndexed { i, it -> it.copy(used = now - i, post = post, place = i).asked(asked) }, now, ShareAction.SEND)
+        recent.add(delivered.mapNotNull { it.download }.mapIndexed { i, it -> it.copy(used = now - i, post = post).asked(asked) }, now, ShareAction.SEND)
         return delivered
     }
 
@@ -398,7 +451,7 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         val shared = link.withoutTracking().url
         val own = known?.link ?: item.page ?: shared
         if (known != null && (action == ShareAction.SEND || known.action == ShareAction.SAVE)) {
-            return Delivered(known.uri(applicationContext), known.mimeType, known.choice, known.copy(others = item.ids.drop(1), link = own, shared = shared, artist = item.artist))
+            return Delivered(known.uri(applicationContext), known.mimeType, known.choice, known.copy(place = item.place, others = item.ids.drop(1), link = own, shared = shared, artist = item.artist))
         }
         val type = item.choice.type
         val file = item.file
@@ -425,7 +478,7 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         }
         val download = location?.let {
             Download(
-                item.ids[0], item.target.title, link.site, item.target.thumbnail, item.choice, action, 0, it, mimeType, notifications.id,
+                item.ids[0], item.target.title, link.site, item.target.thumbnail, item.choice, action, 0, it, mimeType, notifications.id, place = item.place,
                 song = item.song, others = item.ids.drop(1), link = own, shared = shared, artist = item.artist,
                 first = if (known != null) known.first else System.currentTimeMillis(),
             )
@@ -452,6 +505,8 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
 
     companion object {
         private const val TAG = "FerryFetch"
+        /** After so many in a row the site means it. */
+        private const val REFUSALS = 5
         /** The seam that lets tests run whole jobs without the engine. */
         internal var ytDlp: suspend (Context, args: List<String>, onLine: (String) -> Unit) -> Unit = { context, args, onLine ->
             Engine.run(context) { it.execute(YoutubeDLRequest(emptyList<String>()).addCommands(args)) { _, _, line -> onLine(line) } }
@@ -461,10 +516,17 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         internal var resolve: suspend (Context, SharedLink) -> List<MediaItem> = { context, link -> Resolver.resolve(context, link) }
         /** Reading what is only listed so far, when it is its turn. */
         internal var item: suspend (Context, url: String, site: String) -> MediaItem = { context, url, site -> Resolver.item(context, url, site) }
+        /** Whether Android has a network with internet access: a seam too, as is how long a job waits for one. */
+        internal var online: (Context) -> Boolean = { context ->
+            context.getSystemService(ConnectivityManager::class.java).run { getNetworkCapabilities(activeNetwork) }?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+        }
+        internal var patience = 10 * 60_000L
         internal var withAccount: suspend (Context, SharedLink) -> List<MediaItem> = { context, link -> Resolver.withAccount(context, link) }
 
         /** Progress data: 0-100, or -1 while there is nothing to count. */
         const val PERCENT = "percent"
+        /** Whether it waits for the connection. */
+        const val WAITING = "waiting"
         /** Output data of a failed job: the string resource with the reason. */
         const val ERROR = "error"
         /** Whether the reason is that it needs an account. */

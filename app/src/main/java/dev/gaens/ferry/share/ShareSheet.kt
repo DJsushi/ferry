@@ -124,9 +124,9 @@ sealed interface SheetState {
     }
     /**
      * No choices, only progress and cancel. [item] is null while a send with a site default still
-     * reads the link, and the first of [count]; a null [percent] means it cannot be counted.
+     * reads the link, and the first of [count]; a null [percent] means it cannot be counted. While [waiting] the connection is gone.
      */
-    data class Fetching(val item: MediaItem?, val percent: Int?, val count: Int = 1) : SheetState
+    data class Fetching(val item: MediaItem?, val percent: Int?, val count: Int = 1, val waiting: Boolean = false) : SheetState
     /** The post needs an account, and the user decides whether Ferry may use it. */
     data class Login(val ask: Ask, val site: Site) : SheetState
     data object Closed : SheetState
@@ -341,6 +341,12 @@ fun SheetContent(
         }
         Fade(state is SheetState.Fetching, Modifier.padding(top = 8.dp), resize = true) { fetching ->
             if (fetching) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Appear((state as? SheetState.Fetching)?.waiting == true) {
+                    Text(
+                        stringResource(R.string.waiting_for_connection), Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 val bar = Modifier.fillMaxWidth().padding(vertical = 8.dp)
                 val percent = (state as? SheetState.Fetching)?.percent
                 // Progress arrives in steps; Material's own spring lets the bar glide between them.

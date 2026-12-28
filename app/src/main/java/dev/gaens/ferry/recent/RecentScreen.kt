@@ -419,7 +419,7 @@ fun RecentScreen(
                             if (page != null && share == null) item { key(now) { Dates(page!!.files, moving()) } }
                             if (share != null) items(share.rows(page!!.files), key = { (item, file) -> file?.key ?: item.id }) { (item, file) ->
                                 if (file != null) row(file.key, listOf(file), false)
-                                else RunningRow(item, item.title.ifBlank { stringResource(R.string.item_number, share.items.indexOf(item) + 1, share.items.size) }, moving()) { onCancelItem(share, item.id) }
+                                else RunningRow(share, item, item.title.ifBlank { stringResource(R.string.item_number, share.items.indexOf(item) + 1, share.items.size) }, moving()) { onCancelItem(share, item.id) }
                             } else for ((header, rows) in parts) {
                                 if (header != null) stickyHeader(header) { Header(context.header(rows[0].second.used(), now), moving()) }
                                 items(rows, key = { (key) -> key }) { (key, files) -> row(key, files, header != null) }

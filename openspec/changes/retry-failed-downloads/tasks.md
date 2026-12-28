@@ -9,18 +9,18 @@
 
 - [x] 2.1 Give each reason a fixed name and its offer in one table; verify unit tests written first: every message a failure can carry is in the table, an unknown name reads as "The download failed" with "Retry"
 - [x] 2.2 Recognize YouTube's refusals, with a message of their own; verify unit tests written first on the engine's real output, and that a private video still counts as private
-- [ ] 2.3 Stop after five refusals in a row; verify tests of `FetchWorker` written first: blocked in the middle, now and then, items already downloaded still handed over
+- [x] 2.3 Stop after five refusals in a row; verify tests of `FetchWorker` written first: blocked in the middle, now and then, items already downloaded still handed over
 
 ## 3. Keeping failures
 
 - [x] 3.1 Store failures beside the downloads, with removal and undo; verify unit tests written first: older records still read, never in "already downloaded", reuse or a send, still there after the period, replaced by a second failure, gone with the download, in place of a grey entry of the same item
 - [ ] 3.2 Record failures from the job, for single items, items of a post and links that could not be read; verify tests of `FetchWorker` written first, also that a cancel and a login needed on screen record nothing, and that nothing is recorded before the job ends
-- [ ] 3.3 Number the files of a send by their pick; verify a test written first: the second of three fails, the third keeps its place
+- [x] 3.3 Number the files of a send by their pick; verify a test written first: the second of three fails, the third keeps its place
 
 ## 4. Waiting for the connection
 
-- [ ] 4.1 Wait up to ten minutes and go on with the same item, with the text in the notification and the sheet; verify tests of `FetchWorker` with a fake network written first: back in time, not back, cancelled while waiting, a failure with a network
-- [ ] 4.2 On the emulator, turn on airplane mode during a save of several items and during a send with the sheet open, and turn it off again; verify that both go on
+- [x] 4.1 Wait up to ten minutes and go on with the same item, with the text in the notification and the sheet; verify tests of `FetchWorker` with a fake network written first: back in time, not back, cancelled while waiting, a failure with a network
+- [x] 4.2 On the emulator, turn on airplane mode during a save of several items and during a send with the sheet open, and turn it off again; verify that both go on
 
 ## 5. Retry
 

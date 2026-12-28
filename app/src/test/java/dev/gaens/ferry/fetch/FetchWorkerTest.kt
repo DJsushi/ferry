@@ -177,8 +177,12 @@ class FetchWorkerTest {
         media.names.clear()
         media.before = {}
         ReadLinks.of(app).put(link, items)
+        FetchWorker.online = { online }
     }
 
+    private var online = true
+    private val network = FetchWorker.online
+    private val patience = FetchWorker.patience
     private val engine = FetchWorker.ytDlp
     private val resolver = FetchWorker.resolve
     private val account = FetchWorker.withAccount
@@ -189,6 +193,8 @@ class FetchWorkerTest {
         FetchWorker.resolve = resolver
         FetchWorker.withAccount = account
         FetchWorker.item = item
+        FetchWorker.online = network
+        FetchWorker.patience = patience
         server.close()
         forgetFolders()
     }
@@ -380,6 +386,123 @@ class FetchWorkerTest {
     @Test fun `a send tells the sheet which songs are missing`() = runBlocking {
         val result = fetchSongs(songs.take(5), ShareAction.SEND).doWork()
         assertEquals(listOf("Song 4"), result.outputData.getStringArray(FetchWorker.MISSING)!!.toList())
+    }
+
+    // A site that refuses
+
+    /** YouTube refuses the songs with these [numbers]. */
+    private fun refuse(numbers: Iterable<Int>) {
+        val works = FetchWorker.item
+        FetchWorker.item = { context, url, site ->
+            if (url.substringAfterLast('/').toInt() in numbers) { matched += url; throw ShareFailure(R.string.refused) }
+            works(context, url, site)
+        }
+    }
+    private fun numbers() = matched.map { it.substringAfterLast('/').toInt() }
+
+    @Test fun `after five refusals in a row the job asks for nothing more`() = runBlocking {
+        val worker = fetchSongs()
+        refuse(3..10)
+        assertEquals(Result.success(), worker.doWork())
+        assertEquals((1..7).toList(), numbers())
+        assertEquals(listOf("Song 1", "Song 2"), listed().map { it.title })
+        assertEquals(listOf("8 of 10 couldn't be downloaded. YouTube refuses downloads for now. Try again later."), told())
+    }
+
+    @Test fun `refusals now and then do not stop the job, a download starts the count anew`() = runBlocking {
+        val worker = fetchSongs()
+        refuse(setOf(1, 2, 3, 5, 7, 8, 9, 10)) // and song 4 has no match
+        worker.doWork()
+        assertEquals((1..10).toList(), numbers())
+        assertEquals(listOf("Song 6"), listed().map { it.title })
+    }
+
+    @Test fun `what Ferry has already is still saved and sent after a stop`() = runBlocking {
+        for (action in ShareAction.entries) {
+            fetchSongs(listOf(songs[8]), action).doWork()
+            matched.clear()
+            val worker = fetchSongs(action = action)
+            refuse(1..10)
+            assertEquals(Result.success().javaClass, worker.doWork().javaClass)
+            assertEquals((1..5).toList(), numbers())
+            assertEquals(listOf("Song 9"), recent.handedOver(worker.id.hashCode()).map { it.title })
+            recent.remove(listed())
+        }
+    }
+
+    @Test fun `a send keeps the places of what arrived`() = runBlocking {
+        server.before = { if (it == "2") throw IOException("gone") }
+        worker(ShareAction.SEND).doWork()
+        assertEquals(listOf("Photo 1" to 0, "Photo 3" to 2), listed().map { it.title to it.place })
+    }
+
+    // Waiting for the connection
+
+    /** The connection drops when the picture 2 is asked for, and comes back when [back] says so. */
+    private fun dropsAt2(back: () -> Boolean) {
+        FetchWorker.resolve = { _, _ -> throw ShareFailure(R.string.no_network) }
+        var dropped = false
+        server.before = {
+            if (it == "2" && !dropped) { dropped = true; online = false }
+            if (!online) throw IOException("gone") // Java asks once more by itself
+        }
+        FetchWorker.online = { online = online || back(); online }
+    }
+
+    @Test fun `once the connection is back the job goes on with the same item, and says that it waits`() = runBlocking {
+        for (action in ShareAction.entries) {
+            val id = UUID.randomUUID()
+            var texts = emptyList<String>()
+            dropsAt2 { texts = told(); "Waiting for connection" in texts && Running.find(id)!!.run { waiting && percent == 33 } }
+            assertEquals(Result.success().javaClass, withTimeout(10_000) { worker(action, id).doWork() }.javaClass)
+            assertEquals(3, recent.handedOver(id.hashCode()).size)
+            assertEquals(listOf("Waiting for connection"), texts)
+            recent.remove(listed())
+            app.getSystemService(NotificationManager::class.java).cancelAll()
+        }
+    }
+
+    @Test fun `when it stays away the items that are left have failed, and none is tried`() = runBlocking {
+        FetchWorker.patience = 100
+        dropsAt2 { false }
+        assertEquals(Result.success(), worker(ShareAction.SAVE).doWork())
+        assertEquals(setOf("1", "2"), server.asked.toSet())
+        assertEquals(listOf("Photo 1"), listed().map { it.title })
+        assertEquals(listOf("2 of 3 couldn't be downloaded. No internet connection"), told())
+    }
+
+    @Test fun `a cancel while it waits ends the job as any other`() = runBlocking {
+        val id = UUID.randomUUID()
+        val waits = CompletableDeferred<Unit>()
+        dropsAt2 { if (Running.find(id)?.waiting == true) waits.complete(Unit); false }
+        val job = launch(Dispatchers.Default) { worker(ShareAction.SAVE, id).doWork() }
+        withTimeout(5_000) { waits.await(); job.cancelAndJoin() }
+        assertEquals(listOf("Stopped · 1 of 3 saved"), told())
+        assertNull(Running.find(id))
+    }
+
+    @Test fun `an item cancelled while it waits lets the next one wait`() = runBlocking {
+        val id = UUID.randomUUID()
+        dropsAt2 {
+            val waits = Running.find(id)?.waiting == true
+            if (waits) Running.cancel(id, items[1].id)
+            waits && Running.find(id)!!.items[2].state == FETCHING
+        }
+        withTimeout(10_000) { worker(ShareAction.SAVE, id).doWork() }
+        assertEquals(listOf("Photo 1", "Photo 3"), listed().map { it.title })
+        assertEquals(listOf("Saved · 2 photos · 6 B"), told())
+    }
+
+    @Test fun `a link that cannot be read without a connection waits too`() = runBlocking {
+        val new = "https://x.com/someone/status/new$post"
+        FetchWorker.resolve = { _, _ -> if (online) items.take(1) else throw ShareFailure(R.string.no_network) }
+        val states = CopyOnWriteArrayList<FetchState>()
+        FetchWorker.online = { online = online || "Waiting for connection" in told() && FetchState.Running(0, waiting = true) in states; online }
+        online = false
+        val id = UUID.randomUUID()
+        val request = FetchRequest(ShareAction.SEND, Options.PHOTO, new)
+        withTimeout(10_000) { Fetches.send(app, id, request).first { states += it; it is FetchState.Done } }
+        assertEquals(listOf("Photo 1"), listed().map { it.title })
     }
 
     // Where each came from

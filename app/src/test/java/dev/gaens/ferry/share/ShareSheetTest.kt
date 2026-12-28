@@ -242,6 +242,17 @@ class ShareSheetTest {
         assertEquals(SheetState.Fetching(sizedItem, 40), model.state.value)
     }
 
+    @Test fun `the sheet of a send says that it waits for the connection, until that is back`() {
+        val states = MutableStateFlow<FetchState>(FetchState.Running(40, waiting = true))
+        val model = ShareViewModel(defaults, { _, _ -> states }) { listOf(sizedItem) }
+        showSheet(model.apply { start(spotifyLink, ShareAction.SEND) }, ShareAction.SEND)
+        model.confirm(listOf(sizedItem), Choice(MediaType.VIDEO, Quality.Best, Format.MP4), remember = false)
+        compose.onNodeWithText("Waiting for connection").assertExists()
+        states.value = FetchState.Running(41)
+        compose.waitForIdle()
+        compose.onNodeWithText("Waiting for connection").assertDoesNotExist()
+    }
+
     private fun assertDismissStartsNoFetch(dismiss: () -> Unit) {
         var confirmed: Choice? = null
         var dismissed = 0
