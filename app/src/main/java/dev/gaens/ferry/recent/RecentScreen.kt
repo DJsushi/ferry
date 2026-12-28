@@ -198,6 +198,7 @@ fun RecentScreen(
     fun ask(text: String = query, chips: Set<Chip> = chosen) {
         query = text
         chosen = chips
+        selected = emptyList() // what left the results while it was selected must not come back so
         toTop = true
         if (text.isBlank() && chips.isEmpty()) resultsState.requestScrollToItem(0) // the whole list shows at once
     }
@@ -205,6 +206,7 @@ fun RecentScreen(
         searching = false
         query = ""
         chosen = emptySet()
+        selected = emptyList()
     }
     BackHandler(searching && !selecting && open == null) { endSearch() }
     val focus = LocalFocusManager.current
@@ -226,8 +228,7 @@ fun RecentScreen(
 
     LaunchedEffect(asked, downloads == null) {
         if (asked == null || downloads == null) return@LaunchedEffect
-        selected = emptyList()
-        endSearch() // the share may not be among its results
+        endSearch() // the share may not be among its results; a selection ends too
         // A single file has no page, and none may open later when more of a running save are there.
         openJob = asked.takeIf { groups.any { it.size > 1 && it[0].job == asked } }
         if (openJob == null) (if (grouped) groupsState else filesState).requestScrollToItem(0)

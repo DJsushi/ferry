@@ -519,4 +519,21 @@ class RecentSearchScreenTest {
         compose.onNodeWithText("harbour").assertExists()
         text("Video 1,").assertDoesNotExist()
     }
+
+    @Test fun `a row that left the results is not selected when it comes back`() {
+        val old = file("Harbour", job = 70)
+        show(videos, listOf(old))
+        search("harbour")
+        leaves("Video 1,")
+        longPress("Harbour")
+        compose.onNodeWithText("1 selected").assertExists()
+        downloads = downloads!! + old.copy(item = "more", title = "Snow", place = 1) // the share is no longer one row
+        leaves("1 selected")
+        field.performTextClearance()
+        appears("Video 1,")
+        text("selected").assertDoesNotExist()
+        list().performScrollToIndex(41)
+        text("2 items").assertExists()
+        text("selected").assertDoesNotExist()
+    }
 }
