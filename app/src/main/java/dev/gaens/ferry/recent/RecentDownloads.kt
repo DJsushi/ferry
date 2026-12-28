@@ -17,6 +17,7 @@ import dev.gaens.ferry.fetch.Notifications
 import dev.gaens.ferry.media.Choice
 import dev.gaens.ferry.share.ShareAction
 import java.io.File
+import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
@@ -32,9 +33,12 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 
-/** A finished send or save, and where its file is, or was. */
+/** Why a download failed. [retry] is the job that is trying it again, until that ends. */
+data class Failed(val reason: Reason, val retry: UUID? = null)
+
+/** A finished send or save, and where its file is, or was. Or one that [failed]. */
 data class Download(
-    /** `MediaItem.id`: the same for every link that leads to the item. */
+    /** `MediaItem.id`: the same for every link that leads to the item. Of a failed download the same as [shared] where the link could not be read. */
     val item: String,
     val title: String,
     val site: String,
@@ -43,7 +47,7 @@ data class Download(
     val action: ShareAction,
     /** When it was downloaded or last sent. */
     val used: Long,
-    /** A sent file's name in [SentFiles.dir], a saved one's content URI. Null once the file is gone, which is final. */
+    /** A sent file's name in [SentFiles.dir], a saved one's content URI. Null once the file is gone, which is final, and for what [failed]. */
     val location: String?,
     val mimeType: String,
     /** The notification id of the job that handed the file over last. */
@@ -65,13 +69,17 @@ data class Download(
     val first: Long? = null,
     /** The choice in the sheet, where [choice] had to be another one: a video may have no 1080p. */
     val asked: Choice? = null,
+    val failed: Failed? = null,
 ) {
     val ids get() = listOf(item) + others
 
-    val gone get() = location == null
+    /** There was a file. */
+    val gone get() = location == null && failed == null
 
-    /** One record per item, choice and action. */
-    val key get() = (if (gone) GONE else "") + "$action ${choice.encode()} $item"
+    val retrying get() = failed?.retry != null
+
+    /** One record per item, choice and action; of failed ones one per item and action. */
+    val key get() = if (failed != null) "$FAILED$action $item" else (if (gone) GONE else "") + "$action ${choice.encode()} $item"
 
     fun uri(context: Context): Uri =
         if (action == ShareAction.SEND) SentFiles.uri(context, File(SentFiles.dir(context), location!!)) else Uri.parse(location)
@@ -79,6 +87,10 @@ data class Download(
 
 /** Begins the key of an entry whose file is gone, so that nobody takes it for a file. */
 private const val GONE = "gone "
+/** The same for a download that failed. */
+private const val FAILED = "failed "
+/** Of what is there. */
+private const val FILE = ""
 
 /** The files of each share together, in the order they were picked; the share used last goes first. */
 fun List<Download>.groups(): List<List<Download>> = groupBy { it.job }.values.map { files -> files.sortedBy { it.place } }
@@ -121,7 +133,7 @@ class RecentDownloads(
     /** Every file, last used first. */
     val all: Flow<List<Download>> = store.data.map { it.downloads() }.distinctUntilChanged()
     /**
-     * For the list only: [all] and, in their places, the entries whose file is gone. With them comes the state of [other], and
+     * For the list only: [all] and, in their places, the entries whose file is gone and the downloads that failed. With them comes the state of [other], and
      * no entry is missing that was recorded before that state.
      */
     fun <T> entriesWith(other: StateFlow<T>): Flow<Pair<List<Download>, T>> = flow {
@@ -183,9 +195,42 @@ class RecentDownloads(
      */
     suspend fun done(items: Set<String>, action: ShareAction): Map<String, Set<Choice>> = withContext(Dispatchers.IO) {
         val prefs = store.data.first()
-        (prefs.downloads(items) + prefs.records(gone = true, items)).filter { action == ShareAction.SEND || it.action == ShareAction.SAVE }
+        (prefs.downloads(items) + prefs.records(GONE, items)).filter { action == ShareAction.SEND || it.action == ShareAction.SAVE }
             .byItem(items) { setOfNotNull(it.choice, it.asked) }
     }
+
+    /** Those of [items] that failed with this [action] for a reason that another try would not change. */
+    suspend fun hopeless(items: Set<String>, action: ShareAction): Set<String> = withContext(Dispatchers.IO) {
+        store.data.first().records(FAILED, items).filter { it.action == action && it.failed!!.reason.offer == Offer.NOTHING }.flatMap { it.ids }.filterTo(HashSet(), items::contains)
+    }
+
+    /** Lists [downloads] that failed. Each takes the place of an earlier failure and of entries without a file, of the same item and action. */
+    suspend fun fail(downloads: List<Download>) {
+        store.edit { prefs -> downloads.forEach { prefs.fail(it) } }
+    }
+
+    /** Notes that the [job] tries the failed downloads with these [keys] again. Gives those for which that is new and can help, in their order. */
+    suspend fun retry(keys: Collection<String>, job: UUID): List<Download> {
+        var retried = emptyList<Download>()
+        store.edit { prefs ->
+            retried = prefs.records(FAILED).filter { it.key in keys && !it.retrying && it.failed!!.reason.offer == Offer.RETRY }.sortedBy { it.place }
+                .map { it.copy(failed = it.failed!!.copy(retry = job)) }.onEach { prefs.write(it) }
+        }
+        return retried
+    }
+
+    /** What the [job] is trying again, in its order. */
+    suspend fun retried(job: UUID): List<Download> = store.data.first().records(FAILED).filter { it.failed!!.retry == job }.sortedBy { it.place }
+
+    /** What is still listed as failed is not tried again any more: all that these [jobs] tried, or a single [item]. */
+    suspend fun endRetry(jobs: Set<UUID>, item: String? = null) {
+        store.edit { prefs ->
+            prefs.records(FAILED).filter { it.failed!!.retry in jobs && (item == null || it.item == item) }.forEach { prefs.write(it.copy(failed = it.failed!!.copy(retry = null))) }
+        }
+    }
+
+    /** The jobs that are trying something again, or have ended without noting it. */
+    suspend fun retries(): Set<UUID> = store.data.first().records(FAILED).mapNotNull { it.failed!!.retry }.toSet()
 
     /**
      * The download whose file [action] can use, counted as used now; null when there is none.
@@ -226,7 +271,8 @@ class RecentDownloads(
                 store.edit { prefs ->
                     // One that was downloaded again meanwhile has a new record and a file of its own. Any choice makes an entry without a file needless.
                     val (replaced, back) = downloads.partition { d ->
-                        if (d.gone) prefs.records(gone = false, d.ids.toSet()).any { it.action == d.action && it.key !in before } else key(d) in prefs
+                        if (d.location != null) key(d) in prefs
+                        else (prefs.records(FILE, d.ids.toSet()) + prefs.records(FAILED, d.ids.toSet())).any { it.action == d.action && it.key !in before - d.key }
                     }
                     back.forEach { prefs.write(it) }
                     gone = replaced
@@ -293,11 +339,23 @@ class RecentDownloads(
 
         private fun key(d: Download) = stringPreferencesKey(d.key)
 
+        /** Takes out all entries of the item or link of [d] that have no file and are of this [action]. */
+        private fun MutablePreferences.takeOut(d: Download, action: ShareAction): List<Download> =
+            (records(GONE, d.ids.toSet()) + records(FAILED, d.ids.toSet() + setOfNotNull(d.shared))).filter { it.action == action }.onEach { remove(key(it)) }
+
+        private fun MutablePreferences.fail(d: Download) {
+            // Where the link could not be read, the list may still know the one item behind it.
+            val known = if (d.item != d.shared) null
+                else (records(GONE) + records(FAILED)).filter { it.action == d.action && it.link == d.shared && it.item != d.item }.distinctBy { it.item }.singleOrNull()
+            val new = if (known == null) d else d.copy(item = known.item, title = known.title, thumbnail = known.thumbnail, artist = known.artist)
+            val before = takeOut(new, new.action)
+            write(new.copy(others = (new.others + before.flatMap { it.ids }).distinct() - new.item - setOfNotNull(new.shared), first = before.firstNotNullOfOrNull { it.first }))
+        }
+
         /** Records a file. Its entry from before, and those of the same item and [action] without a file, make room and leave it what only they know. */
         private fun MutablePreferences.put(d: Download, action: ShareAction = d.action) {
-            val gone = records(gone = true, d.ids.toSet()).filter { it.action == action }
-            gone.forEach { remove(key(it)) }
-            val before = gone + listOfNotNull(this[key(d)]?.let(::read))
+            // One that failed knows something only if there was a file before.
+            val before = takeOut(d, action).filter { it.gone || it.first != null } + listOfNotNull(this[key(d)]?.let(::read))
             write(if (before.isEmpty()) d else d.copy(
                 others = (d.others + before.flatMap { it.ids }).distinct() - d.item,
                 first = before.map { it.first ?: 0 }.min().takeIf { it > 0 }, // unknown if one of them has none
@@ -312,27 +370,30 @@ class RecentDownloads(
                 d.location?.let { "location" to it }, "mimeType" to d.mimeType, "job" to d.job,
                 "post" to d.post, "place" to d.place, "song" to d.song, "others" to d.others,
                 "link" to d.link, "shared" to d.shared, "artist" to d.artist, "first" to d.first,
-                d.asked?.let { "asked" to it.encode() },
+                d.asked?.let { "asked" to it.encode() }, d.failed?.let { "reason" to it.reason.name }, d.failed?.retry?.let { "retry" to "$it" },
             ).toMap())
         }
 
         private fun Preferences.limits() = Limits().let { Limits(this[DAYS] ?: it.days, this[MEGABYTES] ?: it.megabytes) }
 
-        private fun Preferences.entries() = (records(gone = false) + records(gone = true)).sortedByDescending { it.used }
+        private fun Preferences.entries() = (records(FILE) + records(GONE) + records(FAILED)).sortedByDescending { it.used }
 
-        private fun Preferences.downloads(items: Set<String>? = null) = records(gone = false, items)
+        private fun Preferences.downloads(items: Set<String>? = null) = records(FILE, items)
 
         /** The [choices] for each of the [items]. */
         private fun List<Download>.byItem(items: Set<String>, choices: (Download) -> Set<Choice>): Map<String, Set<Choice>> =
             flatMap { d -> d.ids.filter(items::contains).map { it to choices(d) } }.groupBy({ it.first }, { it.second }).mapValues { it.value.flatten().toSet() }
 
-        /** The item of a [Download.key], which stands after the action and the three words of the choice. */
-        private fun itemOf(key: String) = key.removePrefix(GONE).split(" ", limit = 5).last()
+        /** [FILE], [GONE] or [FAILED]. */
+        private fun kind(key: String) = when { key.startsWith(GONE) -> GONE; key.startsWith(FAILED) -> FAILED; else -> FILE }
 
-        /** All, or those of some [items], which saves reading the others. */
-        private fun Preferences.records(gone: Boolean, items: Set<String>? = null): List<Download> = asMap().filter { (key, text) ->
-            key.name.startsWith(GONE) == gone && (items == null || itemOf(key.name) in items || text is String && "\"others\":[\"" in text)
-        }.values.filterIsInstance<String>().mapNotNull(::read).filter { it.gone == gone && (items == null || it.ids.any(items::contains)) }.sortedByDescending { it.used }
+        /** The item of a [Download.key], which stands after the action and, unless it failed, the three words of the choice. */
+        private fun itemOf(key: String) = if (kind(key) == FAILED) key.removePrefix(FAILED).substringAfter(' ') else key.removePrefix(GONE).split(" ", limit = 5).last()
+
+        /** All of a [kind], or those of some [items], which saves reading the others. */
+        private fun Preferences.records(kind: String, items: Set<String>? = null): List<Download> = asMap().filter { (key, text) ->
+            kind(key.name) == kind && (items == null || itemOf(key.name) in items || text is String && "\"others\":[\"" in text)
+        }.values.filterIsInstance<String>().mapNotNull(::read).filter { kind(it.key) == kind && (items == null || it.ids.any(items::contains)) }.sortedByDescending { it.used }
 
         /** Null for what is no record. */
         private fun read(text: String): Download? = runCatching {
@@ -346,7 +407,7 @@ class RecentDownloads(
                 post = text("post"), place = json["place"]?.asInt() ?: 0,
                 song = text("song"), others = json["others"]?.map { it.asText() }.orEmpty(),
                 link = text("link"), shared = text("shared"), artist = text("artist"), first = json["first"]?.takeUnless { it.isNull }?.asLong(),
-                asked = text("asked")?.let(Choice::decode),
+                asked = text("asked")?.let(Choice::decode), failed = text("reason")?.let { Failed(Reason.named(it), text("retry")?.let(UUID::fromString)) },
             )
         }.getOrNull()
     }

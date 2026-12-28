@@ -12,6 +12,7 @@ import dev.gaens.ferry.share.ShareAction.SAVE
 import dev.gaens.ferry.share.ShareAction.SEND
 import java.io.File
 import java.io.RandomAccessFile
+import java.util.UUID
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -569,5 +570,144 @@ class RecentDownloadsTest {
         }
         assertEquals(listOf(new), it.all.first())
         assertEquals(listOf("a again.mp4"), sent.list()!!.toList())
+    }
+
+    // What failed
+
+    private fun failed(item: String, reason: Reason = Reason.NO_ANSWER, action: ShareAction = SAVE, daysAgo: Int = 0, link: String = "https://list") =
+        Download(item, "Title of $item", "youtube.com", null, p720, action, now - daysAgo * day, null, "", job = 5, post = "List", place = 3, link = link, shared = "https://list", failed = Failed(reason))
+    private suspend fun RecentDownloads.failures() = entries.first().filter { it.failed != null }
+
+    @Test fun `a failure survives a reload and is a file for nobody`() {
+        val failure = failed("a", Reason.NO_MATCH).copy(artist = "Band", asked = p1080)
+        reopened { it.fail(listOf(failure)) }
+        reopened {
+            assertEquals(listOf(failure), it.entries.first())
+            assertFalse(failure.gone)
+            assertEquals(emptyList<Download>(), it.all.first())
+            assertEquals(emptySet<Choice>(), it.choices("a"))
+            assertEquals(emptyMap<String, Set<Choice>>(), it.done(setOf("a"), SAVE))
+            assertNull(it.reuse("a", p720, SAVE, 1, now))
+            assertEquals(emptyList<Download>(), it.handedOver(5))
+            assertEquals(0, it.space.first().taken)
+        }
+    }
+
+    @Test fun `older entries are read beside it`() {
+        reopened { it.add(download("a"), now); it.add(download("b", action = SAVE), now); it.fail(listOf(failed("c"))) }
+        assertEquals(setOf("a", "b", "c"), reopened { it.entries.first() }.map { it.item }.toSet())
+    }
+
+    @Test fun `a failure is still there long after the period`() = reopened {
+        it.fail(listOf(failed("a", daysAgo = 400)))
+        it.setLimits(Limits(days = 1, megabytes = 500), now)
+        it.clean(now)
+        assertEquals(listOf("a"), it.items(failed = true))
+    }
+    private suspend fun RecentDownloads.items(failed: Boolean) = entries.first().filter { (it.failed != null) == failed }.map { it.item }
+
+    @Test fun `a second failure replaces the first, whatever the quality, and moves to the newer share`() = reopened {
+        it.fail(listOf(failed("a", daysAgo = 1)))
+        val second = failed("a", Reason.UNAVAILABLE).copy(choice = p1080, job = 6, place = 0)
+        it.fail(listOf(second))
+        assertEquals(listOf(second), it.failures())
+        it.fail(listOf(failed("a", action = SEND)))
+        assertEquals("a send is another matter", 2, it.failures().size)
+    }
+
+    @Test fun `a failure goes when the item is there with that action, also under another id`() = reopened {
+        it.fail(listOf(failed("a"), failed("b"), failed("a", action = SEND)))
+        it.add(download("a", action = SAVE), now)
+        assertEquals(listOf(SEND to "a", SAVE to "b"), it.failures().map { d -> d.action to d.item }.sortedBy { (_, item) -> item })
+        it.record(download("x", action = SAVE).copy(others = listOf("b")))
+        assertEquals(listOf("a"), it.failures().map { d -> d.item })
+        assertEquals("nothing of it is left behind", listOf(null, null), it.all.first().map { d -> d.first })
+        // A send may hand over a saved file.
+        it.add(listOf(it.all.first().first { d -> d.item == "a" }), now, SEND)
+        assertEquals(emptyList<Download>(), it.failures())
+    }
+
+    @Test fun `a failure takes the place of the item's grey entry and hands on what that knew`() = reopened {
+        val old = download("a", daysAgo = 9, action = SAVE).copy(first = 7L, others = listOf("z"))
+        it.add(old, now)
+        saved.clear()
+        it.clean(now)
+        assertEquals(listOf("-a"), it.rows())
+        it.fail(listOf(failed("a")))
+        assertEquals(listOf("a"), it.rows())
+        assertEquals(7L to listOf("z"), it.failures().single().run { first to others })
+        it.add(download("a", action = SAVE).copy(first = 8L), now)
+        assertEquals(listOf(7L to listOf("z")), it.entries.first().map { d -> d.first to d.others })
+    }
+
+    @Test fun `a file that is there stays beside the failure in another quality`() = reopened {
+        it.add(download("a", action = SAVE), now)
+        it.fail(listOf(failed("a").copy(choice = p1080)))
+        assertEquals(setOf(null, Reason.NO_ANSWER), it.entries.first().map { d -> d.failed?.reason }.toSet())
+    }
+
+    @Test fun `a link that could not be read is the item that Ferry knows behind it, if there is one`() = reopened {
+        val unread = failed("https://list", Reason.NO_NETWORK).copy(title = "https://list", post = null)
+        it.fail(listOf(unread))
+        assertEquals(listOf(unread), it.failures())
+        it.fail(listOf(failed("a"))) // it was read by now
+        assertEquals(listOf("a"), it.failures().map { d -> d.item })
+        it.fail(listOf(unread))
+        assertEquals(listOf("a" to Reason.NO_NETWORK), it.failures().map { d -> d.item to d.failed!!.reason })
+        it.fail(listOf(failed("b")))
+        it.fail(listOf(unread)) // one of two, so nobody knows which
+        assertEquals(setOf("a", "b", "https://list"), it.failures().map { d -> d.item }.toSet())
+        it.add(download("c", action = SAVE).copy(shared = "https://list"), now)
+        assertEquals(setOf("a", "b"), it.failures().map { d -> d.item }.toSet())
+    }
+
+    @Test fun `an unreadable link takes the place of its grey entry too`() = reopened {
+        it.add(download("a", action = SAVE).copy(link = "https://list", shared = "https://list"), now)
+        saved.clear()
+        it.clean(now)
+        it.fail(listOf(failed("https://list").copy(title = "https://list")))
+        assertEquals(listOf("Title of a"), it.entries.first().map { d -> d.title })
+        assertEquals(1, it.failures().size)
+    }
+
+    @Test fun `a removed failure comes back with undo, unless there is a newer one or a file`() = reopened {
+        val failure = failed("a")
+        it.fail(listOf(failure))
+        it.remove(listOf(failure)) { assertEquals(emptyList<Download>(), it.failures()); true }
+        assertEquals(listOf(failure), it.failures())
+        val newer = failed("a", Reason.UNAVAILABLE)
+        it.remove(listOf(failure)) { it.fail(listOf(newer)); true }
+        assertEquals(listOf(newer), it.failures())
+        it.remove(listOf(newer)) { it.add(download("a", action = SAVE), now); true }
+        assertEquals(listOf(null), it.entries.first().map { d -> d.failed })
+        it.fail(listOf(failure))
+        it.remove(listOf(failure))
+        assertEquals(emptyList<Download>(), it.failures())
+    }
+
+    @Test fun `a retry is noted for those it can help, once, until it ends`() {
+        val job = UUID.randomUUID()
+        val failures = listOf(failed("a").copy(place = 9), failed("b"), failed("c", Reason.NO_MATCH))
+        reopened {
+            it.fail(failures)
+            assertEquals(listOf("b", "a"), it.retry(failures.map { d -> d.key }, job).map { d -> d.item })
+            assertEquals("pressed twice", emptyList<Download>(), it.retry(failures.map { d -> d.key }, UUID.randomUUID()))
+        }
+        reopened {
+            assertEquals(setOf(job), it.retries())
+            it.endRetry(setOf(job), "a")
+            assertEquals(listOf("b"), it.retried(job).map { d -> d.item })
+            it.endRetry(setOf(job))
+            assertEquals(failures.toSet(), it.failures().toSet())
+            assertEquals(emptySet<UUID>(), it.retries())
+        }
+    }
+
+    @Test fun `what another try would not change is known for each action`() = reopened {
+        it.fail(listOf(failed("a", Reason.NO_MATCH), failed("b"), failed("c", Reason.PAUSED), failed("d", Reason.UNAVAILABLE, action = SEND)))
+        val all = setOf("a", "b", "c", "d")
+        assertEquals(setOf("a"), it.hopeless(all, SAVE))
+        assertEquals(setOf("d"), it.hopeless(all, SEND))
+        assertEquals(emptySet<String>(), it.hopeless(setOf("b"), SAVE))
     }
 }

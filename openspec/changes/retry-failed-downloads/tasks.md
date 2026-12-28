@@ -13,7 +13,7 @@
 
 ## 3. Keeping failures
 
-- [ ] 3.1 Store failures beside the downloads, with removal and undo; verify unit tests written first: older records still read, never in "already downloaded", reuse or a send, still there after the period, replaced by a second failure, gone with the download, in place of a grey entry of the same item
+- [x] 3.1 Store failures beside the downloads, with removal and undo; verify unit tests written first: older records still read, never in "already downloaded", reuse or a send, still there after the period, replaced by a second failure, gone with the download, in place of a grey entry of the same item
 - [ ] 3.2 Record failures from the job, for single items, items of a post and links that could not be read; verify tests of `FetchWorker` written first, also that a cancel and a login needed on screen record nothing, and that nothing is recorded before the job ends
 - [ ] 3.3 Number the files of a send by their pick; verify a test written first: the second of three fails, the third keeps its place
 
