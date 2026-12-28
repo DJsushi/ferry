@@ -27,5 +27,5 @@ One after the other: into the gallery, then the entry, then Ferry's copy goes. W
 
 ## Risks / Trade-offs
 
-- [Another app is still reading Ferry's copy, as for a large upload] → the same can happen with "Remove" today; the chat apps copy a file when they get it.
+- [Another app is still reading Ferry's copy, as for a large upload] → the same can happen with "Remove" today. To be tried with a large video in a chat app.
 - [Saving is hard to find] → a long press already is the way to remove and to send several.

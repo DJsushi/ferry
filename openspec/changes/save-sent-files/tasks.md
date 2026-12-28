@@ -17,4 +17,6 @@
 
 - [ ] 4.1 Run the full test suite and try it in the minified release on the emulator: Android 9 and the newest, a video, a song and photos, the gallery afterwards, 360 dp with the largest text
 
+- [ ] 4.2 On a phone, send a large video to a chat app and save it in Ferry at once; the message still arrives whole
+
 ## Follow-ups
