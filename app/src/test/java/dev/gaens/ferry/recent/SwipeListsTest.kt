@@ -244,4 +244,80 @@ class SwipeListsTest {
         text("Groups").performClick()
         isAt("Groups")
     }
+
+    // Other gestures
+
+    @Test fun `scrolling that drifts to the side only scrolls`() {
+        show()
+        scroll(10)
+        val side = left("Set 10")
+        for (drift in listOf(-100f, 100f)) {
+            val before = view()
+            down()
+            move(right = drift, down = -140f)
+            move(right = drift)
+            assertNotEquals(before, view())
+            assertTrue(view().none { (_, place) -> place.x > 360 * compose.density.density })
+            up()
+            isAt("Groups")
+        }
+        assertEquals(side, left("Set 20"))
+    }
+
+    @Test fun `pulling the handle inwards changes its scale, not the list`() {
+        show()
+        text("Files").performClick()
+        events.clear()
+        list().performTouchInput { down(center); moveBy(Offset(0f, -viewConfiguration.touchSlop - 60)); advanceEventTime(200); moveBy(Offset.Zero); up() }
+        compose.waitForIdle()
+        val grip = compose.onNodeWithTag("grip", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        down((grip.left + grip.right).value / 2, (grip.top + grip.bottom).value / 2)
+        move(right = -150f)
+        assertTrue(compose.onAllNodes(SemanticsMatcher("the plate at the large scale") { it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("plate 2") == true }, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+        move(right = 150f)
+        up()
+        isAt("Files")
+        assertEquals(emptyList<String>(), events)
+    }
+
+    @Test fun `after a long press the finger selects, and while selecting nothing swipes`() {
+        show()
+        down(y = top("Set 3").value + 10)
+        compose.mainClock.advanceTimeBy(1000)
+        move(right = -170f)
+        assertTrue(there("1 selected · 9 files") && !there("Song 1-1"))
+        up()
+        swipe(right = -250f)
+        assertTrue(there("1 selected · 9 files") && !there("Song 1-1"))
+        assertEquals(emptyList<String>(), events)
+    }
+
+    @Test fun `neither the search nor the page of a share swipes`() {
+        show()
+        compose.onNodeWithContentDescription("Search").performClick()
+        swipe(right = -250f)
+        compose.onNode(hasSetTextAction()).assertExists()
+        assertTrue(there("Set 1") && !there("Song 1-1"))
+        compose.onNodeWithContentDescription("Back").performClick()
+        text("Set 1").performClick()
+        swipe(right = -250f)
+        swipe(right = 250f)
+        assertTrue(there("Song 1-1") && !there("Set 2"))
+        assertEquals(emptyList<String>(), events)
+    }
+
+    @Test fun `a search that opens while the lists still move is one list`() {
+        show()
+        compose.mainClock.autoAdvance = false
+        text("Files").performClick()
+        compose.mainClock.advanceTimeBy(50)
+        compose.onNodeWithContentDescription("Search").performClick()
+        compose.mainClock.advanceTimeBy(50)
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        compose.onNode(hasSetTextAction()).assertExists()
+        assertTrue(there("Song 1-1") && !there("Set 1"))
+        compose.onNodeWithContentDescription("Back").performClick()
+        isAt("Files")
+    }
 }
