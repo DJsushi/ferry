@@ -3,11 +3,11 @@
 ## ADDED Requirements
 
 ### Requirement: Smooth scrolling by date
-On a fast phone with a 120 Hz screen and a list of 5,000 files, at least 99 of 100 frames SHALL be done within 8 ms while the user scrolls with the handle, at each of the three scales.
+On a fast phone with a 120 Hz screen and a list of 5,000 files, at least 95 of 100 frames SHALL take the UI thread 10 ms at most while the user scrolls with the handle, at each of the three scales.
 
 #### Scenario: Large scale
 - **WHEN** the user holds the handle at the large scale and moves it from the top to the bottom and back within four seconds
-- **THEN** at least 99 of 100 frames take 8 ms at most
+- **THEN** at least 95 of 100 frames take the UI thread 10 ms at most
 
 #### Scenario: Selecting begins
 - **WHEN** the user long presses a row after that

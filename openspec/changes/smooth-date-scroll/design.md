@@ -30,6 +30,9 @@ Beyond a certain speed each frame shows a wholly different screen, so nobody can
 ### The phone sets the pace
 Ferry measures while the strip runs how long a row takes and what else a frame needs. Rows get 80 % of a frame less the rest. That gives the speed of the strip, and the strip takes over at 1.1 times that speed, where the list itself could no longer keep up. So the switch hardly shows, and a slow or hot phone gets a slower strip instead of a stuttering one. Speeds at which rows move by about a whole or half their height more in each frame are avoided, as rows then seem to stand still or to run backwards.
 
+### The goal counts the work on the UI thread
+At first it was 99 of 100 whole frames within 8 ms. That counts the time a frame waits too, and even the small scale, which looks smooth, hardly ever reaches it. The user changed it on 2026-12-28 to 95 of 100 frames with at most 10 ms of work on the UI thread, about what the test app reached on a phone.
+
 ### Groups of 3 to 10 rows
 Single rows from everywhere would flicker, as neighbours often look alike. The size follows from how much faster the finger is than the strip: about 10 rows at 1.2 times, 3 from 4 times on, each by up to 2 more or fewer at random, so that no beat shows.
 
@@ -49,7 +52,3 @@ Ferry's libraries bring rules on what Android should compile at installation, Fe
 - [While the strip runs, a screen reader finds no rows in it] → the finger is on the handle then; the list is back when it lands.
 - [Rows come or go while the strip runs] → it ends, and the list shows the right place.
 - [An emulator draws in software and says little about a phone] → what counts is measured on a phone; a slow one is imitated with a slowed-down processor, as there is none at hand.
-
-## Open Questions
-
-- The goal in the spec counts the whole time of a frame, also the time it waits. Even the small scale, which looks smooth, hardly has a frame within 8 ms that way. Should it count the work on the UI thread instead? To be asked with the numbers from a phone (task 3.3).
