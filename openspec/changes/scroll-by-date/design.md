@@ -17,8 +17,8 @@ What was tried, and what was wrong:
 | A flat blob above the finger, its speed growing steadily, its label changing between day, month and year | not centred, too long and too narrow; the label changed all the time, and nobody could tell the speed |
 | A round blob of 86 dp with one to three arrows, built as a prototype on the branch `scroll-by-date` | on a phone the thumb covered the month |
 
-The user liked the plain plate that the last one showed with animations off, and the labels with years in Google Photos. `mockup.html` beside this file puts both together and holds the exact sizes and times. The user has not
-tried it yet.
+The user liked the plain plate that the last one showed with animations off, and the labels with years in Google Photos. `mockup.html` beside this file puts both together and holds the exact sizes, springs and times. The user tried
+it on 2026-12-28: plate, distances, labels and hint are right. The plate then followed the finger all the way inwards; snapping and the arrows were added after that.
 
 ## Goals / Non-Goals
 
@@ -43,12 +43,22 @@ while the finger moves, and moving back leads back to the same row. The prototyp
 *Alternative:* a joystick, where holding still scrolls on. Stopping at a date would be a matter of luck.
 
 ### The plate
-76 dp wide, with the short month and the year below, in the theme's main colour. Its middle is at the finger's height, and its end 44 dp from the finger's middle. It moves inwards together with the finger. When less than 88 dp are
-left beside the finger, it stands 84 dp above it instead, or below it near the top of the list. It has no arrows, as the labels tell the scale. It always says month and year; days are in the rows.
+76 dp wide, with the short month and the year in the theme's main colour, and one to three arrows above and below, as many as the scale is large. Its middle is at the finger's height. It has one place for each scale, so that one feels
+and sees which of the three is on:
+
+| Scale | End of the plate from the edge | Height |
+|---|---|---|
+| small | 78 dp | 82 dp |
+| medium | 114 dp | 96 dp |
+| large | 150 dp | 110 dp |
+
+A spring (stiffness 420, damping 26, for a mass of 1) moves it from one place to the next, together with the labels. Between two places it gives way like a rubber band, by `14 dp * (1 - e^(-way / 40 dp))`, where the way counts from
+where the scale began. So one feels that there is more to come, and at the third place that there is not. With animations off it stands in its new place at once.
+*Alternative:* follow the finger all the way, so that it never covers the plate. Tried: it stretches too far, and nothing tells which scale is on.
 
 ### The labels
 They stand in a column with the plate and mark where each day, month or year begins. Shown is the finest unit of which at least 60 % and at least four labels find room, 34 dp apart. Where none does, months are shown, or days in a list of
-less than four months, and those without room are left out. The first month of each year also says the year and is kept before others. No label shows within 44 dp of the plate.
+less than four months, and those without room are left out. The first month of each year also says the year and is kept before others. No label shows within 15 dp of the plate.
 
 When the scale changes, the labels move as if it was zoomed: old ones go on to their new height while they fade, new ones come from their old height. With animations off they change at once.
 
@@ -73,8 +83,8 @@ The branch `scroll-by-date` has tested code for the places of rows, the change b
 
 ## Risks / Trade-offs
 
-- [Scales, distances and sizes feel wrong in the hand] → the user tries the mock-up on a phone first, and then a test build, before the rest is built.
-- [With the left hand the thumb comes from the other side and lies over the plate] → tried in the mock-up. If it is a problem, the plate could stand above the finger for everyone.
+- [Scales, distances and sizes feel wrong in the hand] → the user tried the mock-up on a phone, and tries a test build before the rest is built.
+- [A finger that is pulled in further than the third place covers the plate] → accepted by the user: pulling further does nothing, and the plate shows by stopping that this is the end.
 - [Labels and plate cover rows while scrolling] → only while the handle is held.
 - [A phone maker ignores the reserved area] → Ferry still ignores back once the handle is held.
 - [Fast scrolling stutters while pictures load] → pictures load only for rows that stay; measured with 5,000 rows.

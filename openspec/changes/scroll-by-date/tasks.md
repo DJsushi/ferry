@@ -3,9 +3,10 @@
 ## 1. The movement first
 
 - [x] 1.1 Archive `show-dates`, which this change builds on; verify that `openspec validate scroll-by-date --strict` passes afterwards
-- [ ] 1.2 The user tries `mockup.html` on a phone, with the right and the left hand, and says whether plate, labels, distances and hint are right; note what changes in `design.md`. Nothing below starts before
-- [ ] 1.3 Write the pure parts: place for a row and back, taken from the prototype; one scale through a height and a place, and back; the change between scales; which labels are shown; where the plate stands. Verify unit tests written
-  first: ends of the list, exact at the small scale, there and back, no jump when moving sideways or changing the scale, no switching back and forth, days, months, years, one year only, the plate never within 23 dp of the finger's middle
+- [ ] 1.2 The user tries `mockup.html` on a phone and says whether plate, labels, distances and hint are right; note what changes in `design.md`. Nothing below starts before. Tried on 2026-12-28 and found right, but for snapping and
+  arrows, which were added then and wait for a yes
+- [ ] 1.3 Write the pure parts: place for a row and back, taken from the prototype; one scale through a height and a place, and back; the change between scales; which labels are shown; where the plate stands and how far it gives way. Verify unit tests written
+  first: ends of the list, exact at the small scale, there and back, no jump when moving sideways or changing the scale, no switching back and forth, days, months, years, one year only, the plate never further in than 14 dp past its last place
 - [ ] 1.4 Build handle, plate, labels and hint with these, and give the user a test build with a long made-up list; verify that they are content with it on a phone, and note the final numbers in `design.md`. Nothing below starts before
 
 ## 2. Handle
@@ -16,8 +17,8 @@
 
 ## 3. Plate, labels and hint
 
-- [ ] 3.1 Show plate and labels in the theme's colours, with the zoom and the vibration; verify UI tests written first for the scenarios about both, and by looking at screenshots in light and dark and with the largest text
-- [ ] 3.2 Change labels at once with animations off; verify a UI test written first
+- [ ] 3.1 Show plate and labels in the theme's colours, with the arrows, the snapping, the zoom and the vibration; verify UI tests written first for the scenarios about both, and by looking at screenshots in light and dark and with the largest text
+- [ ] 3.2 Change plate and labels at once with animations off; verify a UI test written first
 - [ ] 3.3 Show the hint until it was understood, three times at most; verify unit tests of the rule and UI tests written first, also after a restart
 - [ ] 3.4 Hide all of it from screen readers and leave a selection alone; verify UI tests written first
 

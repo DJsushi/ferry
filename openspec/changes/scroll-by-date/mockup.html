@@ -47,18 +47,20 @@ h2{position:sticky;top:0;z-index:1;margin:0;background:var(--bg);color:var(--pri
 #nav b{background:var(--cont);color:var(--oncont);border-radius:16px;padding:6px 20px;font-weight:500}
 #fab{position:absolute;right:16px;bottom:80px;background:var(--cont);color:var(--oncont);border-radius:16px;padding:16px 20px;font:500 14px Roboto,sans-serif;box-shadow:0 2px 6px #0005}
 #scale{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden}
-#scale>*{position:absolute;left:0;top:0;white-space:nowrap}
+#scale>*,#column>*{position:absolute;left:0;top:0;white-space:nowrap}
+#scale>#column{left:auto;right:0;width:0;height:0}
 .chip{background:light-dark(#e3e9ed,#374147);color:var(--on);border-radius:13px;padding:0 11px;font:500 13px/26px Roboto,sans-serif;box-shadow:0 1px 3px #0006;opacity:0}
 .chip.in{opacity:1}
-#plate{background:var(--pri);color:var(--onpri);border-radius:20px;width:76px;padding:9px 0;text-align:center;font:700 18px/21px Roboto,sans-serif;box-shadow:0 2px 6px #0006;opacity:0}
-#plate small{display:block;color:inherit;font:500 13px/16px Roboto,sans-serif}
+#plate{background:var(--pri);color:var(--onpri);border-radius:20px;width:76px;display:grid;place-content:center;justify-items:center;gap:3px;font:700 18px/20px Roboto,sans-serif;box-shadow:0 2px 6px #0006;opacity:0}
+#plate svg{display:block;width:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#plate small{color:inherit;font:500 13px/14px Roboto,sans-serif}
 #hint{background:var(--cont);color:var(--oncont);border-radius:22px;padding:0 16px 0 12px;font:500 14px/44px Roboto,sans-serif;box-shadow:0 2px 8px #0006;display:flex;align-items:center;gap:10px;opacity:0}
 #hint svg{width:44px;height:24px;fill:currentColor}
 .held #plate,.held.teach #hint{opacity:1}
 #finger{width:46px;height:46px;border-radius:50%;background:#8888;border:1px solid #fff9;opacity:0}
 .held.mouse #finger{opacity:1}
 .moves .chip{transition:transform .26s cubic-bezier(.2,0,0,1),opacity .18s}
-.moves #plate{transition:opacity .15s,margin .2s}.moves #hint{transition:opacity .25s}
+.moves #plate{transition:opacity .15s,height .2s}.moves #hint{transition:opacity .25s}
 .moves #pull{animation:pull 1.6s cubic-bezier(.3,0,.1,1) infinite}.moves #trail{animation:trail 1.6s cubic-bezier(.3,0,.1,1) infinite;transform-origin:36px 12px}
 @keyframes pull{0%,15%{transform:none;opacity:1}65%,80%{transform:translateX(-28px);opacity:1}95%,100%{transform:translateX(-28px);opacity:0}}
 @keyframes trail{0%,15%{transform:scaleX(0);opacity:.35}65%{transform:none;opacity:.35}85%,100%{transform:none;opacity:0}}
@@ -79,7 +81,7 @@ h2{position:sticky;top:0;z-index:1;margin:0;background:var(--bg);color:var(--pri
 <ul>
 <li>Move up or down. The plate beside your finger tells the month you are at.</li>
 <li>The small labels show where you get to if you move your finger there.</li>
-<li>Pull inwards for bigger steps: from days to months to years. Go back to the edge for small ones.</li>
+<li>Pull inwards for bigger steps: from days to months to years. The plate snaps into one of three places, with one, two or three arrows. Go back to the edge for small steps.</li>
 </ul>
 <fieldset><legend>List</legend><div class="seg" id="fill"><button data-v="years" aria-pressed="true">Five years</button><button data-v="year" aria-pressed="false">One year</button><button data-v="few" aria-pressed="false">Few</button></div></fieldset>
 <fieldset><legend>Animations</legend><div class="seg" id="anim"><button data-v="on" aria-pressed="true">On</button><button data-v="off" aria-pressed="false">Off</button></div></fieldset>
@@ -91,13 +93,13 @@ h2{position:sticky;top:0;z-index:1;margin:0;background:var(--bg);color:var(--pri
 <div id="list" tabindex="0" aria-label="Recent downloads"></div>
 <div id="fab" aria-hidden="true">Paste link</div>
 <div id="nav" aria-hidden="true"><b>Recent</b><span>Settings</span></div>
-<div id="scale" aria-hidden="true"><div id="plate"></div><div id="hint"><svg viewBox="0 0 44 24"><rect id="trail" x="8" y="8" width="28" height="8" rx="4" opacity=".35"/><circle id="pull" cx="36" cy="12" r="7"/></svg>Pull inwards for bigger steps</div><div id="finger"></div></div>
+<div id="scale" aria-hidden="true"><div id="column"><div id="plate"></div></div><div id="hint"><svg viewBox="0 0 44 24"><rect id="trail" x="8" y="8" width="28" height="8" rx="4" opacity=".35"/><circle id="pull" cx="36" cy="12" r="7"/></svg>Pull inwards for bigger steps</div><div id="finger"></div></div>
 <div id="grip" aria-hidden="true"><span></span><svg viewBox="0 0 14 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8l5-5 5 5M2 16l5 5 5-5"/></svg></div>
 </div>
 </main>
 <script>
 {
-const $ = id => document.getElementById(id), list = $('list'), phone = $('phone'), grip = $('grip'), scale = $('scale'), plate = $('plate'), hint = $('hint'), finger = $('finger');
+const $ = id => document.getElementById(id), list = $('list'), phone = $('phone'), grip = $('grip'), column = $('column'), plate = $('plate'), hint = $('hint'), finger = $('finger');
 const DAY = 864e5, now = new Date(), set = { fill: 'years', anim: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'off' : 'on', mode: 'groups' };
 
 // ---- Made-up entries, the same at each visit
@@ -157,11 +159,27 @@ const pages = () => list.scrollHeight / list.clientHeight, end = () => list.scro
 const track = () => ({ top: list.offsetTop + 36, bottom: list.offsetTop + list.clientHeight - 90 });
 
 // ---- Handle and scale
-const SLOW = 1.5, UP = [34, 68], DOWN = [24, 58], AWAY = 44, GAP = 34;
+const SLOW = 1.5, UP = [34, 68], DOWN = [24, 58], GAP = 34;
+/** How far from the edge the plate rests at each scale, and how tall it is. */
+const REST = [78, 114, 150], TALL = [82, 96, 110];
 let held = null, hide, gear = 0, taught = false, teach;
 const place = () => { const { top, bottom } = track(); return top + (bottom - top) * (end() ? list.scrollTop / end() : 0); };
 const wake = () => { clearTimeout(hide); hide = setTimeout(() => { if (!held) grip.classList.remove('on'); }, 2000); };
 list.addEventListener('scroll', () => { if (held || pages() < 3) return; grip.classList.add('on'); wake(); rest(); });
+/** The plate and the labels snap to their places with a spring. Until the next place is reached they give way a little, like a rubber band, and never more than that. */
+const side = { x: 0, v: 0, to: 0, runs: false };
+const pull = (to, from) => { side.to = to; if (from !== undefined) { side.x = from; side.v = 0; } if (!side.runs) { side.runs = true; side.t = performance.now(); requestAnimationFrame(swing); } };
+const swing = t => {
+  const dt = Math.min(.034, Math.max(0, t - side.t) / 1000); side.t = t;
+  for (let i = 0; i < 4; i++) { side.v += ((side.to - side.x) * 420 - side.v * 26) * dt / 4; side.x += side.v * dt / 4; }
+  side.runs = set.anim === 'on' && (Math.abs(side.to - side.x) > .2 || Math.abs(side.v) > 4);
+  if (!side.runs) side.x = side.to;
+  column.style.transform = `translateX(${-side.x}px)`;
+  if (side.runs) requestAnimationFrame(swing);
+};
+const rubber = way => 14 * (1 - Math.exp(-Math.max(0, way) / 40));
+/** One arrow for small steps, three for large ones. */
+const arrows = (count, up) => `<svg viewBox="0 0 16 ${count * 7 + 2}" style="height:${count * 7 + 2}px">` + Array.from({ length: count }, (_, i) => `<path d="M3 ${i * 7 + (up ? 7 : 2)}l5 ${up ? -5 : 5} 5 ${up ? 5 : -5}"/>`).join('') + '</svg>';
 /** Puts the handle where the list is. */
 const rest = () => { grip.style.transform = `translateY(${place() - 32}px)`; grip.querySelector('span').textContent = month(at(list.scrollTop)); };
 
@@ -185,14 +203,14 @@ const labels = () => { const all = starts.map(fitting), fit = all.findIndex(a =>
   return all[unit].out.map(s => ({ ...s, id: unit + s.text + s.place })); };
 
 let chips = new Map();
-const put = (el, y) => { el.dataset.y = y; el.style.transform = `translate(${held ? held.edge : 0}px,${y}px) translate(-100%,-50%)`; };
+const put = (el, y) => { el.dataset.y = y; el.style.transform = `translateY(${y}px) translate(-100%,-50%)`; };
 /** Changes the labels as if the scale was zoomed: old ones move on to their new height while they fade, new ones come from their old height. */
 const relabel = was => {
   const next = labels(), ids = new Set(next.map(s => s.id));
   for (const [id, c] of chips) if (!ids.has(id)) { c.el.classList.remove('in'); put(c.el, held.at(c.place)); chips.delete(id); setTimeout(() => c.el.remove(), 260); }
   for (const s of next) {
     let c = chips.get(s.id);
-    if (!c) { const el = document.createElement('div'); el.className = 'chip'; el.textContent = s.text; scale.prepend(el); chips.set(s.id, c = { el, place: s.place });
+    if (!c) { const el = document.createElement('div'); el.className = 'chip'; el.textContent = s.text; column.prepend(el); chips.set(s.id, c = { el, place: s.place });
       if (was) { put(el, was(s.place)); el.offsetWidth; } }
     c.y = s.y; put(c.el, s.y);
   }
@@ -201,13 +219,12 @@ const clear = () => { for (const c of chips.values()) { c.el.classList.remove('i
 
 const show = () => {
   const { top, bottom } = track(), y = held.y, W = phone.clientWidth, t = at(list.scrollTop);
-  // Plate and labels stay left of the finger. Where no room is left there, the plate stands above it, or below near the top.
-  const beside = held.x - AWAY >= 88, edge = Math.max(88, Math.min(W - 64, held.x - AWAY)), lift = beside ? 0 : y - 84 < top ? 84 : -84;
-  const moved = edge !== held.edge; held.edge = edge;
-  plate.innerHTML = `${mon(t)}<small>${year(t)}</small>`;
-  plate.style.transform = `translate(${edge - 76}px,${y}px) translateY(-50%)`; plate.style.marginTop = lift + 'px';
-  for (const c of chips.values()) { if (moved) { c.el.style.transitionProperty = 'opacity'; put(c.el, c.y); } c.el.classList.toggle('in', Math.abs(c.y - y - lift) > 44); }
-  hint.style.transform = `translate(${Math.max(W - 64, hint.offsetWidth + 8)}px,${y + (y - 100 < top ? 62 : -62)}px) translate(-100%,-50%)`;
+  pull(REST[gear] + rubber(held.from - held.x - (gear ? UP[gear - 1] : 0)));
+  const text = mon(t) + year(t) + gear;
+  if (text !== held.said) { held.said = text; plate.innerHTML = arrows(gear + 1, true) + `<span>${mon(t)}</span><small>${year(t)}</small>` + arrows(gear + 1, false); plate.style.height = TALL[gear] + 'px'; }
+  plate.style.transform = `translate(-100%,${y}px) translateY(-50%)`;
+  for (const c of chips.values()) c.el.classList.toggle('in', Math.abs(c.y - y) > TALL[gear] / 2 + 15);
+  hint.style.transform = `translate(${Math.max(W - 64, hint.offsetWidth + 8)}px,${y + (y - 110 < top ? 74 : -74)}px) translate(-100%,-50%)`;
   finger.style.transform = `translate(${held.x - 23}px,${y - 23}px)`;
   grip.style.transform = `translateY(${y - 32}px)`;
 };
@@ -215,27 +232,26 @@ const teaching = on => { clearTimeout(teach); phone.classList.toggle('teach', on
 grip.addEventListener('pointerdown', e => {
   e.preventDefault(); grip.setPointerCapture(e.pointerId); clearTimeout(hide);
   const box = phone.getBoundingClientRect(), { top, bottom } = track();
-  gear = 0; held = { from: e.clientX, x: e.clientX - box.left, y: Math.min(bottom, Math.max(top, e.clientY - box.top)) };
+  gear = 0; held = { from: e.clientX - box.left, x: e.clientX - box.left, y: Math.min(bottom, Math.max(top, e.clientY - box.top)) };
   lay(held.y, list.scrollTop); grip.classList.add('held'); phone.classList.add('held'); phone.classList.toggle('mouse', e.pointerType === 'mouse');
-  show(); relabel(); show();
+  pull(REST[0], 30); show(); relabel(); show();
   if (!taught) teach = setTimeout(() => teaching(true), 350);
 });
 grip.addEventListener('pointermove', e => {
   if (!held) return;
-  const box = phone.getBoundingClientRect(), { top, bottom } = track(), was = gear, inwards = held.from - e.clientX;
+  const box = phone.getBoundingClientRect(), { top, bottom } = track(), was = gear, inwards = held.from - (e.clientX - box.left);
   held.x = e.clientX - box.left; held.y = Math.min(bottom, Math.max(top, e.clientY - box.top));
   list.scrollTop = held.to(held.y);
   while (gear < 2 && inwards >= UP[gear]) gear++;
   while (gear > 0 && inwards < DOWN[gear - 1]) gear--;
   if (gear !== was) {
     const old = held.at;
-    lay(held.y, list.scrollTop); for (const c of chips.values()) c.el.style.transitionProperty = '';
-    show(); relabel(old); taught = true; teaching(false);
+    lay(held.y, list.scrollTop); relabel(old); taught = true; teaching(false);
     try { navigator.vibrate?.(8); } catch {}
   }
   show();
 });
-const drop = () => { if (!held) return; clear(); held = null; teaching(false); grip.classList.remove('held'); phone.classList.remove('held'); rest(); wake(); };
+const drop = () => { if (!held) return; clear(); held = null; pull(30); teaching(false); grip.classList.remove('held'); phone.classList.remove('held'); rest(); wake(); };
 for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) grip.addEventListener(t, drop);
 $('again').addEventListener('click', () => taught = false);
 

@@ -56,23 +56,28 @@ of the finger SHALL always lead to the same place.
 - **THEN** they stay selected and no others are
 
 ### Requirement: Plate beside the finger
-While the handle is held, a plate SHALL tell the month and year of the topmost row, in the same form at every scale. It SHALL never be under the finger, wherever that is on the screen.
+While the handle is held, a plate SHALL tell the month and year of the topmost row, in the same form at every scale. It SHALL show the scale with one, two or three arrows and with a place of its own for each, further inwards for a larger
+one, into which it snaps. Between these places it SHALL give way to the finger only a little, and beyond the last one it SHALL stop. The finger SHALL NOT cover it until it is pulled in further than the large scale needs.
 
 #### Scenario: At the edge
 - **WHEN** the user holds the handle at the edge
-- **THEN** the plate stands beside the finger, further in, at the same height
+- **THEN** the plate stands beside the finger, further in, at the same height, with one arrow up and one down
 
-#### Scenario: Pulled inwards
-- **WHEN** the user pulls the finger 80 dp inwards
-- **THEN** the plate has moved inwards too and is still beside the finger
+#### Scenario: Next scale
+- **WHEN** the user pulls inwards slowly until the scale changes
+- **THEN** the plate first gives way a little, then snaps to its next place and has two arrows up and two down
 
 #### Scenario: Pulled to the other side
-- **WHEN** the user pulls the finger so far that there is no room beside it
-- **THEN** the plate stands above the finger, or below it near the top of the list
+- **WHEN** the user pulls the finger to the opposite edge
+- **THEN** the plate stays near the place of the large scale
 
 #### Scenario: Within a month
 - **WHEN** the user scrolls slowly through 40 rows of November 2026
 - **THEN** the plate says "Nov 2026" all the time
+
+#### Scenario: Animations off
+- **WHEN** "Animations" is off and the scale changes
+- **THEN** the plate stands in its next place at once
 
 ### Requirement: Labels along the way
 While the handle is held, labels SHALL show at which height which day, month or year is reached at the present scale. They SHALL be finer at a smaller scale, SHALL NOT overlap each other or the plate, and SHALL stand still
