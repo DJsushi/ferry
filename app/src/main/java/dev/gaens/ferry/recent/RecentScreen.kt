@@ -703,10 +703,10 @@ private fun DetailsLine(problem: String?, texts: List<String>, details: Details?
     val line = buildAnnotatedString {
         /** The icon [id], for which a screen reader reads [said]. The dot before it is left out between two types. */
         fun icon(id: String, @DrawableRes icon: Int, said: String = "", dot: Boolean = true) {
-            val gap = if (length > 0) 3 else 0
+            val gap = if (length > 0) 1 else 0 // the icons themselves have some space around
             val before = if (length == 0) "" else if (dot) " " else ", "
             if (length > 0 && dot) append(" ·")
-            icons[id] = InlineTextContent(Placeholder((gap + 17).sp, 14.sp, PlaceholderVerticalAlign.TextCenter)) {
+            icons[id] = InlineTextContent(Placeholder((gap + 16).sp, 14.sp, PlaceholderVerticalAlign.TextCenter)) {
                 with(LocalDensity.current) { // its size and gaps grow with the text
                     Icon(painterResource(icon), null, Modifier.padding(start = gap.sp.toDp()).size(14.sp.toDp()).testTag(id))
                 }
