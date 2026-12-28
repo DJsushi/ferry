@@ -81,12 +81,12 @@ space. The row SHALL be greyed, SHALL say that the file was deleted, and SHALL o
 ## ADDED Requirements
 
 ### Requirement: Site on the picture
-A row SHALL show the logo of its site, in the site's colour on white, in the lower corner of its picture where the row starts. It SHALL be readable in light and dark, SHALL NOT cover the number of files, and a screen reader SHALL read the site's name. A site
+A row SHALL show the logo of its site as a full disc in the site's colour, set off by a thin edge, in the lower corner of its picture where the row starts. It SHALL be readable in light and dark, SHALL NOT cover the number of files, and a screen reader SHALL read the site's name. A site
 whose logo Ferry does not have SHALL be named at the start of the second line instead.
 
 #### Scenario: Video from TikTok
 - **WHEN** a video from TikTok is in the list in the dark theme
-- **THEN** its picture carries TikTok's black logo on white, and its second line does not name the site
+- **THEN** its picture carries TikTok's logo in white on a black disc, and its second line does not name the site
 
 #### Scenario: Several files
 - **WHEN** a row stands for five files of a Reddit post

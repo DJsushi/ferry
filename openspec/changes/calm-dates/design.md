@@ -27,8 +27,9 @@ Recent entries are looked for by day, older ones rather by month, as `show-dates
 Else the text jumps to the edge there. The titles of these rows lose 36 dp. While the user selects, all buttons are gone and all texts stand at the edge, as before.
 
 ### The logo on the picture, in colour
-The user's idea of 2026-12-28. It frees enough of the second line to keep quality and format. It stands at the start, as the number of files and the sign of a failure stand at the end. On a white disc the black logos of X and TikTok can be seen in the dark theme
-too, which is why `show-supported-apps` had taken one colour. The help screen stays as it is.
+The user's idea of 2026-12-28. It frees enough of the second line to keep quality and format. It stands at the start, as the number of files and the sign of a failure stand at the end. It fills the whole disc, as the user asked
+after seeing a small logo on a white one: Spotify's and Reddit's logos are discs themselves, the others stand white on their colour. So those of X and TikTok, which are black, can be seen in the dark theme too, which is why
+`show-supported-apps` had taken one colour. An edge in the colour of the list sets the disc off from the picture. The help screen stays as it is.
 *Alternative:* the site's name in the second line, without a logo, breaks no owner's rule, but quality and format would have to go. *Alternative:* chips. Calm rows get many outlines, and chips look as if they could be tapped. Both are in the mock-up.
 
 ### Icon and word together
