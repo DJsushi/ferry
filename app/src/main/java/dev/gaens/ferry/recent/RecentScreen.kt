@@ -42,6 +42,7 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -237,6 +238,26 @@ fun RecentScreen(
     val focusField = remember { FocusRequester() }
     /** Whether the field is to come up ready to type in. */
     var typing by remember { mutableStateOf(false) }
+    /** The row where the switch left the hidden list, and the one that it led to in this list. */
+    var switched by rememberSaveable { mutableStateOf<Pair<Place, Place>?>(null) }
+    /** Leads the hidden list to what shows at the top of this one, or back to where it was if this one stands as the switch left it. */
+    fun leadOther() {
+        val (state, other) = if (grouped) groupsState to filesState else filesState to groupsState
+        val shown = state.shown().ifEmpty { return }
+        val rows = rows(listed.takeIf { !grouped }, listedGroups, together = true)
+        val others = rows(listed.takeIf { grouped }, listedGroups, together = true)
+        val keys = dateItems(running.map { it.job }, others.parts(now)).map { it.key }
+        val back = switched?.takeIf { (_, to) ->
+            val y = shown.find { it.first == to.first }?.second
+            // At an end of the list the row could not get to its height.
+            y != null && (y == to.second || y > to.second && !state.canScrollForward || y < to.second && !state.canScrollBackward)
+        }?.first
+        // Of a share whose files were used on several days the groups have only one header, so a header of the files may have no counterpart.
+        val same = if (state.canScrollBackward) shown.mapNotNull { (key, y) -> counterpart(key, rows, others)?.to(y) } else emptyList()
+        val place = (listOfNotNull(back) + same).find { it.first in keys }
+        switched = place?.let { shown[0] to it }
+        if (place == null) other.requestScrollToItem(0) else other.requestScrollToItem(keys.indexOf(place.first), -place.second)
+    }
     fun startSearch() {
         val state = if (grouped) groupsState else filesState
         resultsState.requestScrollToItem(state.firstVisibleItemIndex, state.firstVisibleItemScrollOffset)
@@ -379,7 +400,7 @@ fun RecentScreen(
                                     } else Choices(
                                         R.string.recent_title, listOf(true, false), grouped,
                                         { stringResource(if (it) R.string.groups else R.string.files) }, modifier = Modifier.widthIn(min = 240.dp),
-                                    ) { openJob = null; onGrouped(it) }
+                                    ) { if (it != grouped) leadOther(); openJob = null; onGrouped(it) }
                                 }
                             }
                         },
@@ -529,6 +550,21 @@ internal fun rows(files: List<Download>?, groups: List<List<Download>>, together
     return files.associate { file ->
         val share = if (file.failed != null) shares[file.job] else null
         if (share == null) file.key to listOf(file) else "$TOGETHER${file.job}" to share.sortedBy { it.place }
+    }
+}
+
+/** The key of a row, and how many pixels below the top of the list it begins. */
+private typealias Place = Pair<String, Int>
+
+/** What shows, from the topmost row that the sticky header does not hide. */
+private fun LazyListState.shown(): List<Place> {
+    val visible = layoutInfo.visibleItemsInfo
+    // Of a list that is scrolled into the rows of a header, that one has a smaller index than they, but still shows.
+    val header = visible.minByOrNull { it.index } ?: return emptyList()
+    return visible.filter { it.index >= firstVisibleItemIndex }.sortedBy { it.index }.mapNotNull { item ->
+        // The sticky header says where it is, not where it belongs.
+        val y = if (item.index == firstVisibleItemIndex) -firstVisibleItemScrollOffset else item.offset
+        (item.key as? String)?.to(y)?.takeIf { y >= 0 || y + item.size > header.offset + header.size }
     }
 }
 
