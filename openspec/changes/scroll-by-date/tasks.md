@@ -34,3 +34,5 @@
 - 1.4: the user tried it on a phone on 2026-12-28 and is content, after a repair of the snapping and with the scales further apart. The test app, with a made-up list and sliders for the numbers, stays on the local branch `scroll-by-date-2`
   for later fine-tuning (`./gradlew :app:assembleScrollDebug`, with `-Pfast` without minifying); the user wants it kept.
 - The stored flag for the hint is not built yet (3.3), so the hint never shows on `master`.
+- [ ] On a phone the handle sometimes let go although the finger was still down, at the small scale, close to the edge. Cause unknown and nothing was changed for it; on 2026-12-28 it did not come back, also not in a hold of 85 seconds, and drags along
+  the edge on the emulator are fine. Suspected: the phone's own filter for the hand that holds it. If it comes back: the test app logs whether the finger was lifted or the system took the touch (`adb logcat -s FerryTouch`).
