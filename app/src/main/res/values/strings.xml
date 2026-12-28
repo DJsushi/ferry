@@ -134,6 +134,10 @@
         <item quantity="one">%d file</item>
         <item quantity="other">%d files</item>
     </plurals>
+    <string name="downloading">Downloading</string>
+    <string name="waiting">Waiting</string>
+    <string name="cancel_item">Cancel %s</string>
+    <string name="percent">%d%%</string>
     <string name="item_number">%1$d of %2$d</string>
     <string name="show_all">Show all</string>
     <string name="pick_all">Pick all</string>

@@ -2,6 +2,7 @@ package dev.gaens.ferry.running
 
 import android.content.Context
 import dev.gaens.ferry.R
+import dev.gaens.ferry.recent.Download
 import dev.gaens.ferry.share.ShareAction
 import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -45,6 +46,11 @@ data class RunningShare(
 
     /** Only when all are known: the total of some would mislead. */
     val size get() = left.map { it.size }.takeIf { it.isNotEmpty() && null !in it }?.sumOf { it!! }
+
+    /** What its page shows: a save's [files] where there are any, and else the items. One the user removed is gone, and two that are the same song are one. */
+    fun rows(files: List<Download>): List<Pair<RunningItem, Download?>> = left.map { item -> item to files.find { action == ShareAction.SAVE && item.id in it.ids } }
+        .filter { (item, file) -> file != null || action == ShareAction.SEND || item.state != ItemState.DONE }
+        .distinctBy { (item, file) -> file?.key ?: item.id }
 
     fun name(context: Context) = title ?: left.singleOrNull()?.title ?: context.getString(R.string.items, left.size)
 }

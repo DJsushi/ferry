@@ -28,6 +28,12 @@ import dev.gaens.ferry.share.loadThumbnail
 import java.util.UUID
 import kotlinx.coroutines.withTimeoutOrNull
 
+/** What does not change while item [number] of [count] is fetched, of [size] bytes in all: text that changes with the bar cannot be read. */
+fun Context.progressText(number: Int, count: Int, size: Long?): String? = listOfNotNull(
+    if (count > 1) getString(R.string.item_number, number, count) else null,
+    size?.let { getString(R.string.about_size, Formatter.formatShortFileSize(this, it)) },
+).joinToString(" · ").ifEmpty { null }
+
 /** The notifications of one fetch job, all under the job's own id. [link] is what it fetches. */
 class Notifications(private val context: Context, private val job: UUID, private val link: String = "") {
     val id = job.hashCode()
@@ -39,11 +45,7 @@ class Notifications(private val context: Context, private val job: UUID, private
     /** The picture for a notification; null when it does not come soon, because no notification should wait long for it. */
     suspend fun picture(url: String?): Bitmap? = url?.let { withTimeoutOrNull(3_000) { loadThumbnail(context, it) } }
 
-    /** What does not change while item [number] of [count] is fetched, of [size] bytes in all: text that changes with the bar cannot be read. */
-    fun progressText(number: Int, count: Int, size: Long?): String? = listOfNotNull(
-        if (count > 1) context.getString(R.string.item_number, number, count) else null,
-        size?.let { context.getString(R.string.about_size, Formatter.formatShortFileSize(context, it)) },
-    ).joinToString(" · ").ifEmpty { null }
+    fun progressText(number: Int, count: Int, size: Long?): String? = context.progressText(number, count, size)
 
     /** A null [percent] shows a bar without a known end. Tapping it opens the share's page. */
     fun progress(title: String, percent: Int?, text: String? = null, picture: Bitmap? = null): Notification = NotificationCompat.Builder(context, PROGRESS)

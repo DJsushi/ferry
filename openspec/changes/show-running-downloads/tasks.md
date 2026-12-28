@@ -9,8 +9,8 @@
 
 ## 2. The app
 
-- [ ] 2.1 Show running shares at the top of both lists, and hide their finished files there; verify UI tests written first, one for each scenario, also with an otherwise empty list, during a search and while selecting
-- [ ] 2.2 Show the page of a running share with its buttons; verify UI tests written first: each state of an item, the end while the page is open, and what a screen reader reads
+- [x] 2.1 Show running shares at the top of both lists, and hide their finished files there; verify UI tests written first, one for each scenario, also with an otherwise empty list, during a search and while selecting
+- [x] 2.2 Show the page of a running share with its buttons; verify UI tests written first: each state of an item, the end while the page is open, and what a screen reader reads
 - [ ] 2.3 Lead the notification to this page; verify unit tests written first, and on the emulator with a save, a send and a single video
 
 ## 3. Integration

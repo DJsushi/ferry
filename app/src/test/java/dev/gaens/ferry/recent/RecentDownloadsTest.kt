@@ -12,15 +12,20 @@ import dev.gaens.ferry.share.ShareAction.SAVE
 import dev.gaens.ferry.share.ShareAction.SEND
 import java.io.File
 import java.io.RandomAccessFile
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -58,6 +63,7 @@ class RecentDownloadsTest {
     }
 
     private suspend fun RecentDownloads.items() = all.first().map { it.item }
+    private val RecentDownloads.entries get() = entriesWith(MutableStateFlow(Unit)).map { it.first }
     /** What the list shows, with a minus before what is grey. */
     private suspend fun RecentDownloads.rows() = entries.first().map { (if (it.gone) "-" else "") + it.item }
     private fun files() = sent.list()!!.map { it.substringBefore(' ') }.toSet()
@@ -76,6 +82,22 @@ class RecentDownloadsTest {
             assertEquals(listOf(items.take(i + 1)), it.all.first().groups())
         }
         assertEquals(listOf("a", "b", "c"), it.items())
+    }
+
+    @Test fun `the list never misses what was recorded before the state that comes with it`() = reopened { recent ->
+        val done = MutableStateFlow(0)
+        val seen = CopyOnWriteArrayList<Pair<Int, Int>>()
+        coroutineScope {
+            val list = launch(Dispatchers.Default) { recent.entriesWith(done).collect { (entries, state) -> seen += state to entries.size } }
+            for (i in 1..50) {
+                recent.record(download("$i", action = SAVE))
+                done.value = i
+            }
+            withTimeout(5_000) { while (seen.lastOrNull()?.first != 50) delay(1) }
+            list.cancel()
+        }
+        assertTrue("$seen", seen.all { (state, entries) -> entries >= state })
+        assertEquals(50 to 50, seen.last())
     }
 
     @Test fun `recording an item cleans nothing up`() = reopened {

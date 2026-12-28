@@ -23,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -34,6 +35,7 @@ import dev.gaens.ferry.account.SignInActivity
 import dev.gaens.ferry.delivery.SentFiles
 import dev.gaens.ferry.delivery.commonMimeType
 import dev.gaens.ferry.delivery.viewFile
+import dev.gaens.ferry.fetch.Fetches
 import dev.gaens.ferry.help.FirstStart
 import dev.gaens.ferry.help.HelpActivity
 import dev.gaens.ferry.paste.PasteActivity
@@ -41,6 +43,7 @@ import dev.gaens.ferry.recent.Download
 import dev.gaens.ferry.recent.Limits
 import dev.gaens.ferry.recent.RecentDownloads
 import dev.gaens.ferry.recent.RecentScreen
+import dev.gaens.ferry.running.Running
 import dev.gaens.ferry.settings.SettingsScreen
 import dev.gaens.ferry.settings.SettingsViewModel
 import dev.gaens.ferry.share.ShareActivity
@@ -65,7 +68,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) asked = job(intent)
         enableEdgeToEdge()
         setContent(motion) {
-            val downloads by recent.entries.collectAsState(null)
+            val downloads by remember { recent.entriesWith(Running.shares) }.collectAsState(null)
             val grouped by recent.grouped.collectAsState(null)
             val limits by recent.limits.collectAsState(Limits())
             val defaults by model.defaults.collectAsState(null)
@@ -73,7 +76,7 @@ class MainActivity : ComponentActivity() {
             Tabs(
                 recent = {
                     RecentScreen(
-                        downloads.takeIf { grouped != null }, grouped ?: true,
+                        downloads?.first.takeIf { grouped != null }, grouped ?: true,
                         onGrouped = { lifecycleScope.launch { recent.setGrouped(it) } },
                         onOpen = ::open,
                         onSend = ::send,
@@ -82,6 +85,7 @@ class MainActivity : ComponentActivity() {
                         onPaste = { startActivity(Intent(this, PasteActivity::class.java)) },
                         onAgain = { link, action -> startActivity(ShareActivity.share(this, link, action)) },
                         asked = asked, onAsked = { asked = null },
+                        running = downloads?.second.orEmpty(), onCancel = { Fetches.cancel(this, it.id) }, onCancelItem = { share, item -> Running.cancel(share.id, item) },
                     )
                 },
                 settings = {

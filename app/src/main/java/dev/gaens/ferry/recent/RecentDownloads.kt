@@ -21,9 +21,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -115,9 +118,21 @@ class RecentDownloads(
 ) {
     /** Every file, last used first. */
     val all: Flow<List<Download>> = store.data.map { it.downloads() }.distinctUntilChanged()
-    /** [all] and, in their places, the entries whose file is gone. For the list only. */
-    val entries: Flow<List<Download>> = store.data.map { (it.records(gone = false) + it.records(gone = true)).sortedByDescending { entry -> entry.used } }
-        .distinctUntilChanged().flowOn(Dispatchers.Default) // there may be thousands
+    /**
+     * For the list only: [all] and, in their places, the entries whose file is gone. With them comes the state of [other], and
+     * no entry is missing that was recorded before that state.
+     */
+    fun <T> entriesWith(other: StateFlow<T>): Flow<Pair<List<Download>, T>> = flow {
+        var read: Preferences? = null
+        var entries = emptyList<Download>()
+        combine(store.data, other) { _, _ -> }.conflate().collect {
+            val state = other.value // before the entries, which are then as new or newer
+            val prefs = store.data.first()
+            if (prefs != read) entries = prefs.entries()
+            read = prefs
+            emit(entries to state)
+        }
+    }.distinctUntilChanged().flowOn(Dispatchers.Default) // there may be thousands
     val limits: Flow<Limits> = store.data.map { it.limits() }.distinctUntilChanged()
 
     /** Counts the clean-ups: they delete files after the list has changed. */
@@ -285,6 +300,8 @@ class RecentDownloads(
         }
 
         private fun Preferences.limits() = Limits().let { Limits(this[DAYS] ?: it.days, this[MEGABYTES] ?: it.megabytes) }
+
+        private fun Preferences.entries() = (records(gone = false) + records(gone = true)).sortedByDescending { it.used }
 
         private fun Preferences.downloads(item: String? = null) = records(gone = false, item?.let(::listOf))
 
