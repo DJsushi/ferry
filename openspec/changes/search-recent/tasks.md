@@ -4,7 +4,7 @@
 
 - [ ] 1.1 Archive `keep-links` and `show-dates`, which this change builds on; verify that `openspec validate search-recent --strict` passes afterwards
 - [x] 1.2 Move `Search` to a package of its own and let it take any number of texts for each entry; verify that its tests pass with only their calls adapted, and new unit tests written first: words spread over title, artist, post and site
-- [ ] 1.3 Tell which entries fit text and chips, which chips are offered, and which shares stay one row; verify unit tests written first, one for each scenario about them
+- [x] 1.3 Tell which entries fit text and chips, which chips are offered, and which shares stay one row; verify unit tests written first, one for each scenario about them
 
 ## 2. The search
 
