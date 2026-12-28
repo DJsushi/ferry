@@ -17,7 +17,7 @@
 ## 3. The sheet and the list
 
 - [x] 3.1 Add items at the end while the sheet is open, with "500 of 2,000 loaded" and the note in the search; verify UI tests written first: picks, choices, typed search and place kept, finds added, the note gone at the end
-- [ ] 3.2 Read the downloads for all items at once, and prepare titles and search only for new items; verify by measuring on the emulator with 1,000, 5,000 and 10,000 items how long opening, typing a letter and scrolling take, noted in `design.md`
+- [x] 3.2 Read the downloads for all items at once, and prepare titles and search only for new items; verify by measuring on the emulator with 1,000, 5,000 and 10,000 items how long opening, typing a letter and scrolling take, noted in `design.md`
 
 ## 4. The limit
 
