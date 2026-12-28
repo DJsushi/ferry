@@ -7,7 +7,7 @@
 ## 2. Notifications
 
 - [x] 2.1 Hand the share over with the intent, for a running download, several saved files and a cancelled save; verify unit tests written first, also that one saved file, "Ready to send" and the offer to sign in lead where they did, and that two notifications do not share one target
-- [ ] 2.2 Open the page from it, in a Ferry that is closed, open on the list, on another page, on the settings or selecting; verify UI tests written first, one for each scenario, and on the emulator by tapping real notifications
+- [x] 2.2 Open the page from it, in a Ferry that is closed, open on the list, on another page, on the settings or selecting; verify UI tests written first, one for each scenario, and on the emulator by tapping real notifications
 
 ## 3. First start
 

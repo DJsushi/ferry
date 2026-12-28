@@ -57,6 +57,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -115,6 +116,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 /**
  * What Ferry downloaded, one row per share or per file; grey where the file is gone. A null [downloads] means it is still
  * being read. [onSend] gets only what has a file. [onRemove] gets a function that waits until the user took the removal back or let it stand.
+ * The page of the share with the job [asked] opens, or the list if it has none; [onAsked] says that this was done.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -129,6 +131,8 @@ fun RecentScreen(
     onPaste: () -> Unit = {},
     onAgain: (link: String, ShareAction) -> Unit = { _, _ -> },
     clock: () -> Long = System::currentTimeMillis,
+    asked: Int? = null,
+    onAsked: () -> Unit = {},
 ) {
     val groups = remember(downloads) { downloads.orEmpty().groups() }
     /** The job of the group whose page is open. */
@@ -143,6 +147,18 @@ fun RecentScreen(
     BackHandler(selecting, back)
     val pages = remember { SeekableTransitionState(open?.get(0)?.job) }
     val swipe = backSwipe(pages, open?.get(0)?.job, null, enabled = open != null && !selecting) { openJob = null }
+
+    // Kept while a group's page is open, so that going back leads to the same place.
+    val groupsState = rememberLazyListState()
+    val filesState = rememberLazyListState()
+    LaunchedEffect(asked, downloads == null) {
+        if (asked == null || downloads == null) return@LaunchedEffect
+        selected = emptyList()
+        // A single file has no page, and none may open later when more of a running save are there.
+        openJob = asked.takeIf { groups.any { it.size > 1 && it[0].job == asked } }
+        if (openJob == null) (if (grouped) groupsState else filesState).requestScrollToItem(0)
+        onAsked()
+    }
 
     val buttons = remember { MutableTransitionState(false) }
     buttons.targetState = selecting
@@ -202,9 +218,6 @@ fun RecentScreen(
         },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
-        // Kept while a group's page is open, so that going back leads to the same place.
-        val groupsState = rememberLazyListState()
-        val filesState = rememberLazyListState()
         // The buttons must not cover the last row. Only a group's page is sometimes without any.
         val space by animateDpAsState(if (selecting) BUTTONS else 0.dp, spatial(), label = "space")
         rememberTransition(pages, label = "page").AnimatedContent(transitionSpec = {

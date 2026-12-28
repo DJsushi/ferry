@@ -53,9 +53,14 @@ class MainActivity : ComponentActivity() {
     private val model: SettingsViewModel by viewModels()
     private val motion by lazy { Motion(this) }
     private val recent by lazy { RecentDownloads.of(this) }
+    /** The job of the share whose page a notification asked for, until it was answered. */
+    internal var asked by mutableStateOf<Int?>(null)
+        private set
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // The same intent comes again when the screen is turned or Ferry is opened from the recent apps.
+        if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) asked = job(intent)
         enableEdgeToEdge()
         setContent(motion) {
             val downloads by recent.entries.collectAsState(null)
@@ -74,6 +79,7 @@ class MainActivity : ComponentActivity() {
                         onHelp = { HelpActivity.open(this, motion) },
                         onPaste = { startActivity(Intent(this, PasteActivity::class.java)) },
                         onAgain = { link, action -> startActivity(ShareActivity.share(this, link, action)) },
+                        asked = asked, onAsked = { asked = null },
                     )
                 },
                 settings = {
@@ -89,8 +95,14 @@ class MainActivity : ComponentActivity() {
                         accounts = accounts, onSignIn = { SignInActivity.open(this, it) }, onSignOut = model::signOut, onAsks = model::setAsks,
                     )
                 },
+                asked = asked,
             )
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        asked = job(intent)
     }
 
     override fun onStart() {
@@ -131,9 +143,11 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+/** Shows [recent] when a share is [asked] for there. */
 @Composable
-fun Tabs(recent: @Composable () -> Unit, settings: @Composable () -> Unit) {
+fun Tabs(recent: @Composable () -> Unit, settings: @Composable () -> Unit, asked: Int? = null) {
     var inSettings by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(asked) { if (asked != null) inSettings = false }
     Scaffold(
         contentWindowInsets = WindowInsets(0), // each screen has its own top bar
         bottomBar = {
