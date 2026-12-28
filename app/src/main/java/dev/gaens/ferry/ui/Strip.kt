@@ -39,6 +39,7 @@ class Strip(private val places: Places, private val span: Int, private val tail:
     /** The slots with rows that the list still shows itself. */
     private var own = IntRange.EMPTY
     private val begin: Int
+    private val start = place.roundToInt()
     /** How far all of it has moved down. */
     var moved = 0f
         private set
@@ -46,8 +47,13 @@ class Strip(private val places: Places, private val span: Int, private val tail:
     init {
         lay(place)
         begin = rows.first()
-        own = slot..slot + rows.lastIndex
+        // The list has cut off what was beyond its edges, so rows that lie across these are not its own.
+        own = (if (top < 0) slot + 1 else slot)..(if (bottom() > span) slot + rows.lastIndex - 1 else slot + rows.lastIndex)
+        for (i in rows.indices) if (slot + i !in own) ring[slot + i and SIZE - 1].intValue = rows[i]
     }
+
+    /** Between which heights the rows are that the list still shows itself, as it was at the beginning. */
+    val edges get() = if (joined) places.of(begin + own.first - BASE, 0) - start to places.of(begin + own.last - BASE, 0) + high(begin + own.last - BASE) - start else 0 to 0
 
     /** The index of what a [slot] shows, or [NONE] where the list shows it itself. */
     operator fun get(slot: Int) = ring[slot and SIZE - 1].intValue

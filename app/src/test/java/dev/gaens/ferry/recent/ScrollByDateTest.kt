@@ -50,6 +50,7 @@ import dev.gaens.ferry.running.ItemState
 import dev.gaens.ferry.running.RunningItem
 import dev.gaens.ferry.running.RunningShare
 import dev.gaens.ferry.share.ShareAction
+import dev.gaens.ferry.ui.STRIP_ROWS
 import dev.gaens.ferry.ui.theme.FerryTheme
 import java.io.ByteArrayOutputStream
 import java.net.ServerSocket
@@ -623,6 +624,200 @@ class ScrollByDateTest {
         assertEquals(emptyList<String>(), said.filter { it in labels })
     }
 
+    // Strip
+
+    /** While a strip runs or lands: what its rows are, as indexes in the list with its headers, and where their tops are, in dp. */
+    private val strip get() = compose.onAllNodes(SemanticsMatcher.keyIsDefined(STRIP_ROWS)).fetchSemanticsNodes().singleOrNull()
+        ?.let { it.config[STRIP_ROWS]() }.orEmpty().map { (index, y) -> index to y / compose.density.density }
+    private fun gaps() = strip.zipWithNext().count { (a, b) -> b.first != a.first + 1 }
+    private fun frames(count: Int) = repeat(count) { compose.mainClock.advanceTimeByFrame(); compose.waitForIdle() }
+    /** So many steps of a frame each. The clock then stands still. */
+    private fun fly(height: Float, steps: Int, each: () -> Unit = {}) {
+        compose.mainClock.autoAdvance = false
+        val way = (height - y) / steps
+        repeat(steps) { y += way; touch { moveTo(it) }; frames(1); each() }
+    }
+    private fun screen(): Bitmap {
+        val view = compose.activity.window.decorView
+        return createBitmap(view.width, view.height).also { view.draw(Canvas(it)) }
+    }
+    /** The large scale, with the finger near the top. */
+    private fun ready(count: Int = 5000) {
+        show(files(count, days = 0.2f))
+        grab()
+        move(inwards = 100f)
+    }
+
+    @Test fun `quickly at the large scale a strip runs past, each row older than the one above`() {
+        ready()
+        assertEquals(emptyList<Any>(), strip)
+        var gaps = 0
+        var frames = 0
+        fly(700f, steps = 60) {
+            if (strip.isNotEmpty()) frames++
+            assertTrue("$strip", strip.zipWithNext().all { (a, b) -> b.first > a.first && b.second > a.second })
+            gaps += gaps()
+        }
+        assertTrue("$frames", frames > 50)
+        assertTrue("$gaps", gaps > 50)
+    }
+
+    @Test fun `when the finger stops the list soon stands where the plate says`() {
+        ready()
+        fly(400f, steps = 30)
+        val month = month
+        assertTrue(gaps() > 0)
+        pause(250)
+        assertEquals(0, gaps())
+        pause(400)
+        assertEquals(emptyList<Any>(), strip)
+        assertEquals(month, this.month)
+        // As if the list had been led there slowly.
+        val rows = visible()
+        compose.mainClock.autoAdvance = true
+        move(down = 40f)
+        move(down = -40f)
+        pause(600)
+        assertEquals(rows, visible())
+    }
+
+    @Test fun `no row lies over another one, also when the finger turns round at once`() {
+        ready()
+        val area = list().getUnclippedBoundsInRoot().run { top.value.toInt()..bottom.value.toInt() }
+        var clean: List<Int>? = null
+        /** All rows begin alike, with "Video". The first frame shows how: there the list still draws them all. */
+        fun check() {
+            val screen = screen()
+            for ((row, next) in strip.zipWithNext()) if (next.second - row.second > 45 && row.second > 40 && area.first + next.second < area.last) {
+                val begin = List(28 * 40) { screen[72 + it % 28, area.first + row.second.toInt() + 8 + it / 28] }
+                if (clean == null) clean = begin
+                assertTrue("$row of $strip", begin.zip(clean).count { (a, b) -> abs((a and 255) - (b and 255)) > 3 } == 0)
+            }
+        }
+        for (steps in listOf(3, 6, 9)) {
+            fly(y + 20 * steps, steps, ::check)
+            fly(y - 15 * steps, steps, ::check)
+            assertTrue(strip.isNotEmpty())
+            repeat(20) { frames(1); check() }
+            pause(500)
+            assertEquals(emptyList<Any>(), strip)
+        }
+        assertTrue(clean!!.distinct().size > 5)
+    }
+
+    @Test fun `let go in full flight the list ends where the finger was`() {
+        ready()
+        fly(400f, steps = 30)
+        val month = month
+        letGo()
+        compose.mainClock.autoAdvance = true
+        pause(600)
+        assertEquals(emptyList<Any>(), strip)
+        val (name, year) = seen("date").single().text.split(" ") // in full, unlike on the plate
+        assertEquals(month, "${name.take(3)} $year")
+    }
+
+    @Test fun `the rows run the other way when the finger turns round`() {
+        ready()
+        fly(600f, steps = 40)
+        val before = strip.first().first
+        fly(200f, steps = 40)
+        assertTrue(strip.first().first < before)
+        assertTrue("$strip", strip.zipWithNext().all { (a, b) -> b.first > a.first })
+        val month = month
+        pause(600)
+        assertEquals(emptyList<Any>(), strip)
+        assertEquals(month, this.month)
+    }
+
+    @Test fun `a strip leads to both ends`() {
+        ready()
+        fly(2000f, steps = 60)
+        pause(600)
+        val last = text("Video 5000,").getUnclippedBoundsInRoot().bottom.value
+        assertTrue("$last", last in list().getUnclippedBoundsInRoot().bottom.value.let { it - 140..it - 80 }) // just above the buttons
+        fly(-500f, steps = 60)
+        pause(600)
+        assertEquals(1, numbers().min())
+        assertTrue(top("Video 1,") > top("Today"))
+    }
+
+    @Test fun `the list takes over from the strip unseen, also with running downloads and other headers`() {
+        running = listOf(share("One"), share("Two"))
+        for ((to, direction) in listOf(500f to LayoutDirection.Ltr, 40f to LayoutDirection.Rtl)) {
+            this.direction = direction
+            if (downloads.isEmpty()) ready() else { compose.waitForIdle(); grab(); move(inwards = 100f); moveTo(500f); pause(600) }
+            fly(to, steps = 30)
+            pause(100)
+            var last = screen()
+            var looked = 0
+            while (strip.isNotEmpty()) { last = screen(); frames(1); looked++ }
+            assertTrue(looked in 1..60)
+            val now = screen()
+            var other = 0
+            for (x in 0 until now.width step 3) for (y in 0 until now.height) if (listOf(16, 8, 0).any { abs((last[x, y] shr it and 255) - (now[x, y] shr it and 255)) > 3 }) other++
+            assertEquals(0, other)
+            compose.mainClock.autoAdvance = true
+            letGo()
+            pause(3000)
+        }
+    }
+
+    @Test fun `no strip at the small scale, nor when a finger scrolls the list, nor for a slow one`() {
+        show(files(5000, days = 0.2f))
+        grab()
+        fly(700f, steps = 10) { assertEquals(emptyList<Any>(), strip) }
+        compose.mainClock.autoAdvance = true
+        letGo()
+        pause(3000)
+        compose.mainClock.autoAdvance = false
+        list().performTouchInput { down(center) }
+        repeat(30) { list().performTouchInput { moveBy(Offset(0f, -300f)) }; frames(1); assertEquals(emptyList<Any>(), strip) }
+        list().performTouchInput { up() }
+        compose.mainClock.autoAdvance = true
+        pause(3000)
+        grab()
+        move(inwards = 100f)
+        fly(y + 4, steps = 60) { assertEquals(emptyList<Any>(), strip) }
+    }
+
+    @Test fun `with animations off no strip runs`() {
+        slowness = 0f
+        ready()
+        val before = visible()
+        fly(600f, steps = 10) { assertEquals(emptyList<Any>(), strip) }
+        assertFalse(before == visible())
+    }
+
+    @Test fun `a download that ends in full flight ends the strip, and the list goes on from its place`() {
+        ready()
+        fly(400f, steps = 30)
+        val month = month
+        downloads = listOf(file("New", 0f)) + downloads
+        frames(2)
+        assertEquals(emptyList<Any>(), strip)
+        assertEquals(month, this.month)
+        fly(700f, steps = 30)
+        assertTrue(gaps() > 0)
+        val end = this.month
+        pause(600)
+        assertEquals(end, this.month)
+        assertFalse(end == month)
+    }
+
+    @Test fun `grabbed again in full flight it goes on`() {
+        ready()
+        fly(500f, steps = 30)
+        letGo()
+        val index = strip.first().first
+        grab()
+        assertTrue(strip.isNotEmpty() && abs(strip.first().first - index) < 1000)
+        val month = month
+        pause(600)
+        assertEquals(emptyList<Any>(), strip)
+        assertEquals(month, this.month)
+    }
+
     // Pictures
 
     private val asked = CopyOnWriteArrayList<Int>()
@@ -661,16 +856,9 @@ class ScrollByDateTest {
     /** Whether the picture of a row shows. */
     private fun blue(number: Int): Boolean {
         val row = text("Video $number,").getUnclippedBoundsInRoot()
-        val view = compose.activity.window.decorView
-        val screen = createBitmap(view.width, view.height).also { view.draw(Canvas(it)) }
-        return screen[36, ((row.top + row.bottom) / 2).value.toInt()] == Color.BLUE
+        return blue(row.top.value, row.bottom.value)
     }
-    /** So many steps of a frame each. The clock then stands still. */
-    private fun fly(height: Float, steps: Int) {
-        compose.mainClock.autoAdvance = false
-        val way = (height - y) / steps
-        repeat(steps) { y += way; touch { moveTo(it) }; compose.mainClock.advanceTimeByFrame() }
-    }
+    private fun blue(top: Float, bottom: Float) = screen()[36, ((top + bottom) / 2).toInt()] == Color.BLUE
 
     @Test fun `pictures that fly past are not loaded, and those at the end are`() {
         showPictures()
@@ -687,10 +875,13 @@ class ScrollByDateTest {
         showPictures()
         grab()
         move(inwards = 100f)
-        val top = y
+        val begin = y
         fly(790f, steps = 60)
-        fly(top, steps = 60)
-        assertTrue(blue(3))
+        fly(begin, steps = 60)
+        frames(12) // so that the strip has the first rows, but does not end yet
+        val tops = strip.toMap()
+        val (top, bottom) = listOf(3, 4).map { list().getUnclippedBoundsInRoot().top.value + tops.getValue(it) } // the first is the header
+        assertTrue(blue(top, bottom))
         assertEquals(asked.distinct(), asked)
     }
 
@@ -699,7 +890,7 @@ class ScrollByDateTest {
         grab()
         move(inwards = 100f)
         fly(400f, steps = 30)
-        fly(410f, steps = 10) // less than a screen each
+        fly(401f, steps = 20) // slower than the strip, which lands
         compose.waitUntil(5000) { asked.count { it in 40..4960 } > 10 }
     }
 

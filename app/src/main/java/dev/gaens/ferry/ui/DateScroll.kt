@@ -49,6 +49,9 @@ class Places(val items: List<DateItem>, private val header: Int, private val row
         return index to place - tops[index]
     }
 
+    /** The index of the header above the item [index], or of that itself. */
+    fun header(index: Int) = (index.coerceAtMost(items.lastIndex) downTo 0).find { items[it].kind == ItemKind.HEADER } ?: 0
+
     /** The date of the topmost row when the list is at a [place], where a header covers the top. */
     fun time(place: Int) = times.getOrNull(at(place + header).first.coerceAtMost(items.lastIndex))
 

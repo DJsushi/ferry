@@ -123,11 +123,11 @@ private data class Held(val ground: Ground, val scale: Scale, val y: Float, val 
  * Scrolls a long [list] by date: a handle at its edge while it scrolls, and a plate and labels while a finger holds that. The list
  * has the [items], and what follows them is as high as [covered] by buttons. With [hint] it shows that pulling inwards is possible;
  * [onHeld] gets false each time the handle is grabbed with it, and true when it leads to the large scale. [onLeap] is called
- * before the list moves further than a screen at once.
+ * before the list moves further than a screen at once. A [flight] takes over where the finger is too fast for the list.
  */
 @Composable
 fun DateHandle(
-    list: LazyListState, items: List<DateItem>, covered: Dp, modifier: Modifier = Modifier, hint: Boolean = false, onHeld: (understood: Boolean) -> Unit = {},
+    list: LazyListState, items: List<DateItem>, covered: Dp, flight: Flight, modifier: Modifier = Modifier, hint: Boolean = false, onHeld: (understood: Boolean) -> Unit = {},
     onLeap: () -> Unit = {},
 ) {
     val density = LocalDensity.current
@@ -138,7 +138,7 @@ fun DateHandle(
             for (info in visible) items.getOrNull(info.index)?.takeIf { it.key == info.key && it.kind !in heights }?.let { heights[it.kind] = info.size }
         }
     }
-    val height by remember(list) { derivedStateOf { list.layoutInfo.run { viewportSize.height - afterContentPadding } } }
+    val height by remember(list) { derivedStateOf { if (flight.place(list) != null) flight.height else list.layoutInfo.run { viewportSize.height - afterContentPadding } } }
     val header = heights[ItemKind.HEADER] ?: return
     // Running downloads can fill the first screen; then their height stands for the others' until one of those shows.
     val row = heights[ItemKind.ROW] ?: heights[ItemKind.RUNNING] ?: return
@@ -150,7 +150,8 @@ fun DateHandle(
         val top = ABOVE.toPx()
         Ground(places, top, maxOf(height - covered.toPx() - GRIP.second.toPx() / 2, top + 1), places.height + covered.toPx() - height)
     } }
-    fun place() = ground.places.of(list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset)
+    SideEffect { flight.lay(list, places, row, height, with(density) { covered.roundToPx() }) }
+    fun place() = flight.place(list)?.roundToInt() ?: ground.places.of(list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset)
     fun rest() = ground.run { top + (bottom - top) * (place() / end).coerceIn(0f, 1f) }
     fun jump(place: Float) {
         if (abs(place - place()) > height) onLeap()
@@ -187,22 +188,26 @@ fun DateHandle(
     val inwards = if (LocalLayoutDirection.current == LayoutDirection.Ltr) -1 else 1
     val grab by rememberUpdatedState { y: Float ->
         grabbed = rest()
+        flight.grab(list)
+        flight.lay(list, places, row, height, with(density) { covered.roundToPx() })
         val finger = (grabbed + y).coerceIn(ground.top, ground.bottom)
         val place = place().toFloat()
         held = Held(ground, ground.scale(0, finger, place), finger, 0f, hint)
-        jump(place) // which also stops the list
+        if (flight.rests) jump(place) // which also stops the list
         if (hint) onHeld(false)
     }
-    val move by rememberUpdatedState { x: Float, y: Float -> held?.let { before ->
+    val move by rememberUpdatedState { x: Float, y: Float, uptime: Long -> held?.let { before ->
         val finger = (grabbed + y).coerceIn(ground.top, ground.bottom)
         val pulled = x * inwards / density.density
-        jump(before.scale.place(finger))
+        val place = before.scale.place(finger)
+        if (!flight.leads(place, uptime, far = before.scale.size > 0)) jump(place)
         val scale = before.scale.pulled(pulled, finger)
         held = before.copy(scale = scale, y = finger, inwards = pulled, teach = before.teach && scale.size < 2)
         if (scale !== before.scale) ViewCompat.performHapticFeedback(view, HapticFeedbackConstantsCompat.SEGMENT_TICK)
         if (before.teach && scale.size == 2) onHeld(true)
     } }
     val letGo by rememberUpdatedState {
+        flight.letGo()
         val from = held?.let { it.y - rest() } ?: 0f
         held = null
         // At once, or the handle would jump to its place for a moment.
@@ -217,7 +222,7 @@ fun DateHandle(
             try {
                 do {
                     val change = awaitPointerEvent().changes.find { it.id == down.id } ?: break
-                    move(change.position.x - down.position.x, change.position.y - middle)
+                    move(change.position.x - down.position.x, change.position.y - middle, change.uptimeMillis)
                     change.consume()
                 } while (change.pressed)
             } finally {

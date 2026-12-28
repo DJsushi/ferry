@@ -25,4 +25,4 @@ None.
 ## Impact
 
 - A new file for the strip in `ui`, `recent/RecentScreen.kt`, `ui/DateHandle.kt`, `share/ShareSheet.kt` (loading of pictures), a file with rules for the compiler. Nothing stored, no new library.
-- One existing test may have to change, `pictures that are in memory show while the list flies past`: it looks for a certain row in mid-flight, where the strip may not have it yet. The user is told why first.
+- Two existing tests had to change in how they look or move, not in what they expect: `pictures that are in memory show while the list flies past` now looks for the row in the strip, and in `pictures load as soon as the finger on the handle slows down` the finger becomes slower than the strip.

@@ -34,6 +34,7 @@ import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -110,6 +111,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -160,7 +162,9 @@ import dev.gaens.ferry.ui.Appear
 import dev.gaens.ferry.ui.DateHandle
 import dev.gaens.ferry.ui.DateItem
 import dev.gaens.ferry.ui.Fade
+import dev.gaens.ferry.ui.Flight
 import dev.gaens.ferry.ui.ItemKind
+import dev.gaens.ferry.ui.Strip
 import dev.gaens.ferry.ui.TopSpring
 import dev.gaens.ferry.ui.backSwipe
 import dev.gaens.ferry.ui.effects
@@ -168,6 +172,7 @@ import dev.gaens.ferry.ui.fastEffects
 import dev.gaens.ferry.ui.moving
 import dev.gaens.ferry.ui.pageMotion
 import dev.gaens.ferry.ui.rememberDragSelect
+import dev.gaens.ferry.ui.rememberFlight
 import dev.gaens.ferry.ui.selectable
 import dev.gaens.ferry.ui.spatial
 import dev.gaens.ferry.ui.swipeCorner
@@ -296,9 +301,10 @@ fun RecentScreen(
         topSpring.glide(place)
     } }
     LaunchedEffect(taps) { taps.collect { toTop() } }
+    val flight = rememberFlight()
     /** Whether [place] is far from its top. Saved, so that the buttons come back from the settings as they were. */
     var far by rememberSaveable { mutableStateOf(false) }
-    val nowFar by rememberUpdatedState { place.far(far) }
+    val nowFar by rememberUpdatedState { flight.place(place)?.let { it > farScreens(far) * flight.height } ?: place.far(far) }
     LaunchedEffect(Unit) { snapshotFlow { nowFar() }.collect { far = it } } // not while drawing, or each step of a scroll would draw all of this anew
     /** How often the handle moved a list further than a screen at once, and how many of these are over. */
     var leaps by remember { mutableIntStateOf(0) }
@@ -531,9 +537,16 @@ fun RecentScreen(
                         }
                         // Without its rows it would forget its place.
                         if (downloads != null && !search.restoring) Box {
-                            LazyColumn(Modifier.fillMaxSize().then(drag.follow).then(topSpring.modifier(state)), state, padding) {
+                            val flown = remember(flight, state) { flight.run { Modifier.flown(state) } } // a new one each time would lay out the list again
+                            // All of the list by index, as the strip shows it.
+                            val all by remember(parts, running, found == null) { lazy { buildList {
+                                if (found == null && running.isNotEmpty()) { add(Unit); addAll(running) }
+                                for ((_, rows) in parts) { add(rows[0].second.used()); addAll(rows) }
+                            } } }
+                            if (page == null) FlownRows(flight, state, { all }, now, padding) { (key, files) -> row(key, files, true) }
+                            LazyColumn(flown.fillMaxSize().then(drag.follow).then(topSpring.modifier(state)), state, padding) {
                                 if (page == null && found == null && running.isNotEmpty()) {
-                                    stickyHeader("running") { Header(stringResource(R.string.downloading), moving()) }
+                                    stickyHeader("running") { Header(stringResource(R.string.downloading), flight.run { moving().stuck(state, "running") }) }
                                     items(running, key = { "running ${it.job}" }) { share ->
                                         RunningRow(share, moving(), { openJob = share.job }.takeIf { share.items.size > 1 && !selecting }) { onCancel(share) }
                                     }
@@ -561,16 +574,18 @@ fun RecentScreen(
                                     if (file != null) row(file.key, listOf(file), false)
                                     else RunningRow(share.waiting, item, item.title.ifBlank { stringResource(R.string.item_number, share.items.indexOf(item) + 1, share.items.size) }, moving()) { onCancelItem(share, item.id) }
                                 } else for ((header, rows) in parts) {
-                                    if (header != null) stickyHeader(header) { Header(context.header(rows[0].second.used(), now), moving()) }
+                                    if (header != null) stickyHeader(header) { Header(context.header(rows[0].second.used(), now), flight.run { moving().stuck(state, header) }) }
                                     items(rows, key = { (key) -> key }) { (key, files) -> row(key, files, header != null) }
                                 }
                                 item { Spacer(Modifier.height(if (page != null) space else BUTTONS)) }
                             }
                             if (page == null) {
                                 val direction = LocalLayoutDirection.current
+                                val sides = Modifier.padding(start = padding.calculateStartPadding(direction), end = padding.calculateEndPadding(direction))
+                                FlownHeader(flight, state, { all }, now, sides)
                                 DateHandle(
-                                    state, if (found == null) list.items else remember(parts) { dateItems(emptyList(), parts) }, covered = BUTTONS,
-                                    Modifier.padding(start = padding.calculateStartPadding(direction), end = padding.calculateEndPadding(direction)), hint, onHeld, onLeap = { leaps++ },
+                                    state, if (found == null) list.items else remember(parts) { dateItems(emptyList(), parts) }, covered = BUTTONS, flight,
+                                    sides, hint, onHeld, onLeap = { leaps++ },
                                 )
                             }
                         }
@@ -581,12 +596,46 @@ fun RecentScreen(
                         lists, Orientation.Horizontal, enabled = downloads != null && !searching && !selecting,
                         reverseDirection = ScrollableDefaults.reverseDirection(LocalLayoutDirection.current, Orientation.Horizontal, reverseScrolling = false),
                         flingBehavior = PagerDefaults.flingBehavior(lists, snapAnimationSpec = if (still) snap() else SLIDE), interactionSource = swipes,
-                    ), userScrollEnabled = false) { CompositionLocalProvider(LocalPicturesWait provides { leaps > over }) { content(it == 0) } }
+                    ), userScrollEnabled = false) { CompositionLocalProvider(LocalPicturesWait provides { leaps > over || flight.runs }) { content(it == 0) } }
                 }
             }
         }
     }
 }
+
+/** The strip of rows while the handle moves the list with this [state] too fast for that. It lies behind the list, which shows the first rows itself. [all] is what the list has, by index. */
+@Composable
+private fun FlownRows(flight: Flight, state: LazyListState, all: () -> List<Any>, now: Long, padding: PaddingValues, row: @Composable LazyItemScope.(Pair<String, List<Download>>) -> Unit) {
+    if (flight.list !== state) return
+    val strip = flight.strip
+    // It loads no pictures: the list has the same rows at the end and would load them once more.
+    CompositionLocalProvider(LocalPicturesWait provides { true }) {
+        LazyColumn(flight.run { Modifier.strip() }.fillMaxSize(), flight.slots, padding, userScrollEnabled = false) {
+            items(2 * Strip.BASE, contentType = { slot -> strip?.let { all().getOrNull(it[slot]) }?.let { it::class } }) { slot ->
+                val index = strip?.get(slot) ?: Strip.NONE
+                when (val it = all().getOrNull(index)) {
+                    null -> Spacer(if (index == Strip.NONE) Modifier.height(with(LocalDensity.current) { (strip?.height(slot) ?: 100).toDp() }) else Modifier.height(BUTTONS))
+                    is RunningShare -> RunningRow(it, Modifier, null) {}
+                    is Pair<*, *> -> @Suppress("UNCHECKED_CAST") row(it as Pair<String, List<Download>>)
+                    else -> FlownHeader(it, now, Modifier)
+                }
+            }
+        }
+    }
+}
+
+/** The header at the top, in front of a strip and of the list. */
+@Composable
+private fun FlownHeader(flight: Flight, state: LazyListState, all: () -> List<Any>, now: Long, modifier: Modifier) {
+    if (flight.rests || flight.list !== state) return
+    // Another finger would else reach rows of the list that nobody sees.
+    Box(Modifier.fillMaxSize().pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } }.clearAndSetSemantics {}) {
+        all().getOrNull(flight.header)?.let { FlownHeader(it, now, modifier) }
+    }
+}
+
+@Composable
+private fun FlownHeader(it: Any, now: Long, modifier: Modifier) = Header(if (it is Long) LocalContext.current.header(it, now) else stringResource(R.string.downloading), modifier)
 
 /** What the page of a share shows: its [files] and, until it ends, how far it is. */
 private data class Page(val files: List<Download>, val share: RunningShare?)
@@ -650,11 +699,14 @@ private fun LazyListState.shown(): List<Place> {
     }
 }
 
-/** Whether the list is scrolled down by more than four screens, or by more than three and a half if it was [before]: near the limit a button would else come and go. */
+/** So many screens down are far, and fewer if it was far [before]: near the limit a button would else come and go. */
+private fun farScreens(before: Boolean) = if (before) 3.5f else 4f
+
+/** Whether the list is scrolled down by more than [farScreens]. */
 private fun LazyListState.far(before: Boolean): Boolean {
     // Estimated from the highest row on the screen: headers are lower, and what has no key of its own is the space at the end. Nothing is there yet when a page opens.
     val row = layoutInfo.visibleItemsInfo.ifEmpty { return before }.maxOf { if (it.key is String) it.size else 0 }
-    return firstVisibleItemIndex * row + firstVisibleItemScrollOffset > (if (before) 3.5f else 4f) * layoutInfo.viewportSize.height
+    return firstVisibleItemIndex * row + firstVisibleItemScrollOffset > farScreens(before) * layoutInfo.viewportSize.height
 }
 
 /** The key of the first of the [others], the rows of the other list, that belongs to the same share as the row [key] of these [rows]. A header or a running share has the same one there. */

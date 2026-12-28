@@ -57,7 +57,30 @@ class StripTest {
         for (place in listOf(0f, 5000f, 5033f, end)) for (speed in listOf(1f, -1f)) strip(place, speed).let { strip ->
             assertEquals(list(place), strip.rows())
             assertTrue(strip.joined)
-            strip.shown().forEach { (slot, row) -> assertEquals(Strip.NONE, strip[slot]); assertEquals(if (row.first == places.items.size) TAIL else if (row.first % 11 == 0) 34 else 56, strip.height(slot)) }
+            strip.shown().forEach { (slot, row) ->
+                // One that lies across an edge is cut off there in the list.
+                val bottom = row.second + strip.height(slot)
+                assertEquals(if (row.second < 0 || bottom > SPAN) row.first else Strip.NONE, strip[slot])
+                assertEquals(if (row.first == places.items.size) TAIL else if (row.first % 11 == 0) 34 else 56, strip.height(slot))
+            }
+        }
+    }
+
+    @Test fun `it says where the rows are that the list still draws itself, also when it turns round at once`() {
+        for (seed in 1..20) {
+            val strip = strip(5010f, 1f, seed)
+            val before = strip.shown()
+            var place = 5010f
+            for (way in List(4) { 1 } + List(8) { -1 }) {
+                place += way * 3 * PACE * FRAME
+                strip.step(place, FRAME, PACE)
+                if (!strip.joined) continue
+                val (top, bottom) = strip.edges
+                val own = strip.shown().filterKeys { strip[it] == Strip.NONE }
+                assertEquals(before.getValue(own.keys.min()).second, top)
+                assertEquals(before.getValue(own.keys.max()).second + strip.height(own.keys.max()), bottom)
+                assertEquals(own.keys.max() - own.keys.min() + 1, own.size)
+            }
         }
     }
 
