@@ -2,7 +2,7 @@
 
 ## 1. Before anything is built
 
-- [ ] 1.1 Archive all other changes that this one builds on, see `proposal.md`; verify that `openspec validate retry-failed-downloads --strict` passes afterwards
+- [x] 1.1 Archive all other changes that this one builds on, see `proposal.md`; verify that `openspec validate retry-failed-downloads --strict` passes afterwards
 - [x] 1.2 Check which existing tests would have to change, tell the user, and wait for a yes if there are any
 
 ## 2. Reasons and refusals
@@ -45,8 +45,6 @@
 
 ## Follow-ups
 
-- [ ] 1.1 waits for `show-dates`, which is built but not archived. Its specs only fit together with this change once it is, so archive it first, then this one. Both change "Grouped by share"; the text here already contains
-  that of `show-dates`.
 - 1.2: no existing test needed another expectation. One got a line more, and a name that says so: no second run after a refusal.
 - [ ] 7.2 needs a device that YouTube accepts: ten songs from Spotify, one of them without a match. On the emulator it was done with three SoundCloud tracks, see below.
 - [ ] Retry a post that was read with an account, with a real one. The questions, the single page for all items and a paused account were checked by tests only.

@@ -21,10 +21,7 @@ video or audio. Spotify tracks are matched to YouTube Music.
 - Version numbers follow SemVer, see "Versioning" below.
 - The signing key is the user's: never ask for its password, never put the key into the repository.
 - Reminder: from 2027-01-10 on, remind the user to add the release key to Bitwarden. Delete this line once they have.
-- Plans in `openspec/changes/`, written on 2026-12-27 to be built in this order, one at a time, each only after the user's yes:
-  `scroll-by-date`,
-  `retry-failed-downloads`. Archive each before starting
-  the next, as they change the same requirements. Remove a name here once it is archived.
+- Plan in `openspec/changes/`, written on 2026-12-27, to be built only after the user's yes: `scroll-by-date`. Remove its name here once it is archived.
 - Planned, each as a change of its own: sign-in for Reddit, then Instagram stories (the user asked for stories again on 2026-12-27).
   What is known about them is in the archived change `2026-12-27-add-site-sign-in`, `proposal.md` and `research.md`.
 - Archived changes may have open checks in their `tasks.md`; the user goes through them bit by bit:

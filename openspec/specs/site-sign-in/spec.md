@@ -62,7 +62,7 @@ that a login is needed. It SHALL NOT use the account for a link that can be read
 
 ### Requirement: Read the post's own page
 With the account, Ferry SHALL only open the shared post's normal page, as Instagram shows it to a signed-in visitor, and
-take the photos and videos from what that page holds. It SHALL open at most one such page per share and one at a time,
+take the photos and videos from what that page holds. It SHALL open at most one such page per share, one more for each retry that the user starts, and one at a time,
 and SHALL NOT try again by itself. It SHALL offer the qualities that the page holds, as for a public post. It SHALL NOT pose as Instagram's app or as another browser.
 
 #### Scenario: Post with several videos
@@ -75,7 +75,7 @@ and SHALL NOT try again by itself. It SHALL offer the qualities that the page ho
 
 #### Scenario: Page does not load
 - **WHEN** the page has not loaded in time
-- **THEN** Ferry reports that, and does not open it again unless the user shares the link again
+- **THEN** Ferry reports that, and does not open it again unless the user shares the link again or presses "Retry"
 
 #### Scenario: Addresses expired
 - **WHEN** the user shares a post again that was read with the account days ago, chooses "Try", and picks an item that Ferry no longer has
@@ -231,3 +231,19 @@ account cannot see the post. For anything it does not recognise, including the p
 #### Scenario: Unknown page
 - **WHEN** the post's address opens, but Ferry finds neither the post nor a known message
 - **THEN** Ferry pauses the X account and offers to show X's page
+
+### Requirement: Retry with the account
+Before a retry uses the account, Ferry SHALL show the usual warning, unless it is turned off. A yes SHALL count for that retry only and SHALL go on with exactly the items retried, without
+picking again. A paused account SHALL NOT be used for a retry.
+
+#### Scenario: Retry all of a private post
+- **WHEN** three items of a post that was read with the account failed, their addresses have expired, and the user presses "Retry all" and chooses "Try"
+- **THEN** the post's page is opened once, and these three are downloaded
+
+#### Scenario: No
+- **WHEN** the user presses "Retry" for an item of such a post and chooses "Cancel"
+- **THEN** nothing is requested through the account and the row stays as it was
+
+#### Scenario: Warning turned off
+- **WHEN** the warning is off for Instagram and the user retries an item of a private post
+- **THEN** the retry starts without a question

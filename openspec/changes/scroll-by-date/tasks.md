@@ -2,7 +2,7 @@
 
 ## 1. The movement first
 
-- [ ] 1.1 Archive `show-dates`, which this change builds on; verify that `openspec validate scroll-by-date --strict` passes afterwards
+- [x] 1.1 Archive `show-dates`, which this change builds on; verify that `openspec validate scroll-by-date --strict` passes afterwards
 - [ ] 1.2 Write the pure parts: place for a row and back, speed by the finger's way inwards, factor of each speed; verify unit tests written first: ends of the list, exact when slow, no jump when moving sideways, no switching back and forth between speeds
 - [ ] 1.3 Build handle and blob with these and the shape and springs of `mockup.html`, and give the user a test build with a long made-up list; verify that they are content with speeds, springs and size on a phone, and note the final numbers in `design.md`. Nothing below starts before
 
@@ -25,7 +25,6 @@
 
 ## Follow-ups
 
-- [ ] 1.1 `show-dates` is built but not archived, as two test expectations wait for a yes. Its requirements do not overlap with this change, and `openspec validate scroll-by-date --strict` passes. Archive it before this one.
 - [ ] 1.3 The user tries the prototype on a phone and says whether speeds, springs and size are right. It is on the local branch `scroll-by-date`, where 1.2 is done and ticked; nothing of it is on `master`.
   Test build: `git switch scroll-by-date`, then `./gradlew :app:assembleScrollDebug`, gives `app/build/outputs/apk/scrollDebug/app-arm64-v8a-scrollDebug.apk`. It installs beside Ferry as "Ferry scroll test", with some
   4,000 made-up files and no network. Its Settings tab changes the numbers until the app is closed. The numbers are in `ui/DateScroll.kt` (speeds) and `ui/DateHandle.kt` (springs and size). To judge:

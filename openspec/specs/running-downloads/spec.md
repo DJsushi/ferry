@@ -8,7 +8,7 @@ Shows in Ferry itself what is being downloaded and what is still to come, and le
 
 ### Requirement: Running shares in the list
 While Ferry downloads, both lists SHALL show each running share as one row at the top, under a header of its own, with picture, title, which item of how many is being fetched, the estimated size where known,
-the progress, and a button that cancels the share. The row SHALL be there as soon as the download was started, and SHALL NOT be selectable.
+the progress, and a button that cancels the share. The row SHALL be there as soon as the download was started, and SHALL NOT be selectable. A retry SHALL show in the failed rows instead.
 
 #### Scenario: Save of five videos
 - **WHEN** the second of five videos of a post is being fetched and the user opens Ferry
@@ -29,6 +29,10 @@ the progress, and a button that cancels the share. The row SHALL be there as soo
 #### Scenario: Ferry killed
 - **WHEN** Android kills Ferry during a save and later starts it again
 - **THEN** the row is there again with the items that are left
+
+#### Scenario: Retry
+- **WHEN** the user presses "Retry" on a failed video further down in the list
+- **THEN** its own row shows the progress, and no row appears at the top
 
 ### Requirement: Page of a running share
 A tap on the row of a running share with several items SHALL open its page, with all picked items in their order. It SHALL show which are done, which one is being fetched with its progress, and which
@@ -55,7 +59,7 @@ are waiting. The page SHALL stay open when the share ends.
 - **THEN** the page stays and is that of a normal share
 
 ### Requirement: Cancel single items
-Each item that is waiting or being fetched SHALL have a button that cancels it. The other items SHALL go on. Nothing of a cancelled item SHALL be left on the phone or in the list, and it SHALL NOT be reported as failed or
+Each item that is waiting or being fetched SHALL have a button that cancels it. The other items SHALL go on. Nothing of a cancelled item SHALL be left on the phone or, unless it had failed before, in the list, and it SHALL NOT be reported as failed or
 counted. An item that is already done SHALL stay.
 
 #### Scenario: Waiting item
@@ -81,6 +85,10 @@ counted. An item that is already done SHALL stay.
 #### Scenario: Too late
 - **WHEN** the user cancels an item in the moment it is finished
 - **THEN** its file stays whole and its row shows it as done
+
+#### Scenario: Item of a retry
+- **WHEN** the user cancels an item that is being retried
+- **THEN** it is listed as failed again, as before the retry
 
 ### Requirement: Cancel a share in the app
 The button on a running share's row SHALL do the same as "Cancel" in its notification.
