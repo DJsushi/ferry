@@ -134,9 +134,9 @@ private fun Tile(item: MediaItem, name: String, picked: Boolean, onToggle: () ->
     }
 }
 
-/** A row of the list, with what a search found in it. Only rows of [mixed] posts say which kind they are. */
+/** A row of the list, with what a search [found] in its title and artist. Only rows of [mixed] posts say which kind they are. */
 @Composable
-internal fun ListRow(item: MediaItem, name: String, hit: Search.Hit, named: Boolean, mixed: Boolean, picked: Boolean, onLongClick: () -> Unit, onToggle: () -> Unit) = Row(
+internal fun ListRow(item: MediaItem, name: String, found: List<List<IntRange>>, named: Boolean, mixed: Boolean, picked: Boolean, onLongClick: () -> Unit, onToggle: () -> Unit) = Row(
     Modifier.fillMaxWidth().selectable(picked, onLongClick, onToggle).padding(horizontal = 16.dp, vertical = 8.dp),
     horizontalArrangement = Arrangement.spacedBy(16.dp),
     verticalAlignment = Alignment.CenterVertically,
@@ -145,10 +145,10 @@ internal fun ListRow(item: MediaItem, name: String, hit: Search.Hit, named: Bool
     // Without names the picture is all that tells the items apart.
     Thumbnail(item, Modifier.size(if (named) 40.dp else 56.dp).clip(MaterialTheme.shapes.small))
     Column(Modifier.weight(1f)) {
-        Text(marked(name, hit.title), style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(marked(name, found[0]), style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
         val artist = item.info.artist
         val details = listOfNotNull(artist, if (mixed || artist == null && item.info.duration == null) kind(item) else length(item)).joinToString(" · ")
-        Text(marked(details, hit.artist), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(marked(details, found[1]), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

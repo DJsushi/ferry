@@ -1,24 +1,22 @@
-package dev.gaens.ferry.share
+package dev.gaens.ferry.search
 
 import java.text.Normalizer
 
-/** Finds [items], each a title and maybe an artist, by what the user types. */
-class Search(items: List<Pair<String, String?>>) {
-    /** The matched parts of a title and an artist. */
-    data class Hit(val title: List<IntRange> = emptyList(), val artist: List<IntRange> = emptyList())
+/** Finds [items], each of them so many texts, by what the user types. */
+class Search(items: List<List<String>>) {
+    private val items = items.map { texts -> texts.map(::Text) }
 
-    private val texts = items.map { (title, artist) -> Text(title) to Text(artist.orEmpty()) }
-
-    /** The found items by their index, in their order. Those with typos only when nothing matches exactly. */
-    fun find(query: String): Map<Int, Hit> {
+    /** The found items by their index, in their order, with the matched parts of each text. Those with typos only when nothing matches exactly. */
+    fun find(query: String): Map<Int, List<List<IntRange>>> {
         val words = Text(query).words.map { it.letters }
         return find(words, Text::exact).ifEmpty { find(words) { exact(it).ifEmpty { close(it) } } }
     }
 
-    private fun find(words: List<String>, look: Text.(String) -> List<IntRange>): Map<Int, Hit> = buildMap {
-        texts.forEachIndexed { i, (title, artist) ->
-            val hits = words.map { Hit(title.look(it), artist.look(it)) }
-            if (hits.none { it == Hit() }) put(i, Hit(hits.flatMap { it.title }, hits.flatMap { it.artist }))
+    /** Each word may stand in another text. */
+    private fun find(words: List<String>, look: Text.(String) -> List<IntRange>): Map<Int, List<List<IntRange>>> = buildMap {
+        items.forEachIndexed { i, texts ->
+            val hits = words.map { word -> texts.map { it.look(word) } }
+            if (hits.all { hit -> hit.any { it.isNotEmpty() } }) put(i, texts.indices.map { text -> hits.flatMap { it[text] } })
         }
     }
 

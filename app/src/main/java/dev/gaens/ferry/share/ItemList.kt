@@ -64,6 +64,7 @@ import androidx.core.view.WindowCompat
 import dev.gaens.ferry.R
 import dev.gaens.ferry.resolve.MediaItem
 import dev.gaens.ferry.resolve.tellApart
+import dev.gaens.ferry.search.Search
 import dev.gaens.ferry.ui.backSwipe
 import dev.gaens.ferry.ui.pageMotion
 import dev.gaens.ferry.ui.rememberDragSelect
@@ -106,9 +107,9 @@ private fun Page(
     val named = tellApart(items.map { it.info.title })
     val mixed = items.map { it.info.photo to it.info.hasVideo }.distinct().size > 1
     var query by rememberSaveable { mutableStateOf("") }
-    val search = remember(items) { Search(items.map { it.info.title to it.info.artist }) }
+    val search = remember(items) { Search(items.map { listOf(it.info.title, it.info.artist.orEmpty()) }) }
     val hits = remember(search, query) { search.find(query) }
-    val found = hits.map { (i, hit) -> Triple(i, items[i], hit) }
+    val found = hits.map { (i, parts) -> Triple(i, items[i], parts) }
     val foundItems = found.map { it.second }
     val state = rememberLazyListState()
     fun type(typed: String) {
@@ -131,8 +132,8 @@ private fun Page(
                 LazyColumn(Modifier.fillMaxSize().then(drag.follow), state) {
                     val part = if (query.isEmpty()) part(items) else null
                     if (part != null) item { Text(part(), Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                    items(found, key = { (_, item) -> item.id }) { (i, item, hit) ->
-                        ListRow(item, name(item, named, i, items.size), hit, named, mixed, item.id in picks, { drag.start(item.id, picks) }) { onToggle(item.id) }
+                    items(found, key = { (_, item) -> item.id }) { (i, item, parts) ->
+                        ListRow(item, name(item, named, i, items.size), parts, named, mixed, item.id in picks, { drag.start(item.id, picks) }) { onToggle(item.id) }
                     }
                     if (found.isEmpty()) item { Text(stringResource(R.string.nothing_found), Modifier.padding(16.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }

@@ -1,4 +1,4 @@
-package dev.gaens.ferry.share
+package dev.gaens.ferry.search
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -10,11 +10,11 @@ class SearchTest {
     )
 
     /** The found titles, with the matched parts of title and artist in brackets. */
-    private fun find(query: String, items: List<Pair<String, String?>> = songs): List<String> = Search(items).find(query).map { (i, hit) ->
+    private fun find(query: String, items: List<Pair<String, String?>> = songs): List<String> = Search(items.map { (title, artist) -> listOf(title, artist.orEmpty()) }).find(query).map { (i, parts) ->
         fun mark(text: String, parts: List<IntRange>) = text.indices.joinToString("") { at ->
             (if (parts.any { it.first == at }) "[" else "") + text[at] + if (parts.any { it.last == at }) "]" else ""
         }
-        listOfNotNull(mark(items[i].first, hit.title), items[i].second?.let { mark(it, hit.artist) }).joinToString(" / ")
+        listOfNotNull(mark(items[i].first, parts[0]), items[i].second?.let { mark(it, parts[1]) }).joinToString(" / ")
     }
 
     @Test fun `case and accents do not matter`() {
@@ -63,4 +63,32 @@ class SearchTest {
 
     @Test fun `letters that take two chars keep the places right`() =
         assertEquals(listOf("🎵🎵 [Halo] 𝐇ey"), find("halo", listOf("🎵🎵 Halo 𝐇ey" to null)))
+
+    /** Title, artist, title of the post and site. */
+    private val entries = listOf(
+        listOf("Boats at dawn", "", "Harbour towns by natgeo", "instagram.com", "Instagram"),
+        listOf("Harbour Lights", "Mira Holt", "Songs for the ferry", "open.spotify.com", "Spotify"),
+        listOf("Rain", "", "", "reddit.com", "Reddit"),
+    )
+    private fun entries(query: String) = Search(entries).find(query)
+
+    @Test fun `the words may stand in different texts, in any order`() {
+        assertEquals(setOf(0), entries("natgeo boats").keys)
+        assertEquals(setOf(0), entries("instagram natgeo").keys)
+        assertEquals(setOf(1), entries("spotify harbour ferry holt").keys)
+        assertEquals(setOf(0, 1), entries("harbour").keys)
+        assertEquals(setOf(2), entries("reddit.com").keys)
+        assertEquals("each word must be somewhere", emptySet<Int>(), entries("natgeo spotify").keys)
+    }
+
+    @Test fun `each text gets its own marks`() = assertEquals(
+        mapOf(1 to listOf(listOf(0..6), listOf(5..8), emptyList(), listOf(5..11), listOf(0..6))), entries("holt spotify harbour"),
+    )
+
+    @Test fun `a typo in one text is forgiven, but not beside an exact find elsewhere`() {
+        assertEquals(setOf(0, 1), entries("harbor").keys)
+        assertEquals(setOf(0), entries("natgeo harbor").keys)
+        assertEquals(setOf(2), Search(entries + listOf(listOf("Harbor", "", "", "", ""))).find("rain").keys)
+        assertEquals(setOf(3), Search(entries + listOf(listOf("Harbor", "", "", "", ""))).find("harbor").keys)
+    }
 }
