@@ -22,7 +22,8 @@ video or audio. Spotify tracks are matched to YouTube Music.
 - The signing key is the user's: never ask for its password, never put the key into the repository.
 - Reminder: from 2027-01-10 on, remind the user to add the release key to Bitwarden. Delete this line once they have.
 - Plan in `openspec/changes/`: `scroll-by-date`. The user said yes to building it on 2026-12-28 and is content with the test build (task 1.4). Remove its name here once it is archived.
-- Plan in `openspec/changes/`: `keep-list-place`. Built on 2026-12-28; the user has not tried it on a phone yet. Remove its name here once it is archived.
+- Plan in `openspec/changes/`: `keep-list-place`. Built on 2026-12-28; the user tried it on a phone and is content. Remove its name here once it is archived.
+- Plan in `openspec/changes/`: `calm-dates`. The user chose the direction on 2026-12-28 but has not said yes to building it yet, and wants to see it on a phone before the next release. Remove its name here once it is archived.
 - The local branch `scroll-by-date-2` holds an app that tries out scrolling by date with a made-up list and sliders. The user wants it kept for later fine-tuning: do not delete it, and do not merge its "DO NOT MERGE" commits.
 - Planned, each as a change of its own: sign-in for Reddit, then Instagram stories (the user asked for stories again on 2026-12-27).
   What is known about them is in the archived change `2026-12-27-add-site-sign-in`, `proposal.md` and `research.md`.

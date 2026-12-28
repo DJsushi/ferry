@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ferry calmer dates</title>
+<meta name="claude:search" content="Mock-up of an Android download list, before and after a change to its dates. Two phone screens show the same made-up entries and can be scrolled. The new one has fewer headers and one date at the end of each row. Looks like a Material Design phone app.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--page:light-dark(#c9e7a6,#1c3207);--ink:light-dark(#14210a,#e6f3d8);
+--bg:light-dark(#fbfcf5,#121411);--on:light-dark(#1a1c18,#e3e3dc);--var:light-dark(#44483e,#c4c8ba);--pri:light-dark(#3c6918,#a0d678);
+--cont:light-dark(#d7e8c4,#3f4a34);--bar:light-dark(#eeefe8,#1e201c);--line:light-dark(#75796d,#8e9286);--box:light-dark(#dfe2d6,#474747)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 Roboto,system-ui,sans-serif;overflow-x:clip}
+main{max-width:900px;margin:auto;padding:24px 16px 40px}
+h1{font-size:32px;line-height:1.05;margin:0 0 8px}p{margin:0 0 16px;max-width:62ch}
+#pick{display:none}
+#two{display:grid;grid-template-columns:repeat(2,minmax(0,380px));gap:40px;justify-content:center}
+h2{font-size:20px;margin:0 0 12px}
+.phone{height:min(780px,85vh);background:var(--bg);color:var(--on);border-radius:32px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 0 0 7px #10140d}
+.top{display:flex;justify-content:center;padding:20px 16px 12px}
+.top span{border:1px solid var(--line);padding:7px 22px;font:500 14px/1.2 Roboto,sans-serif}
+.top span:first-child{border-radius:20px 0 0 20px;background:var(--cont);border-right:0}.top span:last-child{border-radius:0 20px 20px 0}
+.list{flex:1;overflow-y:auto;overscroll-behavior:contain}
+h3{position:sticky;top:0;z-index:1;margin:0;background:var(--bg);color:var(--pri);font:500 14px/20px Roboto,sans-serif;padding:10px 16px 4px}
+.row{display:flex;align-items:center;height:56px;padding:0 4px 0 16px}
+.pic{flex:none;width:40px;height:40px;border-radius:8px;background:var(--box);position:relative}
+.pic i{position:absolute;right:-4px;bottom:-2px;min-width:16px;height:16px;border-radius:8px;background:var(--pri);color:var(--bg);font:500 11px/16px Roboto;text-align:center}
+.text{flex:1;padding-left:12px}.line{display:flex;align-items:baseline}
+.line b,.line span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.line b{font:400 16px/24px Roboto,sans-serif}.line span,time{font:400 12px/16px Roboto,sans-serif;color:var(--var)}
+time{flex:none;padding-left:8px}.btn{flex:none;width:48px;height:48px;display:grid;place-items:center}.btn svg{width:24px;fill:var(--var)}
+.gone b{color:var(--var)}.gone .pic{opacity:.45}.edge{padding-right:16px}
+@media(max-width:760px){
+#pick{display:flex;position:sticky;top:0;z-index:2;background:var(--page);padding:8px 0 12px}
+#pick button{flex:1;min-height:44px;border:1px solid var(--ink);background:none;color:inherit;font:500 16px Roboto,sans-serif;cursor:pointer}
+#pick button:first-child{border-radius:22px 0 0 22px}#pick button:last-child{border-radius:0 22px 22px 0;border-left:0}
+#pick button[aria-pressed=true]{background:var(--ink);color:var(--page)}
+#pick button:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+#two{grid-template-columns:minmax(0,400px)}#two[data-on=new] section:first-child,#two[data-on=now] section:last-child{display:none}h2{display:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>Calmer dates in the list</h1>
+<p>The same made-up entries before and after. Both lists scroll.</p>
+<div id="pick"><button id="now" aria-pressed="false">Now</button><button id="new" aria-pressed="true">New</button></div>
+<div id="two" data-on="new"><section><h2>Now</h2><div class="phone"><div class="top"><span>Groups</span><span>Files</span></div><div class="list" id="a" tabindex="0" aria-label="The list now"></div></div></section>
+<section><h2>New</h2><div class="phone"><div class="top"><span>Groups</span><span>Files</span></div><div class="list" id="b" tabindex="0" aria-label="The new list"></div></div></section></div>
+</main>
+<script>
+{
+// Day, time, title, site and details, number of files, deleted without a link. Today is Monday, 28 December 2026.
+const V='Video · 1080p · MP4',A='Audio · 320k · MP3',S=' · Sent · ',K=' · Saved · '
+const all=[['12-28','11:48','Low Tide','open.spotify.com'+S+A],['12-28','09:15','Fixing a bike chain in five minutes','youtube.com'+K+V],['12-27','06:54','Harbour Lights','open.spotify.com'+S+A],
+['12-26','09:06','This door has given up','reddit.com'+K+V],['12-25','14:47','Perfect parking, wrong garage','Files deleted · reddit.com',4,1],['12-24','18:03','This door has given up','reddit.com',5],['12-24','01:19','Low Tide','open.spotify.com'+K+A],
+['12-23','19:22','The printer won again','reddit.com'+K+V],['12-22','23:57','Seven Hours North','open.spotify.com'+S+A],['12-21','15:16','This door has given up','reddit.com',3],['12-19','20:41','Morning over the harbour','instagram.com'+K+V],
+['12-14','08:30','Old lighthouse, new paint','instagram.com · Saved',5],['12-09','17:42','The quietest room ever built','File deleted · youtube.com'+S+V,0,1],['12-03','10:01','Bread without kneading','youtube.com'+S+V],
+['11-28','07:50','Three days on the coast','instagram.com · Sent',5],['11-24','04:46','Three days on the coast','instagram.com'+S+V],['11-23','07:22','Morning over the harbour','instagram.com'+K+V],['11-22','18:06','Bread without kneading','File deleted · youtube.com'+S+V,0,1],
+['11-19','13:23','Harbour Lights','open.spotify.com'+K+A],['11-17','05:28','Old lighthouse, new paint','instagram.com · Saved',3],['11-09','17:58','The printer won again','reddit.com'+S+V],['11-02','12:12','Seven Hours North','open.spotify.com'+K+A]]
+const date=d=>new Date('2026-'+d+'T12:00'),ago=d=>Math.round((date('12-28')-date(d))/864e5),form=(d,o)=>date(d).toLocaleDateString('en-US',o)
+const month=d=>form(d,{month:'long',year:'numeric'}),short=d=>form(d,{month:'short',day:'numeric'})
+const looks={
+a:{head:d=>ago(d)==0?'Today':ago(d)==1?'Yesterday':ago(d)<7?form(d,{weekday:'long',month:'long',day:'numeric'}):month(d),times:(d,t)=>ago(d)<7?[t]:[short(d),t]},
+b:{head:d=>ago(d)==0?'Today':ago(d)<7?'Last 7 days':month(d),times:(d,t)=>[ago(d)?short(d):t]}}
+const send='<div class="btn"><svg viewBox="0 0 24 24" role="img" aria-label="Send"><path d="M2 21 23 12 2 3v7l15 2-15 2z"/></svg></div>'
+for(const id in looks){let last='';document.getElementById(id).innerHTML=all.map(([d,t,title,more,n,gone])=>{
+const h=looks[id].head(d),[one,two]=looks[id].times(d,t),top=h==last?'':`<h3>${h}</h3>`;last=h
+return top+`<div class="row${gone?' gone'+(id=='a'?' edge':''):''}"><div class="pic">${n?`<i>${n}</i>`:''}</div><div class="text"><div class="line"><b>${title}</b><time>${one}</time></div><div class="line"><span>${more}</span>${two?`<time>${two}</time>`:''}</div></div>${gone?(id=='a'?'':'<div class="btn"></div>'):send}</div>`}).join('')}
+const two=document.getElementById('two'),pick=['now','new'].map(i=>document.getElementById(i))
+for(const b of pick)b.onclick=()=>{two.dataset.on=b.id;for(const o of pick)o.setAttribute('aria-pressed',o==b)}
+}
+</script>
+</body>
+</html>
