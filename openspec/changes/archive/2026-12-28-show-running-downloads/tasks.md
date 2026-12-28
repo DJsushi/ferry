@@ -25,7 +25,6 @@
 - [ ] With TalkBack on a phone: a running row is read with its title and how far it is, the progress does not interrupt the reading, and the X says "Cancel" and the title
 - [ ] On a device that YouTube accepts: cancel the item that is being fetched, and one that is being converted, for a YouTube playlist and a Spotify playlist. Checked on the emulator with X, Reddit and SoundCloud
 - [ ] The user looks at the list, at the page and at the texts "Downloading", "Waiting", "Cancel …"
-- [ ] The user confirms how the last open item of a send behaves: when it is cancelled and others are ready, these are handed over (scenario "Send without one item"). `design.md` says for every share that
-  the job is then cancelled as a whole, which is what happens for a save and for a send with nothing ready
+- [x] The user confirms how the last open item of a send behaves: when it is cancelled and others are ready, these are handed over (scenario "Send without one item"). Confirmed on 2026-12-28, and `design.md` now says so
 - [ ] The user confirms that a search with a text or a chip shows no running rows, only results; the finished files of a running save are found there
 - A single photo that is on its way is not cut off in the middle, as with "Cancel" before: it is dropped when its request ends

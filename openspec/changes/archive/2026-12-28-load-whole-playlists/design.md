@@ -124,5 +124,4 @@ apart, and preparing the search. The downloads are read once for all items, the 
 
 ## Open Questions
 
-- The scenario "More than 10,000" speaks of a YouTube channel and of "The first 10,000 of 12,000". YouTube tells the total only for playlists, so for a channel the sheet says "The first 10,000".
-  Suggested: let the scenario speak of a playlist. The spec is left as it was approved until the user decides.
+- None. The scenario "More than 10,000" spoke of a YouTube channel, for which YouTube tells no total, so the sheet says "The first 10,000" there. On 2026-12-28 the user agreed that it speaks of a playlist.

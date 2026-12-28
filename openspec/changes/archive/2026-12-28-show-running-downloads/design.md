@@ -28,7 +28,8 @@ If Android kills Ferry, this memory is gone together with the job. When the job 
 The page adds the item to a set that the job watches. A waiting item is skipped when its turn comes. For the one being fetched, the job ends that fetch in the way a whole job is ended, deletes what is half done and goes on with
 the next. If the file is already being moved to its place, it stays: the cancel came too late, and the row shows it as done.
 
-Cancelled items are no failures. They count neither in "2 of 5" nor in the notice at the end, and leave no entry. When the last item that is not done is cancelled, the job is cancelled as a whole. For a save with
+Cancelled items are no failures. They count neither in "2 of 5" nor in the notice at the end, and leave no entry. When the last item that is not done is cancelled, a send hands over the
+items that are ready, as if the others had been cancelled earlier: the X means "not this one", and the whole share has its own "Cancel". A save, and a send with nothing ready, is cancelled as a whole. For a save with
 finished items the usual notice "4 of 10 saved" follows.
 
 The set is also written to a small file for the job, which is deleted when the job ends. Without it, a job that Android starts again would fetch what the user has cancelled.

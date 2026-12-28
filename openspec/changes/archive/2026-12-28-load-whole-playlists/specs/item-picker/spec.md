@@ -32,7 +32,7 @@ search, change the choices and start the download. Items that come in SHALL NOT 
 - **THEN** all of its items are there at once, and Ferry looks for changes in the background without removing items meanwhile
 
 #### Scenario: More than 10,000
-- **WHEN** a YouTube channel with 12,000 videos is shared
+- **WHEN** a YouTube playlist with 12,000 videos is shared
 - **THEN** Ferry offers the first 10,000 and says "The first 10,000 of 12,000"
 
 ### Requirement: At most 100 at a time
