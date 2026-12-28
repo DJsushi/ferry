@@ -1,0 +1,219 @@
+package dev.gaens.ferry.recent
+
+import android.content.Intent
+import android.provider.Settings
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.TouchInjectionScope
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.test.espresso.Espresso
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.gaens.ferry.media.Choice
+import dev.gaens.ferry.media.Format
+import dev.gaens.ferry.media.MediaType
+import dev.gaens.ferry.media.Quality
+import dev.gaens.ferry.share.ShareAction
+import dev.gaens.ferry.ui.theme.FerryTheme
+import java.text.SimpleDateFormat
+import java.util.Locale
+import java.util.TimeZone
+import kotlinx.coroutines.launch
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** The dates in the list of recent downloads, on Sunday, 27 December 2026. */
+@RunWith(AndroidJUnit4::class)
+@Config(qualifiers = "en-rGB-w360dp-h800dp")
+class RecentDatesTest {
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+    private val zone = TimeZone.getDefault()
+
+    @Before fun prague() {
+        TimeZone.setDefault(TimeZone.getTimeZone("Europe/Prague"))
+        hours("24")
+    }
+
+    @After fun back() = TimeZone.setDefault(zone)
+
+    private fun hours(of: String) { Settings.System.putString(compose.activity.contentResolver, Settings.System.TIME_12_24, of) }
+    private fun at(time: String) = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.ROOT).parse(time)!!.time
+
+    private var jobs = 0
+    private fun file(title: String, used: String, job: Int = ++jobs, post: String? = null, first: String? = null) = Download(
+        title, title, "reddit.com", null, Choice(MediaType.VIDEO, Quality.Height(720), Format.MP4), ShareAction.SEND, at(used), "$title.mp4", "video/mp4", job, post, first = first?.let(::at),
+    )
+    private fun files(count: Int, name: String, day: String) = (1..count).map { file("$name $it,", "$day 10:00") }
+    private fun post(used: String, title: String? = "A post", first: String? = null) = listOf("One", "Two", "Three").map { file(it, used, job = 99, post = title, first = first) }
+
+    private var downloads by mutableStateOf(emptyList<Download>())
+    private var grouped by mutableStateOf(true)
+    private var now = "2026-12-27 12:00"
+
+    private fun show(vararg files: List<Download>) {
+        downloads = files.toList().flatten()
+        compose.setContent {
+            val scope = rememberCoroutineScope()
+            FerryTheme {
+                RecentScreen(
+                    downloads, grouped, { grouped = it }, {}, {},
+                    onRemove = { files, undone ->
+                        val before = downloads
+                        downloads = downloads - files.toSet()
+                        scope.launch { if (undone()) downloads = before }
+                    },
+                    clock = { at(now) },
+                )
+            }
+        }
+    }
+
+    private fun text(text: String) = compose.onNodeWithText(text, substring = true)
+    private fun inside(text: String) = compose.onNodeWithText(text, substring = true, useUnmergedTree = true)
+    private fun list() = compose.onNode(hasScrollToIndexAction())
+    private fun top(text: String) = text(text).getUnclippedBoundsInRoot().top
+    private fun scroll(by: Dp) = list().performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, with(compose.density) { by.toPx() }) }
+    private val heading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
+    /** Their texts from top to bottom, without the comma that only some versions of the language data have. */
+    private fun headers() = compose.onAllNodes(heading).fetchSemanticsNodes().sortedBy { it.positionInRoot.y }.map { it.config[SemanticsProperties.Text].single().text.replace(",", "") }
+
+    @Test fun `both lists have a header for each day of the week and each month before`() {
+        show(files(1, "New", "2026-12-27"), files(2, "Friday's", "2026-12-25"), files(1, "Older", "2026-12-14"), files(1, "Oldest", "2026-11-28"))
+        for (mode in listOf("Groups", "Files")) {
+            text(mode).performClick()
+            assertEquals(listOf("Today", "Friday 25 December", "December 2026", "November 2026"), headers())
+            val order = listOf("Today", "New 1,", "25 December", "Friday's 1,", "Friday's 2,", "December 2026", "Older 1,", "November 2026", "Oldest 1,").map { compose.onAllNodesWithText(it, substring = true)[0].getUnclippedBoundsInRoot().top }
+            assertEquals(order.sorted(), order)
+        }
+    }
+
+    @Test fun `what is sent again moves below today`() {
+        show(files(1, "Friday's", "2026-12-25"), files(1, "Oldest", "2026-11-28"))
+        downloads = listOf(downloads[1].copy(used = at(now)), downloads[0])
+        compose.waitForIdle()
+        assertEquals(listOf("Today", "Friday 25 December"), headers())
+        assertTrue(top("Today") < top("Oldest 1,") && top("Oldest 1,") < top("25 December"))
+    }
+
+    @Test fun `at midnight today becomes yesterday while the list is open`() {
+        show(files(30, "Video", "2026-12-27"))
+        list().performScrollToIndex(12)
+        val before = top("Video 14,")
+        now = "2026-12-28 00:00"
+        compose.activity.sendBroadcast(Intent(Intent.ACTION_DATE_CHANGED))
+        compose.waitForIdle()
+        assertEquals(listOf("Yesterday"), headers())
+        assertEquals(before, top("Video 14,"))
+    }
+
+    @Test fun `the headers are right again after a night in the background`() {
+        show(files(1, "Video", "2026-12-27"))
+        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        now = "2026-12-28 08:00"
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        compose.waitForIdle()
+        assertEquals(listOf("Yesterday"), headers())
+    }
+
+    @Test fun `a header goes with its last row and comes back with it`() {
+        show(files(1, "New", "2026-12-27"), files(2, "Oldest", "2026-11-28"))
+        text("New 1,").performTouchInput { longClick() }
+        compose.onNodeWithContentDescription("Remove").performClick()
+        assertEquals(listOf("November 2026"), headers())
+        compose.onNodeWithText("Undo").performClick()
+        assertEquals(listOf("Today", "November 2026"), headers())
+    }
+
+    @Test fun `a header glides to its new place like a row`() {
+        show(files(2, "New", "2026-12-27"), files(2, "Oldest", "2026-11-28"))
+        val before = top("November 2026")
+        compose.mainClock.autoAdvance = false
+        compose.runOnUiThread { downloads = downloads.drop(1) }
+        repeat(8) { compose.mainClock.advanceTimeByFrame(); compose.waitForIdle() } // each frame is laid out only then
+        val between = top("November 2026")
+        val row = top("Oldest 1,")
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        val after = top("November 2026")
+        assertTrue("$before $between $after", between < before && between > after)
+        assertEquals((top("Oldest 1,") - after).value, (row - between).value, 1f)
+    }
+
+    @Test fun `the header of a month stays at the top all through its rows`() {
+        show(files(40, "Video", "2026-11-28"), files(20, "Older", "2026-10-01"))
+        val start = top("November 2026")
+        for (row in listOf(1, 7, 20, 38)) {
+            list().performScrollToIndex(row)
+            scroll(20.dp)
+            assertEquals(start, top("November 2026"))
+        }
+    }
+
+    @Test fun `the next header pushes the current one away`() {
+        show(files(3, "New", "2026-12-27"), files(40, "Oldest", "2026-11-28"))
+        val start = top("Today")
+        val height = compose.onNodeWithText("Today").getUnclippedBoundsInRoot().run { bottom - top }
+        scroll(top("November 2026") - start - height / 2)
+        val next = compose.onNodeWithText("November 2026").getUnclippedBoundsInRoot()
+        val today = compose.onNodeWithText("Today").getUnclippedBoundsInRoot()
+        assertEquals((start + height / 2).value, next.top.value, 1f)
+        assertEquals(next.top.value, today.bottom.value, 1f)
+        scroll(height)
+        assertEquals(start, top("November 2026"))
+        compose.onNodeWithText("Today").assertDoesNotExist()
+    }
+
+    @Test fun `a header is a heading and nothing to select`() {
+        show(files(2, "New", "2026-12-27"))
+        compose.onNodeWithText("Today").assertHasNoClickAction().performTouchInput { longClick() }
+        text("selected").assertDoesNotExist()
+        text("New 1,").performTouchInput { longClick() }
+        compose.onNodeWithText("Today").assertHasNoClickAction().assert(!SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState))
+    }
+
+    @Test fun `back from a share's page, which has no headers, leads to the same place`() {
+        show(files(5, "New", "2026-12-27"), files(20, "Older", "2026-11-28"), post("2026-11-03 10:00"), files(20, "Oldest", "2026-10-28"))
+        list().performScrollToIndex(24)
+        val places = listOf("November 2026", "A post", "October 2026", "Oldest 1,").map { it to top(it) }
+        text("A post").performClick()
+        assertEquals(emptyList<String>(), headers())
+        Espresso.pressBack()
+        for ((text, place) in places) assertEquals(text, place, top(text))
+    }
+}

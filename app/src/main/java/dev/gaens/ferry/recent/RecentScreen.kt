@@ -1,5 +1,9 @@
 package dev.gaens.ferry.recent
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -56,6 +60,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -71,9 +76,13 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LifecycleStartEffect
 import dev.gaens.ferry.R
 import dev.gaens.ferry.help.Steps
 import dev.gaens.ferry.media.Choice
@@ -117,6 +126,7 @@ fun RecentScreen(
     onHelp: () -> Unit = {},
     onPaste: () -> Unit = {},
     onAgain: (link: String, ShareAction) -> Unit = { _, _ -> },
+    clock: () -> Long = System::currentTimeMillis,
 ) {
     val groups = remember(downloads) { downloads.orEmpty().groups() }
     /** The job of the group whose page is open. */
@@ -139,6 +149,7 @@ fun RecentScreen(
     DisposableEffect(Unit) { onDispose { snackbar.currentSnackbarData?.dismiss() } }
     val resources = LocalResources.current
     val context = LocalContext.current
+    val now = now(clock)
     fun again(row: List<Download>) {
         val link = row.link() ?: return Toast.makeText(context, R.string.link_not_stored, Toast.LENGTH_LONG).show()
         onAgain(link, row.action())
@@ -234,7 +245,9 @@ fun RecentScreen(
                         },
                     )
                     AnimatedContent(grouped, transitionSpec = { fadeThrough() }, label = "mode") { grouped ->
-                        val rows = rows(group ?: downloads.orEmpty().takeIf { !grouped }, groups)
+                        val rows = remember(group, downloads, grouped) { rows(group ?: downloads.orEmpty().takeIf { !grouped }, groups) }
+                        // Only the lists have headers.
+                        val parts = remember(rows, now, group == null) { rows.toList().groupBy { (_, files) -> if (group == null) headerKey(files.used(), now) else null } }
                         val state = if (group != null) rememberLazyListState() else if (grouped) groupsState else filesState
                         val drag = rememberDragSelect(state, rows.keys.toList(), covered = BUTTONS) { selected = it }
                         LazyColumn(Modifier.fillMaxSize().then(drag.follow), state, padding) {
@@ -244,21 +257,24 @@ fun RecentScreen(
                                     Steps(Modifier.padding(top = 32.dp))
                                 }
                             }
-                            items(rows.toList(), key = { (key) -> key }) { (key, files) ->
-                                val single = files.singleOrNull()
-                                val gone = files.all { it.gone }
-                                Entry(
-                                    moving(), files.map { it.thumbnail }, single?.title ?: groupTitle(files),
-                                    if (single != null) "${if (gone) "${stringResource(R.string.file_deleted)} · " else ""}${source(single)} · ${choiceSummary(single.choice)}" else groupDetails(files),
-                                    checked = if (selecting) key in selected else null,
-                                    onClick = {
-                                        if (selecting) selected = if (key in selected) selected - key else selected + key
-                                        else if (gone) again(files)
-                                        else if (single != null) onOpen(single) else openJob = files[0].job
-                                    },
-                                    onLongClick = { drag.start(key, selected) }, onSend = { onSend(files.filterNot { it.gone }) },
-                                    gone = gone, onAgain = { again(files) }.takeIf { files.link() != null },
-                                )
+                            for ((header, rows) in parts) {
+                                if (header != null) stickyHeader(header) { Header(context.header(rows[0].second.used(), now), moving()) }
+                                items(rows, key = { (key) -> key }) { (key, files) ->
+                                    val single = files.singleOrNull()
+                                    val gone = files.all { it.gone }
+                                    Entry(
+                                        moving(), files.map { it.thumbnail }, single?.title ?: groupTitle(files),
+                                        if (single != null) "${if (gone) "${stringResource(R.string.file_deleted)} · " else ""}${source(single)} · ${choiceSummary(single.choice)}" else groupDetails(files),
+                                        checked = if (selecting) key in selected else null,
+                                        onClick = {
+                                            if (selecting) selected = if (key in selected) selected - key else selected + key
+                                            else if (gone) again(files)
+                                            else if (single != null) onOpen(single) else openJob = files[0].job
+                                        },
+                                        onLongClick = { drag.start(key, selected) }, onSend = { onSend(files.filterNot { it.gone }) },
+                                        gone = gone, onAgain = { again(files) }.takeIf { files.link() != null },
+                                    )
+                                }
                             }
                             item { Spacer(Modifier.height(if (group != null) space else BUTTONS)) }
                         }
@@ -272,6 +288,33 @@ fun RecentScreen(
 /** What each row stands for, by its key: one of the [files], or a whole group where those are null. */
 private fun rows(files: List<Download>?, groups: List<List<Download>>): Map<String, List<Download>> =
     files?.associate { it.key to listOf(it) } ?: groups.associateBy { "${it[0].job}" }
+
+/** The time when the list was last opened, or the day, the clock or the time zone changed. */
+@Composable
+private fun now(clock: () -> Long): Long {
+    var now by remember { mutableLongStateOf(clock()) }
+    val context = LocalContext.current
+    LifecycleStartEffect(Unit) {
+        now = clock()
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) { now = clock() }
+        }
+        val changes = IntentFilter(Intent.ACTION_DATE_CHANGED)
+        changes.addAction(Intent.ACTION_TIME_CHANGED) // also when the user switches between 12 and 24 hours
+        changes.addAction(Intent.ACTION_TIMEZONE_CHANGED)
+        ContextCompat.registerReceiver(context, receiver, changes, ContextCompat.RECEIVER_NOT_EXPORTED)
+        onStopOrDispose { context.unregisterReceiver(receiver) }
+    }
+    return now
+}
+
+/** With the background of the list, as rows pass below it. */
+@Composable
+private fun Header(text: String, modifier: Modifier) = Text(
+    text,
+    modifier.fillMaxWidth().semantics { heading() }.background(MaterialTheme.colorScheme.background).padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 4.dp),
+    style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
+)
 
 /** The space that the buttons take at the bottom. */
 private val BUTTONS = 88.dp

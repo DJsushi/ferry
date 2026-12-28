@@ -78,6 +78,9 @@ private const val GONE = "gone "
 /** The files of each share together, in the order they were picked; the share used last goes first. */
 fun List<Download>.groups(): List<List<Download>> = groupBy { it.job }.values.map { files -> files.sortedBy { it.place } }
 
+/** When one of these files was used last. */
+fun List<Download>.used() = maxOf { it.used }
+
 /** What to share to get these again: the item's own link for one, the link of the whole share for several. Null for what an older version downloaded. */
 fun List<Download>.link(): String? = if (size == 1) this[0].link else firstNotNullOfOrNull { it.shared }
 
