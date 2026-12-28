@@ -91,4 +91,10 @@ class SearchTest {
         assertEquals(setOf(2), Search(entries + listOf(listOf("Harbor", "", "", "", ""))).find("rain").keys)
         assertEquals(setOf(3), Search(entries + listOf(listOf("Harbor", "", "", "", ""))).find("harbor").keys)
     }
+
+    @Test fun `a search made from an earlier one finds the same, also in what is new`() {
+        val new = entries + listOf(listOf("Harbor", "", "", "", ""))
+        assertEquals(Search(new).find("rain"), Search(new, Search(entries)).find("rain"))
+        assertEquals(setOf(3), Search(new, Search(entries)).find("harbor").keys)
+    }
 }

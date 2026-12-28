@@ -2,10 +2,10 @@ package dev.gaens.ferry.search
 
 import java.text.Normalizer
 
-/** Finds [items], each of them so many texts, by what the user types. */
-class Search(items: List<List<String>>) {
+/** Finds [items], each of them so many texts, by what the user types. What was prepared [before] for some of them is not prepared again. */
+class Search(items: List<List<String>>, before: Search? = null) {
     /** Many items share a site, a post or an artist. */
-    private val texts = items.flatten().toSet().associateWith(::Text)
+    private val texts: Map<String, Text> = items.flatten().toSet().associateWith { before?.texts?.get(it) ?: Text(it) }
     private val items = items.map { it.map(texts::getValue) }
 
     /** The found items by their index, in their order, with the matched parts of each text. Those with typos only when nothing matches exactly. */

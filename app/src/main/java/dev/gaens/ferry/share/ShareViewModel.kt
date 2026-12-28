@@ -12,6 +12,7 @@ import dev.gaens.ferry.defaults.SiteDefaults
 import dev.gaens.ferry.fetch.FetchRequest
 import dev.gaens.ferry.fetch.FetchState
 import dev.gaens.ferry.fetch.Fetches
+import dev.gaens.ferry.fetch.MAX_PICKS
 import dev.gaens.ferry.media.Choice
 import dev.gaens.ferry.media.MediaInfo
 import dev.gaens.ferry.media.Options
@@ -54,8 +55,8 @@ class ShareViewModel(
     private val send: (UUID, FetchRequest) -> Flow<FetchState> = { _, _ -> emptyFlow() },
     /** Fills in the sizes that the item's site left out. */
     private val askSizes: suspend (MediaItem) -> MediaInfo = { it.info },
-    /** The choices whose file is already there, for a `MediaItem.id`. */
-    private val downloaded: suspend (String) -> Set<Choice> = { emptySet() },
+    /** The choices whose file is already there, for each `MediaItem.id` that has any. */
+    private val downloaded: suspend (items: Set<String>) -> Map<String, Set<Choice>> = { emptyMap() },
     private val links: ReadLinks? = null,
     /** The link as [links] knows it. */
     private val canonical: suspend (SharedLink) -> SharedLink = { it },
@@ -112,7 +113,7 @@ class ShareViewModel(
             if (known != null && shown) show(ready(known, default, loading = known.isPart()))
             if (known != null && !shown) {
                 val item = known.single()
-                if (Options.fit(default!!, item.info) in downloaded(item.id)) {
+                if (Options.fit(default!!, item.info) in downloaded(setOf(item.id))[item.id].orEmpty()) {
                     unread = null
                     return@launch fetch(known, known, default)
                 }
@@ -167,7 +168,7 @@ class ShareViewModel(
         val sized = if (items.all { it.listed }) items else coroutineScope { items.map { async { it.copy(info = askSizes(it)) } }.awaitAll() }.also { keep(address, it) }
         val ready = ready(sized, default)
         // The user may have pressed the button meanwhile.
-        state.update { if (it is SheetState.Ready) ready else it }
+        if (state.value is SheetState.Ready) show(ready)
     }
 
     /**
@@ -233,13 +234,23 @@ class ShareViewModel(
     private fun show(ready: SheetState.Ready) {
         unread = null // the user picks now
         state.value = ready
+        if (ready.items.size > MAX_PICKS && !ready.loading) viewModelScope.launch { lookUp(ready) }
     }
+
+    /** Looks for the files of a long list while the sheet is already there: Android is asked about each file. */
+    private suspend fun lookUp(ready: SheetState.Ready) {
+        val downloaded = downloaded(ready.items.ids())
+        state.update { if (it is SheetState.Ready && it.items === ready.items) it.copy(downloaded = downloaded) else it }
+    }
+
+    private fun List<MediaItem>.ids() = mapTo(HashSet()) { it.id }
 
     private suspend fun ready(items: List<MediaItem>, default: Choice?, loading: Boolean = false): SheetState.Ready {
         val offer = Options.offer(items.map { it.info })
         val video = items.map { it.info }.filterNot { it.photo }.maxByOrNull { it.heights.maxOrNull() ?: 0 }
         val initial = if (default != null && video != null) Options.fit(default, video) else offer.initial
-        return SheetState.Ready(items, offer.copy(initial = initial), items.associate { it.id to downloaded(it.id) }, loading)
+        val before = (state.value as? SheetState.Ready)?.downloaded.orEmpty()
+        return SheetState.Ready(items, offer.copy(initial = initial), if (items.size > MAX_PICKS) before else downloaded(items.ids()), loading)
     }
 
     private suspend fun keep(address: SharedLink, items: List<MediaItem>) {

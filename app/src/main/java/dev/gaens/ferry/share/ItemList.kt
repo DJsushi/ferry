@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -62,6 +63,8 @@ import dev.gaens.ferry.ui.backSwipe
 import dev.gaens.ferry.ui.pageMotion
 import dev.gaens.ferry.ui.rememberDragSelect
 import dev.gaens.ferry.ui.swipeCorner
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** All items of a link on a screen of their own, which moves over the sheet while [open] and back off it. [onDrag] gets all picks, the others only what changes. */
 @Composable
@@ -96,14 +99,13 @@ private fun Page(
     items: List<MediaItem>, loading: Boolean, picks: List<String>, snackbar: SnackbarHostState,
     onToggle: (id: String) -> Unit, onDrag: (picks: List<String>) -> Unit, onPick: (ids: List<String>, on: Boolean) -> Unit, onClose: () -> Unit,
 ) {
-    val named = tellApart(items.map { it.info.title })
-    val mixed = items.map { it.info.photo to it.info.hasVideo }.distinct().size > 1
+    val named = remember(items) { tellApart(items.map { it.info.title }) }
+    val mixed = remember(items) { items.any { it.info.photo != items[0].info.photo || it.info.hasVideo != items[0].info.hasVideo } }
+    val artists = remember(items) { items.any { it.info.artist != null } }
     var query by rememberSaveable { mutableStateOf("") }
-    val search = remember(items) { Search(items.map { listOf(it.info.title, it.info.artist.orEmpty()) }) }
-    val hits = remember(search, query) { search.find(query) }
-    val found = hits.map { (i, parts) -> Triple(i, items[i], parts) }
-    val foundItems = found.map { it.second }
     val state = rememberLazyListState()
+    val rows = rows(items, query, state)
+    val found = rows.found
     fun type(typed: String) {
         query = typed
         state.requestScrollToItem(0)
@@ -116,11 +118,11 @@ private fun Page(
         Column {
             Row(Modifier.padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClose) { Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back)) }
-                if (named) SearchField(query, stringResource(if (items.any { it.info.artist != null }) R.string.search_artist else R.string.search_title), Modifier.weight(1f).padding(end = 12.dp), ::type)
+                if (named) SearchField(query, stringResource(if (artists) R.string.search_artist else R.string.search_title), Modifier.weight(1f).padding(end = 12.dp), ::type)
                 else Text(items[0].post.orEmpty(), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Box(Modifier.weight(1f)) {
-                val drag = rememberDragSelect(state, foundItems.map { it.id }, onSelect = onDrag)
+                val drag = rememberDragSelect(state, rows.ids, onSelect = onDrag)
                 LazyColumn(Modifier.fillMaxSize().then(drag.follow), state) {
                     val part = if (query.isEmpty() && !loading) part(items) else null
                     if (part != null) item { Text(part(), Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -138,7 +140,7 @@ private fun Page(
                 Modifier.padding(horizontal = 16.dp).padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             FlowRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
-                PickAll(foundItems, picks, searching = found.size < items.size, onPick)
+                PickAll(rows.items, picks, searching = found.size < items.size, onPick)
                 Button(onClose) { Text(if (picks.isEmpty()) stringResource(R.string.done) else stringResource(R.string.done_count, picks.size)) }
             }
         }
@@ -146,12 +148,52 @@ private fun Page(
     }
 }
 
+/** What the list shows, all items or what a search for [query] [found]: each with its index and the parts of its texts that match. */
+private class Rows(val query: String, val found: List<Triple<Int, MediaItem, List<List<IntRange>>>>) {
+    val items = found.map { it.second }
+    val ids = items.map { it.id }
+}
+
+/** Up to here a search is over before anybody notices. A longer list is searched beside the drawing, and shows the finds from before for that moment. */
+private const val SHORT = 300
+
+@Composable
+private fun rows(items: List<MediaItem>, query: String, state: LazyListState): Rows {
+    val finder = remember { Finder() }
+    if (query.isEmpty() || items.size <= SHORT) return remember(items, query) { finder.rows(items, query) }
+    var rows by remember { mutableStateOf(finder.rows(items, "")) }
+    LaunchedEffect(items, query) {
+        val new = withContext(Dispatchers.Default) { finder.rows(items, query) }
+        // Else the list would stay at the row that was on top. Finds that come in later move nothing.
+        if (new.query != rows.query) state.requestScrollToItem(0)
+        rows = new
+    }
+    return rows
+}
+
+private class Finder {
+    /** The last items, and the search in them. */
+    @Volatile private var last: Pair<List<MediaItem>, Search>? = null
+
+    fun rows(items: List<MediaItem>, query: String): Rows {
+        if (query.isEmpty()) return Rows(query, items.mapIndexed { i, item -> Triple(i, item, NOTHING) })
+        val before = last
+        val search = if (before?.first === items) before.second else Search(items.map { listOf(it.info.title, it.info.artist.orEmpty()) }, before?.second).also { last = items to it }
+        return Rows(query, search.find(query).map { (i, parts) -> Triple(i, items[i], parts) })
+    }
+
+    private companion object {
+        /** No match in the title, and none in the artist. */
+        val NOTHING = listOf<List<IntRange>>(emptyList(), emptyList())
+    }
+}
+
 /** Picks or unpicks all of [items], which are what a search left while [searching]. */
 @Composable
 fun PickAll(items: List<MediaItem>, picks: Collection<String>, searching: Boolean, onPick: (ids: List<String>, on: Boolean) -> Unit) {
     if (items.isEmpty()) return Box(Modifier) {} // keeps the button beside it in its place
-    val ids = items.map { it.id }
-    val all = picks.containsAll(ids)
+    val ids = remember(items) { items.map { it.id } }
+    val all = remember(ids, picks) { picks.toSet().containsAll(ids) }
     TextButton({ onPick(ids, !all) }) {
         Text(when {
             !searching -> stringResource(if (all) R.string.pick_none else R.string.pick_all)

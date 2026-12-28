@@ -129,4 +129,15 @@ class LongListTest {
         compose.onNode(hasSetTextAction() and hasText("part 99")).assertExists()
         compose.onNodeWithText("Not all searched", substring = true).assertDoesNotExist()
     }
+
+    @Test fun `a list too long to be searched at once shows the finds from the top`() {
+        share(items(1..2000))
+        tap("Show all")
+        scrollTo("Part 1500")
+        field.performTextInput("part 19")
+        compose.waitUntil(5000) { compose.onAllNodesWithText("Part 19").fetchSemanticsNodes().isNotEmpty() }
+        there("Part 19")
+        there("Part 190")
+        gone("Part 1500")
+    }
 }

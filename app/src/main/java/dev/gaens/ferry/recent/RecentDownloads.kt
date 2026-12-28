@@ -168,8 +168,11 @@ class RecentDownloads(
     suspend fun handedOver(job: Int): List<Download> = all.first().filter { it.job == job }
 
     /** The choices [item] is already there in. */
-    suspend fun choices(item: String): Set<Choice> = withContext(Dispatchers.IO) {
-        store.data.first().downloads(item).filter(::exists).map { it.choice }.toSet()
+    suspend fun choices(item: String): Set<Choice> = choices(setOf(item))[item].orEmpty()
+
+    /** The same for many [items] at once; those of which there is no file are left out. */
+    suspend fun choices(items: Set<String>): Map<String, Set<Choice>> = withContext(Dispatchers.IO) {
+        store.data.first().downloads(items).filter(::exists).byItem(items) { setOf(it.choice) }
     }
 
     /**
@@ -211,7 +214,7 @@ class RecentDownloads(
                 store.edit { prefs ->
                     // One that was downloaded again meanwhile has a new record and a file of its own. Any choice makes an entry without a file needless.
                     val (replaced, back) = downloads.partition { d ->
-                        if (d.gone) prefs.records(gone = false, d.ids).any { it.action == d.action && it.key !in before } else key(d) in prefs
+                        if (d.gone) prefs.records(gone = false, d.ids.toSet()).any { it.action == d.action && it.key !in before } else key(d) in prefs
                     }
                     back.forEach { prefs.write(it) }
                     gone = replaced
@@ -280,7 +283,7 @@ class RecentDownloads(
 
         /** Records a file. Its entry from before, and those of the same item and [action] without a file, make room and leave it what only they know. */
         private fun MutablePreferences.put(d: Download, action: ShareAction = d.action) {
-            val gone = records(gone = true, d.ids).filter { it.action == action }
+            val gone = records(gone = true, d.ids.toSet()).filter { it.action == action }
             gone.forEach { remove(key(it)) }
             val before = gone + listOfNotNull(this[key(d)]?.let(::read))
             write(if (before.isEmpty()) d else d.copy(
@@ -303,11 +306,18 @@ class RecentDownloads(
 
         private fun Preferences.entries() = (records(gone = false) + records(gone = true)).sortedByDescending { it.used }
 
-        private fun Preferences.downloads(item: String? = null) = records(gone = false, item?.let(::listOf))
+        private fun Preferences.downloads(items: Set<String>? = null) = records(gone = false, items)
+
+        /** What [choices] tells about each of the [items]. */
+        private fun List<Download>.byItem(items: Set<String>, choices: (Download) -> Set<Choice>): Map<String, Set<Choice>> =
+            flatMap { d -> d.ids.filter(items::contains).map { it to choices(d) } }.groupBy({ it.first }, { it.second }).mapValues { it.value.flatten().toSet() }
+
+        /** The item of a [Download.key], which stands after the action and the three words of the choice. */
+        private fun itemOf(key: String) = key.removePrefix(GONE).split(" ", limit = 5).last()
 
         /** All, or those of some [items], which saves reading the others. */
-        private fun Preferences.records(gone: Boolean, items: List<String>? = null): List<Download> = asMap().filter { (key, text) ->
-            key.name.startsWith(GONE) == gone && (items == null || items.any { key.name.endsWith(" $it") || text is String && "\"$it\"" in text })
+        private fun Preferences.records(gone: Boolean, items: Set<String>? = null): List<Download> = asMap().filter { (key, text) ->
+            key.name.startsWith(GONE) == gone && (items == null || itemOf(key.name) in items || text is String && "\"others\":[\"" in text)
         }.values.filterIsInstance<String>().mapNotNull(::read).filter { it.gone == gone && (items == null || it.ids.any(items::contains)) }.sortedByDescending { it.used }
 
         /** Null for what is no record. */

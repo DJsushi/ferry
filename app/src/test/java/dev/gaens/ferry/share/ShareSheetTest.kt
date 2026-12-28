@@ -127,7 +127,7 @@ class ShareSheetTest {
 
     @Test fun `already downloaded follows the choice`() {
         val have = Choice(MediaType.VIDEO, Quality.Height(480), Format.MP4)
-        val model = ShareViewModel(defaults, downloaded = { if (it == sizedItem.id) setOf(have) else emptySet() }) { listOf(sizedItem) }
+        val model = ShareViewModel(defaults, downloaded = { mapOf(sizedItem.id to setOf(have)) }) { listOf(sizedItem) }
         model.start(spotifyLink, ShareAction.SEND)
         showSheet(model, ShareAction.SEND)
 
@@ -179,7 +179,7 @@ class ShareSheetTest {
         fun readings(have: Set<Choice>): Int {
             var reads = 0
             val sent = mutableListOf<FetchRequest>()
-            val model = ShareViewModel(defaults, { _, r -> sent += r; flowOf(FetchState.Running(null)) }, downloaded = { have }, links = links) { reads++; listOf(sizedItem) }
+            val model = ShareViewModel(defaults, { _, r -> sent += r; flowOf(FetchState.Running(null)) }, downloaded = { ids -> ids.associateWith { have } }, links = links) { reads++; listOf(sizedItem) }
             model.start(spotifyLink, ShareAction.SEND)
             await { sent.isNotEmpty() }
             assertEquals(stored, sent.single().choice)
@@ -396,7 +396,7 @@ class ShareSheetTest {
 
     /** What was fetched, once the button is pressed. */
     private fun sharePost(items: List<MediaItem>, sent: MutableList<FetchRequest> = mutableListOf(), downloaded: (String) -> Set<Choice> = { emptySet() }): MutableList<FetchRequest> {
-        val model = ShareViewModel(defaults, { _, r -> sent += r; flowOf(FetchState.Running(null)) }, downloaded = downloaded) { items }
+        val model = ShareViewModel(defaults, { _, r -> sent += r; flowOf(FetchState.Running(null)) }, downloaded = { ids -> ids.associateWith(downloaded) }) { items }
         model.start(postLink, ShareAction.SEND)
         compose.setContent {
             val state by model.state.collectAsState()

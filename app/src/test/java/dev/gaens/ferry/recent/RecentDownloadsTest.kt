@@ -117,6 +117,15 @@ class RecentDownloadsTest {
         assertEquals(emptySet<Choice>(), it.choices("b"))
     }
 
+    @Test fun `the choices of many items come at once, by each of their ids`() = reopened {
+        it.add(download("a"), now)
+        it.add(download("spotify 1", choice = p1080, action = SAVE).copy(song = "S"), now)
+        it.reuse("spotify 2", p1080, SAVE, null, now, "S")
+        it.add(download("c"), now)
+        File(sent, it.all.first().single { d -> d.item == "c" }.location!!).delete()
+        assertEquals(mapOf("a" to setOf(p720), "spotify 2" to setOf(p1080)), it.choices(setOf("a", "b", "c", "spotify 2")))
+    }
+
     @Test fun `save and send can use each other's file, their own first`() = reopened {
         it.add(download("a", action = SEND), now)
         assertEquals(SEND, it.reuse("a", p720, SAVE, null, now)?.action)

@@ -254,7 +254,8 @@ fun SheetContent(
         Unit
     }
     var showAll by rememberSaveable { mutableStateOf(false) }
-    val picked = ready?.items?.filter { it.id in picks }.orEmpty()
+    val picked = remember(ready?.items, picks) { val ids = picks.toSet(); ready?.items?.filter { it.id in ids }.orEmpty() }
+    val shown = remember(picked) { picked.map { it.id } } // without those that are not in the list any more
     val several = ready != null && ready.items.size > 1
     var choice by rememberSaveable(ready == null, saver = ChoiceSaver) { mutableStateOf(ready?.offer?.initial) }
     var rememberChoice by rememberSaveable { mutableStateOf(false) }
@@ -264,7 +265,7 @@ fun SheetContent(
         Box(Modifier.weight(1f, fill = false)) {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Fade(several && state is SheetState.Ready, resize = true) { picking ->
-                    if (picking && ready != null) Picker(ready.items, ready.loading, picks, toggle, pick, onShowAll = { showAll = true })
+                    if (picking && ready != null) Picker(ready.items, ready.loading, shown, toggle, pick, onShowAll = { showAll = true })
                     else Preview(state.item, thumbnail, (state as? SheetState.Fetching)?.count ?: 1)
                 }
                 Appear(state == SheetState.Loading) { LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp)) }
@@ -330,7 +331,7 @@ fun SheetContent(
             }
         }
     }
-    if (ready != null && several) ItemList(showAll && state is SheetState.Ready, ready.items, ready.loading, picks, snackbar, toggle, byHand, pick, onClose = { showAll = false })
+    if (ready != null && several) ItemList(showAll && state is SheetState.Ready, ready.items, ready.loading, shown, snackbar, toggle, byHand, pick, onClose = { showAll = false })
 }
 
 @Composable

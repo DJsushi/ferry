@@ -58,6 +58,12 @@ fun Modifier.selectable(checked: Boolean?, onLongClick: (() -> Unit)?, onClick: 
 /** Selects the rows of a [list] over which the finger moves after a long press, or deselects them if the first one was selected. */
 class DragSelect(private val list: LazyListState) {
     var rows = emptyList<String>()
+        set(value) {
+            if (value !== field) keys = null
+            field = value
+        }
+    /** [rows] to look a key up in: there may be thousands, and each movement of the finger asks for all on screen. */
+    private var keys: Set<String>? = null
     var onSelect: (List<String>) -> Unit = {}
 
     /** The row that was long pressed, while the finger is still down. */
@@ -118,7 +124,7 @@ class DragSelect(private val list: LazyListState) {
 
     private fun select() {
         val y = (finger ?: return) + list.layoutInfo.viewportStartOffset
-        val (visible, others) = list.layoutInfo.visibleItemsInfo.partition { it.key in rows }
+        val (visible, others) = list.layoutInfo.visibleItemsInfo.partition { row -> row.key in (keys ?: rows.toHashSet().also { keys = it }) }
         // Rows below a header that stays at the top are not to be seen.
         val top = others.filter { it.offset <= list.layoutInfo.viewportStartOffset }.maxOfOrNull { it.offset + it.size } ?: Int.MIN_VALUE
         val nearest = visible.filter { it.offset + it.size > top }.minByOrNull { maxOf(it.offset - y, y - (it.offset + it.size), 0f) } ?: return
