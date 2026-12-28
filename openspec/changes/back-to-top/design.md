@@ -28,10 +28,11 @@ Gliding past thousands of rows takes long and has to build them. So the list jum
 ### Not while selecting
 There the corner is full, and the selection's own buttons matter more. The tab still works, and the selection stays.
 
+### A spring at the top
+The user wished for it after trying the button on a phone: the list goes a little too far and comes back, dampened, so that one feels where it ends. It comes after the arrow, the tab and a quick scroll that runs into the top by itself. The faster the list arrives, the further it goes, 24 dp at most.
+It must not look like pulling down to refresh, as there is nothing to refresh. So it never follows a finger: whoever pulls at the top gets Android's own stretch, as before. After a quick scroll the spring takes the place of that stretch, or both would show.
+
 ## Risks / Trade-offs
 
 - [The arrow is tapped by accident in place of "Paste link"] → they stand apart by the usual gap; looked at in the test on a phone.
-
-## Open Questions
-
-- Should the list go a little too far at the top and spring back? The user wished for it on 2026-12-28 after trying it on a phone. Suggested: the whole list slides about 24 dp too far down and swings back once, dampened, after both ways to the top; not with "Animations" off. Waits for a yes to this text.
+- [The spring looks like pulling down to refresh] → short, over at once, and never under a finger; judged on a phone.

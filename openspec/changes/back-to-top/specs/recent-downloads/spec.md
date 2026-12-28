@@ -39,3 +39,26 @@ A tap on "Recent" while the list shows SHALL lead to the top of what is on the s
 #### Scenario: Files selected
 - **WHEN** two files are selected and the user taps "Recent"
 - **THEN** the top shows, and both are still selected
+
+### Requirement: Spring at the top
+When a list, a group's page or the results of a search arrive at the top by themselves, after the arrow, a tap on the open tab or a quick scroll, they SHALL go a little too far, by 24 dp at most, and swing back into place, dampened. This SHALL NOT happen under a finger that pulls at the top, nor with "Animations" off.
+
+#### Scenario: Arrow or tab
+- **WHEN** the user is far down and taps the arrow or "Recent"
+- **THEN** the list goes a little too far at the top and comes back into place
+
+#### Scenario: Quick scroll
+- **WHEN** the user flings the list upwards and it runs into the top
+- **THEN** it goes a little too far and comes back into place, without Android's own stretch in addition
+
+#### Scenario: Pulling at the top
+- **WHEN** the list stands at the top and the user slowly pulls it down
+- **THEN** it does not spring, and nothing looks as if it could be refreshed
+
+#### Scenario: Touched on the way
+- **WHEN** the user touches the list while it swings back
+- **THEN** it can be scrolled at once and ends in its right place
+
+#### Scenario: Animations off, no spring
+- **WHEN** "Animations" is off and the list arrives at the top in any way
+- **THEN** it stands still there at once
