@@ -744,6 +744,20 @@ class FetchWorkerTest {
         assertEquals(Result.success(), worker.doWork())
     }
 
+    @Test fun `cancelling a waiting item moves the bar at once`() = runBlocking {
+        val id = UUID.randomUUID()
+        var before: Int? = null
+        var after: Int? = null
+        during("2") {
+            fun until(percent: Int) = generateSequence { Thread.sleep(20); Running.find(id)?.percent }.take(150).firstOrNull { it == percent }
+            before = until(33)
+            Running.cancel(id, items[2].id)
+            after = until(50)
+        }
+        worker(ShareAction.SAVE, id).doWork()
+        assertEquals(33 to 50, before to after)
+    }
+
     @Test fun `a failed item says so while the others go on`() = runBlocking {
         val id = UUID.randomUUID()
         var seen: List<ItemState>? = null

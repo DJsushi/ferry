@@ -246,16 +246,17 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
 
     /** Shows the progress over all items while [work] runs, which tells how far the current one is. */
     private suspend fun <T> reporting(work: suspend (progress: (item: Int, percent: Int?) -> Unit) -> T): T = coroutineScope {
-        val overall = OverallProgress(share.items.size)
-        fun at(item: Int, percent: Int?) = Triple(item, percent, share.run { overall.percent(number - 1, percent, left.size) })
-        val progress = MutableStateFlow(at(0, null))
+        val all = OverallProgress(share.items.size)
+        val progress = MutableStateFlow<Pair<Int, Int?>>(0 to null)
         val picture = MutableStateFlow<Bitmap?>(null)
         val reporter = launch {
             launch { picture.value = notifications.picture(share.thumbnail) }
             launch { Running.shares.map { share.items.filter { it.state == ItemState.CANCELLED }.map { it.id } }.distinctUntilChanged().collect(::note) }
             val texts = Running.shares.map { title() to share.run { notifications.progressText(number, left.size, size) } }.distinctUntilChanged()
             combine(progress, texts, picture, ::Triple).conflate().collect { (at, texts, picture) ->
-                val (item, percent, overall) = at
+                val (item, percent) = at
+                // Also when the user cancelled an item, and not with how far the one before was.
+                val overall = share.run { all.percent(number - 1, percent.takeIf { items.getOrNull(item)?.state == ItemState.FETCHING }, left.size) }
                 Running.update(id) { it.copy(percent = overall) }
                 Running.update(id, item) { it.copy(percent = percent) }
                 setProgress(workDataOf(PERCENT to (overall ?: -1)))
@@ -263,7 +264,7 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
                 delay(500) // Android drops notification updates that come faster
             }
         }
-        work { item, percent -> progress.value = at(item, percent) }.also { reporter.cancel() }
+        work { item, percent -> progress.value = item to percent }.also { reporter.cancel() }
     }
 
     private suspend fun note(ids: List<String>) = withContext(Dispatchers.IO) {
