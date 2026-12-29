@@ -14,6 +14,7 @@ import dev.gaens.ferry.engine.fastYouTube
 import dev.gaens.ferry.media.MediaInfo
 import dev.gaens.ferry.resolve.instagram.InstagramPage
 import dev.gaens.ferry.resolve.reddit.Reddit
+import dev.gaens.ferry.resolve.reddit.RedditPost
 import dev.gaens.ferry.resolve.reddit.RedditWebView
 import dev.gaens.ferry.resolve.soundcloud.SoundCloudSet
 import dev.gaens.ferry.resolve.spotify.Match
@@ -95,11 +96,9 @@ object Resolver {
      * and a Reddit post instead of the share link that Reddit makes anew each time.
      */
     suspend fun canonical(link: SharedLink): SharedLink = withContext(Dispatchers.IO) {
-        val post = when (val reddit = Reddit.classify(link.url)) {
-            is Reddit.Link.Post -> reddit
-            is Reddit.Link.Share -> runCatching { Reddit.resolveShare(reddit) }.getOrNull()
-            else -> null
-        }
+        val reddit = Reddit.classify(link.url)
+        if (reddit is Reddit.Link.Picture) return@withContext link.copy(url = Reddit.pictureUrl(reddit.id, reddit.extension))
+        val post = reddit?.let { runCatching { Reddit.post(it) }.getOrNull() }
         if (post != null) link.copy(url = Reddit.postUrl(post)) else link.withoutTracking()
     }
 
@@ -119,7 +118,7 @@ object Resolver {
             SharedLink.Kind.SpotifyPodcast -> throw ShareFailure(R.string.podcasts_not_supported)
             SharedLink.Kind.Other -> {
                 val reddit = Reddit.classify(link.url)
-                if (reddit != null) listOf(reddit(context, link, reddit)) else reporting(onPart) { list(context, link.url, link.site, it) }
+                if (reddit != null) reddit(context).read(link, reddit) else reporting(onPart) { list(context, link.url, link.site, it) }
             }
         }
     }
@@ -150,15 +149,12 @@ object Resolver {
         return item.copy(spotify = track, match = song, id = "spotify $id")
     }
 
-    private suspend fun reddit(context: Context, link: SharedLink, reddit: Reddit.Link): MediaItem {
-        val video = when (reddit) {
-            is Reddit.Link.Video -> Reddit.Video(reddit.id, null, null)
-            is Reddit.Link.Post -> embed(reddit)
-            is Reddit.Link.Share -> runCatching { Reddit.resolveShare(reddit) }.getOrNull()?.let { embed(it) }
-        } ?: RedditWebView.video(context, link.url) ?: throw ShareFailure(R.string.link_not_supported)
-        val item = item(context, Reddit.manifestUrl(video.videoId), link.site)
-        return item.copy(info = item.info.copy(title = video.title ?: item.info.title, thumbnail = video.thumbnail ?: item.info.thumbnail), cover = video.thumbnail)
-    }
+    private fun reddit(context: Context) = RedditPost(
+        page = { link, url -> embed(link) ?: RedditWebView.page(context, url) },
+        video = { item(context, it, "reddit.com") },
+        there = { Reddit.isThere(it) },
+        other = { resolve(context, it) },
+    )
 
     private val turn = Mutex()
 
@@ -201,7 +197,7 @@ object Resolver {
     }
 
     /** Null on any failure of the embed route, so the WebView gets its turn. */
-    private fun embed(post: Reddit.Link.Post): Reddit.Video? = runCatching { Reddit.fetchEmbed(post) }
+    private fun embed(link: Reddit.Link): Reddit.Page? = runCatching { Reddit.post(link)?.let(Reddit::fetchEmbed) }
         .onFailure { Log.w("FerryShare", "embed page failed", it) }.getOrNull()
 
     /** The one item behind [url], with its formats; for a Spotify song with its match. */

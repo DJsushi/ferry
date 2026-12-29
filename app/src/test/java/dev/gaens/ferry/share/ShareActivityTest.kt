@@ -85,9 +85,9 @@ class ShareActivityTest {
             },
         ).build())
         val stored = Choice(MediaType.VIDEO, Quality.Height(720), Format.MP4)
-        runBlocking { SiteDefaults.of(app).set(SiteDefault("reddit.com", ShareAction.SAVE, stored)) }
+        runBlocking { SiteDefaults.of(app).set(SiteDefault("youtube.com", ShareAction.SAVE, stored)) }
 
-        val url = "https://www.reddit.com/r/x/comments/1/"
+        val url = "https://www.youtube.com/watch?v=1"
         ActivityScenario.launch<ShareActivity>(share(url)).use { scenario ->
             // Robolectric leaves a finished activity undestroyed, so ask the activity itself.
             fun finishing(): Boolean { var f = false; scenario.onActivity { f = it.isFinishing }; return f }

@@ -13,15 +13,15 @@ These existing tests say that a Reddit link holds one item, which is no longer t
 ## 2. Reading a post
 
 - [x] 2.1 Save embed pages as fixtures: picture, GIF, gallery with captions, gallery with GIFs, gallery with a failed item, deleted gallery, text with a video, poll with a picture and two videos, crosspost, picture elsewhere, YouTube link, text only, adult post, wrong community; verify that no account names of private people are left in them
-- [ ] 2.2 Find all media of a page; verify unit tests written first from each fixture: number, order, originals, thumbnails, no preview picture of a video, and that the existing tests for videos pass
-- [ ] 2.3 Tell the links apart; verify unit tests written first: `redd.it`, `/gallery/`, `/comments/`, `i.redd.it`, `preview.redd.it` with both kinds of names, `/media?url=`, and links that are no post
+- [x] 2.2 Find all media of a page; verify unit tests written first from each fixture: number, order, originals, thumbnails, no preview picture of a video, and that the existing tests for videos pass
+- [x] 2.3 Tell the links apart; verify unit tests written first: `redd.it`, `/gallery/`, `/comments/`, `i.redd.it`, `preview.redd.it` with both kinds of names, `/media?url=`, and links that are no post
 
 ## 3. From the post to the sheet
 
-- [ ] 3.1 Make items of them, several videos read at the same time; verify tests written first: mixed post, the same id for a video as before, one of two videos that cannot be read, a single one that cannot
-- [ ] 3.2 Follow crossposts and links to supported sites once, and pictures elsewhere with Reddit's copy as the second way; verify tests written first: each scenario, two posts that link to each other, an address that is no picture
+- [x] 3.1 Make items of them, several videos read at the same time; verify tests written first: mixed post, the same id for a video as before, one of two videos that cannot be read, a single one that cannot
+- [x] 3.2 Follow crossposts and links to supported sites once, and pictures elsewhere with Reddit's copy as the second way; verify tests written first: each scenario, two posts that link to each other, an address that is no picture
 - [ ] 3.3 Open the WebView only without an answer from the embed page, and read it with the same parser; verify that a text post is turned away without it, and on the emulator that a gallery and a video are found with the embed page forced off
-- [ ] 3.4 Look at a Reddit post before a default is used; verify tests written first: each scenario of `site-defaults` for Reddit, and the two tests named above
+- [x] 3.4 Look at a Reddit post before a default is used; verify tests written first: each scenario of `site-defaults` for Reddit, and the two tests named above
 
 ## 4. Texts for users
 

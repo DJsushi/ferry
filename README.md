@@ -72,7 +72,7 @@ send them again without another download. When a file is gone, its entry stays a
 | <img src="docs/sites/youtubemusic.svg" width="16" alt=""> | YouTube&nbsp;Music | Songs and playlists |
 | <img src="docs/sites/instagram.svg" width="16" alt=""> | Instagram | Photos, videos and posts with several of them. Private ones after signing in, see below |
 | <img src="docs/sites/x.svg" width="16" alt=""> | X | Photos, videos and posts with several of them. Private and sensitive ones after signing in, see below |
-| <img src="docs/sites/reddit.svg" width="16" alt=""> | Reddit | Videos hosted by Reddit |
+| <img src="docs/sites/reddit.svg" width="16" alt=""> | Reddit | Photos, GIFs, videos and posts with several of them. Private communities do not work |
 | <img src="docs/sites/tiktok.svg" width="16" alt=""> | TikTok | Videos. Photo posts do not work |
 | <img src="docs/sites/facebook.svg" width="16" alt=""> | Facebook | Public videos and reels |
 | <img src="docs/sites/soundcloud.svg" width="16" alt=""> | SoundCloud | Tracks and sets. Where SoundCloud only offers a preview of a track, Ferry says so |

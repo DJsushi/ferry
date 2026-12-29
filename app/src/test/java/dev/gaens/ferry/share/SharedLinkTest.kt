@@ -132,12 +132,13 @@ class SharedLinkTest {
     @Test fun `links known to hold one item`() {
         for (url in listOf(
             "https://www.youtube.com/watch?v=a&list=b", "https://youtu.be/a", "https://m.youtube.com/watch?app=x&v=a", "https://youtube.com/shorts/a",
-            "https://www.instagram.com/reel/a/", "https://www.instagram.com/someone/reel/a/", "https://www.reddit.com/r/x/s/a", "https://vm.tiktok.com/a", "https://vm.tiktok.com/a/?_r=1",
+            "https://www.instagram.com/reel/a/", "https://www.instagram.com/someone/reel/a/", "https://v.redd.it/a", "https://i.redd.it/a.png", "https://vm.tiktok.com/a", "https://vm.tiktok.com/a/?_r=1",
             "https://www.tiktok.com/@a.b/video/1", "https://www.tiktok.com/@a.b/video/1?_r=1", "https://www.tiktok.com/t/a/",
             "https://open.spotify.com/track/abc",
         )) assertTrue(url, parse(url).holdsOne)
         for (url in listOf(
             "https://www.youtube.com/playlist?list=b", "https://www.instagram.com/p/a/", "https://x.com/a/status/1", "https://soundcloud.com/a/sets/b",
+            "https://www.reddit.com/r/x/s/a", "https://www.reddit.com/r/x/comments/1/", "https://redd.it/1",
             "https://notreddit.com/a", "https://www.tiktok.com/@a.b", "https://www.tiktok.com/@a.b/?_r=1",
         )) assertFalse(url, parse(url).holdsOne)
     }

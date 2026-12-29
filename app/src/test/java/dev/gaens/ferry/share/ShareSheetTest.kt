@@ -610,4 +610,20 @@ class ShareSheetTest {
         compose.onNodeWithText("Reading the link…").assertDoesNotExist()
         assertEquals(listOf(true, false), onScreen)
     }
+
+    @Test fun `with a save default a Reddit picture is saved without questions, and a gallery opens the picker`() {
+        fun picture(i: Int) = Listing.photo("https://i.redd.it/$i.png", "https://i.redd.it/$i.png", null, "Title", "reddit.com", null)
+        val link = SharedLink.parse("https://www.reddit.com/r/x/comments/1/")!!
+        val stored = Choice(MediaType.VIDEO, Quality.Height(720), Format.MP4)
+        runBlocking { defaults.set(SiteDefault("reddit.com", ShareAction.SAVE, stored)) }
+
+        val one = ShareViewModel(defaults) { listOf(picture(1)) }.apply { start(link, ShareAction.SAVE) }
+        compose.waitUntil { one.end.value != null }
+        assertEquals(FetchRequest.of(ShareAction.SAVE, Options.PHOTO, link.url, listOf(picture(1)), listOf(picture(1))), (one.end.value as ShareEnd.Save).request)
+
+        val five = ShareViewModel(defaults) { List(5, ::picture) }.apply { start(link, ShareAction.SAVE) }
+        compose.waitUntil { five.state.value is SheetState.Ready }
+        assertEquals(5, (five.state.value as SheetState.Ready).items.size)
+        assertEquals(null, five.end.value)
+    }
 }
