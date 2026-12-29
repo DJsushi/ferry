@@ -12,7 +12,7 @@ These existing tests say that a Reddit link holds one item, which is no longer t
 
 ## 2. Reading a post
 
-- [ ] 2.1 Save embed pages as fixtures: picture, GIF, gallery with captions, gallery with GIFs, gallery with a failed item, deleted gallery, text with a video, poll with a picture and two videos, crosspost, picture elsewhere, YouTube link, text only, adult post, wrong community; verify that no account names of private people are left in them
+- [x] 2.1 Save embed pages as fixtures: picture, GIF, gallery with captions, gallery with GIFs, gallery with a failed item, deleted gallery, text with a video, poll with a picture and two videos, crosspost, picture elsewhere, YouTube link, text only, adult post, wrong community; verify that no account names of private people are left in them
 - [ ] 2.2 Find all media of a page; verify unit tests written first from each fixture: number, order, originals, thumbnails, no preview picture of a video, and that the existing tests for videos pass
 - [ ] 2.3 Tell the links apart; verify unit tests written first: `redd.it`, `/gallery/`, `/comments/`, `i.redd.it`, `preview.redd.it` with both kinds of names, `/media?url=`, and links that are no post
 
