@@ -28,6 +28,8 @@ Looked up on 2026-12-29 in the embed pages of about 35 public posts, most of the
 - Galleries hold up to 20 pictures and GIFs. Reddit announced videos in galleries in 2020; none was found, and no source says that they came. Pictures and videos mixed exist in texts.
 - An item of a gallery that failed to upload is left out by the page. A deleted gallery has its address, but no carousel.
 - Adult posts are in the page like others, behind a cover that only the browser draws.
+- Checked before building, on the same day: a crossposted gallery (its address is `reddit.com/gallery/<first post>`), galleries of 20 and an adult one of 18 items, all complete in the page. Of 36 galleries, 12 had no pictures: they were deleted or removed by moderators, and the post's own page has none either. So an empty page is an answer.
+- The post's own page in the hidden WebView has the same addresses inside `shreddit-post`, for a gallery of 20, a text with a picture and two videos, and a crossposted gallery, there with the pictures of the first post. It also has avatars from `preview.redd.it/snoovatar/…`, and it can be read half loaded.
 - With a wrong community in its address the page has no content ("Not supported post"), but it links to the post under the right one.
 
 ## Goals / Non-Goals

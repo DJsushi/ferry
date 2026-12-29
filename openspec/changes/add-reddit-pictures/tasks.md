@@ -3,7 +3,7 @@
 ## 1. Before anything is built
 
 - [x] 1.1 The user reads the proposal and says yes to building, also to asking other servers for linked pictures and to changing the two tests below
-- [ ] 1.2 Look at what was not seen yet and add it to the table in `design.md`: a crosspost of a gallery and of a text, a gallery with 20 items, an adult gallery, a post marked as a spoiler, and what the hidden WebView sees of a gallery and of a text with media. If one of them needs another way than `design.md` says, tell the user before going on
+- [x] 1.2 Look at what was not seen yet and add it to the table in `design.md`: a crosspost of a gallery and of a text, a gallery with 20 items, an adult gallery, a post marked as a spoiler, and what the hidden WebView sees of a gallery and of a text with media. If one of them needs another way than `design.md` says, tell the user before going on
 
 These existing tests say that a Reddit link holds one item, which is no longer true:
 
@@ -33,3 +33,5 @@ These existing tests say that a Reddit link holds one item, which is no longer t
 - [ ] 5.2 The user tries it on a phone with links from the Reddit app
 
 ## Follow-ups
+
+- 1.2: no crosspost of a text and no post marked as a spoiler was found among public samples. An adult post has the same cover as a spoiler in the page and is read in full.
