@@ -86,6 +86,16 @@ class RedditTest {
         assertEquals("OSC art request timelapse/speed draw (so far)! [flash warning]", page("text-video").title)
     }
 
+    /** Reddit answers so about once in five times. */
+    @Test fun `the same page with Reddit's other servers`() {
+        for (name in listOf("poll-mixed", "unexpected", "text-video", "picture", "gallery-gifs")) {
+            val other = embed(name).replace(Regex("https://(v|preview|external-preview)\\.redd\\.it"), "https://cf.$1.redd.it")
+            assertEquals(name, page(name).files(), Reddit.parse(other)!!.files())
+        }
+        val elsewhere = embed("picture-elsewhere").replace("https://external-preview", "https://cf.external-preview")
+        assertEquals(true, Reddit.parse(elsewhere)!!.copy?.startsWith("https://cf.external-preview.redd.it/reventador"))
+    }
+
     @Test fun `pages without media of their own`() {
         for (name in listOf("crosspost", "gallery-deleted", "picture-elsewhere", "link-youtube", "text", "wrong-community")) assertEquals(name, emptyList<String>(), page(name).files())
         assertEquals("https://www.reddit.com/gallery/1f69syr", page("crosspost").address)

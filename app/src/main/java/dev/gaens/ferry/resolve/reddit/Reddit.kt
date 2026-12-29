@@ -44,7 +44,8 @@ object Reddit {
     /** On `i.redd.it` the name is the id, on `preview.redd.it` the title may stand before it. */
     private val PICTURE = Regex("""^https?://(?:[a-z]+\.)?(?:i|preview)\.redd\.it/(?:[^/?#]*-v0-)?([a-z0-9]+)\.(jpe?g|png|gif|webp)(?:[?#]|$)""")
     /** The second form is that of videos within a text. */
-    private val VIDEO = Regex("""^https://v\.redd\.it/(?:link/[^/]+/asset/)?([a-z0-9]+)(?:/|$)""")
+    private val VIDEO = Regex("""^https://(?:[a-z]+\.)?v\.redd\.it/(?:link/[^/]+/asset/)?([a-z0-9]+)(?:/|$)""")
+    private val COPY = Regex("""^https://(?:[a-z]+\.)?external-preview\.redd\.it/""")
     private val DATA = Regex("""<shreddit-screenview-data\b[^>]*\bdata="([^"]*)"""")
     private val SRC = Regex("""\s(?:data-lazy-)?src="([^"]*)"""")
     private val POSTER = Regex("""\sposter="([^"]*)"""")
@@ -85,7 +86,7 @@ object Reddit {
         val address = post["url"]?.asText().orEmpty()
         if (address.isEmpty() || !post.has("type")) return null
         val sources = SRC.findAll(html).map { it.range.first to unescapeHtml(it.groupValues[1]) }.toList()
-        val copy = sources.firstOrNull { (_, url) -> url.startsWith("https://external-preview.redd.it/") }?.second
+        val copy = sources.firstOrNull { (_, url) -> COPY.containsMatchIn(url) }?.second
         // A video's preview picture has the video's id and comes after it.
         val media = sources.mapNotNull { (at, url) ->
             val video = VIDEO.find(url)?.groupValues?.get(1)
