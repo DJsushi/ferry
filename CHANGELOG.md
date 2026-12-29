@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.2](https://github.com/DJsushi/ferry/compare/v0.2.1...v0.2.2) (2026-12-29)
+
+
+### Features
+
+* photos, GIFs, galleries and mixed posts from Reddit ([6549e6a](https://github.com/DJsushi/ferry/commit/6549e6a5c77f5aaa554132a7aae1720836021e44))
+
+
+### Bug Fixes
+
+* recognise Reddit videos every time, not only most of the time ([bdf206f](https://github.com/DJsushi/ferry/commit/bdf206f575e202dcf8c5e8649e5aabb06823b90c))
+
 ## [0.2.1](https://github.com/DJsushi/ferry/compare/v0.2.0...v0.2.1) (2026-12-28)
 
 
