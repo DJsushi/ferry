@@ -28,7 +28,7 @@ video or audio. Spotify tracks are matched to YouTube Music.
 - Plans in `openspec/changes/`: `back-to-top`, `smooth-date-scroll`. The user said yes to building both on 2026-12-28; the first is built and the user is content with it. The second was changed on 2026-12-28 to a strip of rows, which the user chose in a test app (kept in `../ferry-strip-test`). The user said yes to building that too; it is built. Both go out with 0.2.1. Remove their names here once they are archived.
 - Plan in `openspec/changes/`: `spring-everywhere`. Written on 2026-12-28 as the user asked; not a yes to building yet. Archive after `back-to-top`. Remove its name here once it is archived.
 - Plans in `openspec/changes/`: `clean-up-by-hand`, `export-import`. Written on 2026-12-28 as the user asked; not a yes to building yet. Build `clean-up-by-hand` after `ask-before-cleaning`. Remove their names here once they are archived.
-- Plan in `openspec/changes/`: `add-reddit-pictures`. Built on 2026-12-29; still open: 5.2, the user's trial on a phone. Remove its name here once it is archived.
+- Plan in `openspec/changes/`: `add-reddit-pictures`. Built on 2026-12-29; the user tried it on a phone and is content. Released with 0.2.2. Remove its name here once it is archived.
 - Planned, each as a change of its own: sign-in for Reddit, then Instagram stories (the user asked for stories again on 2026-12-27).
   What is known about them is in the archived change `2026-12-27-add-site-sign-in`, `proposal.md` and `research.md`.
 - Archived changes may have open checks in their `tasks.md`; the user goes through them bit by bit:

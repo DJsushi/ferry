@@ -30,7 +30,7 @@ These existing tests say that a Reddit link holds one item, which is no longer t
 ## 5. Integration
 
 - [x] 5.1 Run the full test suite, and in the minified release on the emulator, on Android 9 and the newest: save and send a picture, a GIF, a gallery and a text with pictures and videos; verify the files in the gallery, that the GIF moves, that sharing again finds them as downloaded, and that a video saved with the last release is still known
-- [ ] 5.2 The user tries it on a phone with links from the Reddit app
+- [x] 5.2 The user tries it on a phone with links from the Reddit app
 
 ## Follow-ups
 
