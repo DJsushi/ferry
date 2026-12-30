@@ -140,6 +140,6 @@ internal val MediaType.icon get() = when (this) { MediaType.VIDEO -> R.drawable.
 private fun label(chip: Chip) = when (chip.kind) {
     Kind.TYPE -> typeLabel(MediaType.valueOf(chip.value))
     Kind.ACTION -> stringResource(if (chip.value == ShareAction.SAVE.name) R.string.saved else R.string.filter_sent)
-    Kind.FILE -> stringResource(if (chip == MISSING) R.string.filter_failed else R.string.filter_deleted)
+    Kind.FILE -> stringResource(when (chip) { MISSING -> R.string.file_missing; CLEANED -> R.string.cleaned_up; else -> R.string.filter_failed })
     Kind.SITE -> chip.value
 }

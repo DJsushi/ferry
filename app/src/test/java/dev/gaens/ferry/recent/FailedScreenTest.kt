@@ -151,7 +151,7 @@ class FailedScreenTest {
 
     @Test fun `failed and deleted`() {
         show(set(7).map { if (it.place in 1..2) it.gone() else it })
-        row("A set").assertTextContains("1 failed · Video · 720p · MP4 · 2 deleted")
+        row("A set").assertTextContains("1 failed · Video · 720p · MP4 · 2 missing")
         button("Send").performClick()
         assertEquals(listOf("send 47"), events)
     }
@@ -388,7 +388,7 @@ class FailedScreenTest {
         downloads = listOf(file(3), file(1, 2, null).gone())
         appears("Song 3 of 1")
         button("State").performClick()
-        node("Deleted").assertExists()
+        node("File missing").assertExists()
         node("Failed").assertDoesNotExist()
     }
 }

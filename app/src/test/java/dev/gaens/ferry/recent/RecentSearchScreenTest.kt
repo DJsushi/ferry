@@ -383,15 +383,36 @@ class RecentSearchScreenTest {
     @Test fun `deleted ones without text, and what was done`() {
         show(mixed)
         openChips("State")
-        choose("State", "Deleted")
+        choose("State", "Cleaned up")
         leaves("Thunder")
         button("Download again").performClick()
         assertEquals(listOf("again SEND https://Rain"), events)
-        choose("State", "Deleted")
+        choose("State", "Cleaned up")
         choose("Sent/Saved", "Saved")
         appears("Harbour Lights")
         leaves("Video 1,")
         text("Thunder").assertDoesNotExist()
+    }
+
+    @Test fun `what Ferry cleaned up and what was deleted elsewhere are two choices`() {
+        show(mixed, listOf(file("Snow", "reddit.com", action = ShareAction.SAVE).gone()))
+        openChips("State")
+        choose("State", "Cleaned up")
+        leaves("Snow")
+        text("Rain").assertExists()
+        chip("State").assert(says("Cleaned up"))
+        choose("State", "File missing")
+        appears("Snow")
+        text("Rain").assertExists()
+        text("Thunder").assertDoesNotExist()
+        chip("State").assert(says("File missing, Cleaned up"))
+        open("State")
+        files("File missing", "1 file")
+        files("Cleaned up", "1 file")
+        choice("Failed").assertDoesNotExist()
+        choice("Cleaned up").performClick()
+        leaves("Rain")
+        text("Snow").assertExists()
     }
 
     @Test fun `text and chip`() {
@@ -637,7 +658,7 @@ class RecentSearchScreenTest {
         show(videos, listOf(harbour.gone()))
         search("harbor") // a typo
         leaves("Video 1,")
-        text("MP3 · Deleted").assertExists()
+        text("MP3 · File missing").assertExists()
         button("Download again").performClick()
         assertEquals(listOf("again SAVE https://Harbour Lights"), events)
     }
@@ -679,7 +700,7 @@ class RecentSearchScreenTest {
         val old = (1..4).map { file("Old $it", "reddit.com").gone() }
         show(old.take(2) + videos.take(3) + old.drop(2))
         openChips("State")
-        choose("State", "Deleted")
+        choose("State", "Cleaned up")
         leaves("Video 1,")
         val way = top("Old 4") - top("Old 1")
         text("Old 1").performTouchInput {
@@ -699,6 +720,28 @@ class RecentSearchScreenTest {
         back()
         for (i in 1..4) text("Old $i").assertExists()
         for (i in 1..3) text("Video $i,").assertExists()
+    }
+
+    @Test fun `with both choices all grey ones are removed together, and no others`() {
+        val sent = file("Old 1", "reddit.com").gone()
+        val saved = file("Old 2", "reddit.com", action = ShareAction.SAVE).gone()
+        show(listOf(sent) + videos.take(3) + saved)
+        openChips("State")
+        choose("State", "File missing", "Cleaned up")
+        leaves("Video 1,")
+        val way = top("Old 2") - top("Old 1")
+        text("Old 1").performTouchInput {
+            down(center)
+            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+            moveBy(Offset(0f, way.toPx()))
+            up()
+        }
+        button("Remove").performClick()
+        assertEquals(listOf("remove Old 1, Old 2"), events)
+        appears("Nothing found")
+        compose.onNodeWithText("Undo").performClick()
+        appears("Old 1")
+        text("Old 2").assertExists()
     }
 
     @Test fun `while selecting neither the text nor the chips can change, and back leads to the results`() {
@@ -912,7 +955,7 @@ class RecentSearchScreenTest {
             compose.onNodeWithText("song").assertExists()
             field.assertIsNotFocused()
         }
-        choose("State", "Deleted")
+        choose("State", "File missing")
         leaves("Song 1,")
         for (way in leave) {
             way()

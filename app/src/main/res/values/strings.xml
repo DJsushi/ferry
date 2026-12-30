@@ -93,7 +93,10 @@
         <item quantity="one">%d file no longer exists</item>
         <item quantity="other">%d files no longer exist</item>
     </plurals>
-    <string name="deleted_count">%d deleted</string>
+    <string name="cleaned_up">Cleaned up</string>
+    <string name="cleaned_up_count">%d cleaned up</string>
+    <string name="file_missing">File missing</string>
+    <string name="missing_count">%d missing</string>
     <string name="saved_count">%d saved</string>
     <string name="failed_count">%d failed</string>
     <string name="retrying_count">%d retrying</string>
@@ -178,7 +181,6 @@
     <string name="clear_search">Clear search</string>
     <string name="found_count">%d found</string>
     <string name="filter_sent">Sent</string>
-    <string name="filter_deleted">Deleted</string>
     <string name="filter_failed">Failed</string>
     <string name="chip_app">App</string>
     <string name="chip_action">Sent/Saved</string>

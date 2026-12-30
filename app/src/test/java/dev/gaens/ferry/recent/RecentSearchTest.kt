@@ -61,16 +61,25 @@ class RecentSearchTest {
         assertEquals(emptyList<String>(), find("", saved, reddit))
     }
 
-    @Test fun `deleted ones without text`() = assertEquals(listOf("Rain"), find("", DELETED))
+    @Test fun `deleted ones without text`() = assertEquals(listOf("Rain"), find("", CLEANED))
+
+    @Test fun `what Ferry cleaned up and what was deleted elsewhere have a choice each`() {
+        val files = all + file("Snow", "reddit.com", action = ShareAction.SAVE, gone = true) + ferry.copy(item = "f", location = null, failed = Failed(Reason.NO_ANSWER))
+        assertEquals(listOf("Rain"), find("", CLEANED, files = files))
+        assertEquals(listOf("Snow"), find("", MISSING, files = files))
+        assertEquals("all grey ones", listOf("Rain", "Snow"), find("", MISSING, CLEANED, files = files))
+        assertEquals("from top to bottom", listOf(MISSING, CLEANED, FAILURE), chips(files).filter { it.kind == Kind.FILE })
+        assertEquals(listOf(1, 1, 1), listOf(MISSING, CLEANED, FAILURE).map { counts(files = files)[it] })
+    }
 
     @Test fun `failed ones have a chip, count as neither sent nor saved, and are found by their title`() {
         val failed = ferry.copy(item = "f", title = "Storm", location = null, failed = Failed(Reason.NO_ANSWER))
-        assertEquals(listOf("Storm"), find("", MISSING, files = all + failed))
-        assertEquals("both show all without a file", listOf("Rain", "Storm"), find("", MISSING, DELETED, files = all + failed))
+        assertEquals(listOf("Storm"), find("", FAILURE, files = all + failed))
+        assertEquals("both show all without a file", listOf("Rain", "Storm"), find("", FAILURE, CLEANED, files = all + failed))
         assertEquals(listOf("Storm"), find("storm", files = all + failed))
         assertFalse("Storm" in find("", sent, files = all + failed) + find("", saved, files = all + failed))
-        assertEquals(listOf(DELETED, MISSING), chips(all + failed).filter { it.kind == Kind.FILE })
-        assertFalse(MISSING in chips(all))
+        assertEquals(listOf(CLEANED, FAILURE), chips(all + failed).filter { it.kind == Kind.FILE })
+        assertFalse(FAILURE in chips(all))
     }
 
     @Test fun `text and chip`() = assertEquals(listOf("Harbour Lights"), find("harbour", spotify))
@@ -113,19 +122,19 @@ class RecentSearchTest {
     private fun chips(files: List<Download>, vararg chosen: Chip) = RecentSearch(files).chips(chosen.toSet())
 
     @Test fun `the chips stand by kind, the most frequent site first`() = assertEquals(
-        listOf(videos, audios, pictures, sent, saved, DELETED) + listOf("Instagram", "Reddit", "Spotify", "YouTube").map { chip(Kind.SITE, it) },
+        listOf(videos, audios, pictures, sent, saved, CLEANED) + listOf("Instagram", "Reddit", "Spotify", "YouTube").map { chip(Kind.SITE, it) },
         chips(all),
     )
 
     @Test fun `a kind that cannot tell the entries apart has no chips`() {
         assertEquals(listOf(chip(Kind.SITE, "Reddit"), chip(Kind.SITE, "YouTube")), chips(listOf(ferry, file("Snow", "reddit.com"))))
-        assertEquals(listOf(DELETED), chips(listOf(clip, file("Snow", "reddit.com"))))
+        assertEquals(listOf(CLEANED), chips(listOf(clip, file("Snow", "reddit.com"))))
         assertEquals("all of them deleted", emptyList<Chip>(), chips(listOf(clip)))
         assertEquals(emptyList<Chip>(), chips(emptyList()))
     }
 
     @Test fun `a chosen chip stays, or nobody could take it back`() {
-        assertEquals(listOf(DELETED, reddit), chips(listOf(ferry), DELETED, reddit))
+        assertEquals(listOf(MISSING, reddit), chips(listOf(ferry), MISSING, reddit))
         assertEquals(listOf(videos), chips(listOf(ferry), videos))
     }
 
@@ -139,7 +148,7 @@ class RecentSearchTest {
     @Test fun `without text and choices each number is that of the whole list`() {
         val counts = counts()
         assertEquals(listOf(2, 3, 4), listOf(videos, audios, pictures).map { counts[it] })
-        assertEquals(listOf(7, 2, 1), listOf(sent, saved, DELETED).map { counts[it] })
+        assertEquals(listOf(7, 2, 1), listOf(sent, saved, MISSING).map { counts[it] })
         assertEquals(3, counts[reddit])
     }
 
@@ -156,8 +165,8 @@ class RecentSearchTest {
     }
 
     @Test fun `with failed ones chosen nothing is sent or saved`() {
-        val counts = counts("", MISSING, files = all + ferry.copy(item = "f", location = null, failed = Failed(Reason.NO_ANSWER)))
-        assertEquals(listOf(null, null, 1), listOf(sent, saved, MISSING).map { counts[it] })
+        val counts = counts("", FAILURE, files = all + ferry.copy(item = "f", location = null, failed = Failed(Reason.NO_ANSWER)))
+        assertEquals(listOf(null, null, 1), listOf(sent, saved, FAILURE).map { counts[it] })
     }
 
     @Test fun `a choice that is no longer in the list has no files`() {
@@ -172,7 +181,7 @@ class RecentSearchTest {
 
     @Test fun `a number is what is found when it is the only choice of its menu`() {
         val search = RecentSearch(all)
-        for (query in listOf("", "harbour", "harbor")) for (chosen in listOf(emptySet(), setOf(audios), setOf(audios, reddit), setOf(DELETED, videos)))
+        for (query in listOf("", "harbour", "harbor")) for (chosen in listOf(emptySet(), setOf(audios), setOf(audios, reddit), setOf(MISSING, videos)))
             for (chip in search.chips(emptySet())) {
                 val others = chosen.filterTo(HashSet()) { it.kind != chip.kind }
                 assertEquals("$query $chosen $chip", search.find(query, others + chip).size, search.counts(query, chosen)[chip] ?: 0)

@@ -11,12 +11,13 @@ enum class Kind { SITE, TYPE, ACTION, FILE }
 /** A filter. Its [value] is the name of a [MediaType] or a [ShareAction], or that of an app, which for a site without one is its address. */
 data class Chip(val kind: Kind, val value: String)
 
-val DELETED = Chip(Kind.FILE, "DELETED")
-val MISSING = Chip(Kind.FILE, "FAILED")
+val MISSING = Chip(Kind.FILE, "MISSING")
+val CLEANED = Chip(Kind.FILE, "CLEANED")
+val FAILURE = Chip(Kind.FILE, "FAILED")
 
 /** From top to bottom. The sites follow. */
 private val CHIPS = listOf(MediaType.VIDEO, MediaType.AUDIO, MediaType.PHOTO).map { Chip(Kind.TYPE, it.name) } +
-    listOf(ShareAction.SEND, ShareAction.SAVE).map { Chip(Kind.ACTION, it.name) } + DELETED + MISSING
+    listOf(ShareAction.SEND, ShareAction.SAVE).map { Chip(Kind.ACTION, it.name) } + MISSING + CLEANED + FAILURE
 
 /** These choices by their menus. */
 fun List<Chip>.menus(): Map<Kind, List<Chip>> = groupBy { it.kind }.toSortedMap()
@@ -45,8 +46,8 @@ class RecentSearch(private val files: List<Download>, private val page: Boolean 
     /** All that each file fits. */
     private val chips = files.mapIndexed { i, it ->
         setOfNotNull(
-            Chip(Kind.TYPE, it.choice.type.name), if (it.failed != null) MISSING else Chip(Kind.ACTION, it.action.name), // nothing was sent or saved
-            DELETED.takeIf { _ -> it.gone }, Chip(Kind.SITE, apps[i] ?: it.site),
+            Chip(Kind.TYPE, it.choice.type.name), if (it.failed != null) FAILURE else Chip(Kind.ACTION, it.action.name), // nothing was sent or saved
+            when (it.fate) { Fate.MISSING -> MISSING; Fate.CLEANED -> CLEANED; else -> null }, Chip(Kind.SITE, apps[i] ?: it.site),
         )
     }
     private val counts = chips.flatten().groupingBy { it }.eachCount()

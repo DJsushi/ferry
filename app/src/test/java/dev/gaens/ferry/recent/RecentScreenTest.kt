@@ -25,6 +25,7 @@ import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -529,7 +530,7 @@ class RecentScreenTest {
     @Test fun `a file that is gone is a grey row in its place with a button to download it again`() {
         downloads = listOf(song, video.gone())
         show()
-        text("A video").assertTextContains("Video · 720p · MP4 · Deleted") // which a screen reader reads out with the title
+        text("A video").assertTextContains("Video · 720p · MP4 · Cleaned up") // which a screen reader reads out with the title
         compose.onAllNodesWithContentDescription("Send").assertCountEquals(1)
         button("Download again").performClick()
         text("A video").performClick()
@@ -554,14 +555,14 @@ class RecentScreenTest {
     @Test fun `a group with some files left sends those and shows the others in their places`() {
         downloads = listOf(post[0], post[1].gone(), post[2])
         show()
-        text("Video · 720p · MP4 · 1 deleted").assertExists()
+        text("Video · 720p · MP4 · 1 cleaned up").assertExists()
         compose.onAllNodesWithContentDescription("3 items").assertCountEquals(1)
         button("Send").performClick()
         assertEquals("send One, Three", events.last())
         text("Post by natgeo").performClick()
         fun top(title: String) = text(title).getUnclippedBoundsInRoot().top
         assertTrue(top("One") < top("Two") && top("Two") < top("Three"))
-        text("Two").assertTextContains("Deleted", substring = true).performClick()
+        text("Two").assertTextContains("Cleaned up", substring = true).performClick()
         assertEquals("again SEND https://Two", events.last())
         text("One").performClick()
         assertEquals("open One", events.last())
@@ -570,7 +571,7 @@ class RecentScreenTest {
     @Test fun `a group without any file is one grey row for the link of the whole share`() {
         downloads = post.map { it.gone() }
         show()
-        text("Video · 720p · MP4 · Deleted").assertExists()
+        text("Video · 720p · MP4 · Cleaned up").assertExists()
         compose.onAllNodesWithContentDescription("3 items").assertCountEquals(1)
         button("Send").assertDoesNotExist()
         button("Download again").performClick()
@@ -578,6 +579,22 @@ class RecentScreenTest {
         assertEquals(List(2) { "again SEND $shared" }, events)
         compose.onNodeWithText("Files").performClick()
         compose.onAllNodesWithContentDescription("Download again").assertCountEquals(3)
+    }
+
+    @Test fun `on the page each file that Ferry cleaned up can be downloaded again`() {
+        downloads = post.map { if (it == post[0]) it else it.gone() }
+        show()
+        text("Post by natgeo").performClick()
+        compose.onAllNodesWithContentDescription("Download again").assertCountEquals(2).onFirst().performClick()
+        assertEquals(listOf("again SEND https://Two"), events)
+    }
+
+    @Test fun `with cleaned up and deleted files a row says how many are missing, and its page which is which`() {
+        downloads = listOf(post[0].gone(), post[1].copy(action = ShareAction.SAVE).gone(), post[2].gone())
+        show()
+        text("Video · 720p · MP4 · 3 missing").assertExists()
+        compose.onNodeWithText("Files").performClick()
+        for ((title, said) in listOf("One" to "Cleaned up", "Two" to "File missing", "Three" to "Cleaned up")) text(title).assertTextContains(said, substring = true)
     }
 
     @Test fun `the button of a selection counts and sends only files`() {

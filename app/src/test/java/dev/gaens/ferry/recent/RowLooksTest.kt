@@ -70,7 +70,7 @@ class RowLooksTest {
     /** The row says [text], and its line has these [icons], from the start to the end. */
     private fun line(text: String, vararg icons: String) {
         row().assertTextContains(text)
-        for (icon in listOf("video", "audio", "photo", "saved", "deleted")) compose.onAllNodesWithTag(icon, useUnmergedTree = true).assertCountEquals(if (icon in icons) 1 else 0)
+        for (icon in listOf("video", "audio", "photo", "saved", "deleted", "cleaned")) compose.onAllNodesWithTag(icon, useUnmergedTree = true).assertCountEquals(if (icon in icons) 1 else 0)
         val places = icons.map { compose.onNodeWithTag(it, useUnmergedTree = true).getUnclippedBoundsInRoot().left }
         assertEquals(places.sorted(), places)
     }
@@ -100,7 +100,23 @@ class RowLooksTest {
 
     @Test fun `some of nine files were deleted`() {
         show(*(1..9).map { if (it <= 2) file(it).gone() else file(it) }.toTypedArray())
-        line("Video · 1080p · MP4 · 2 deleted", "video", "deleted")
+        line("Video · 1080p · MP4 · 2 missing", "video", "deleted")
+    }
+
+    @Test fun `a saved video that was deleted in the gallery`() {
+        show(file().gone())
+        line("Video · 1080p · MP4 · File missing", "video", "deleted")
+    }
+
+    @Test fun `a sent video that Ferry cleaned up`() {
+        show(file(action = ShareAction.SEND).gone())
+        line("Video · 1080p · MP4 · Cleaned up", "video", "cleaned")
+    }
+
+    @Test fun `three of nine photos were cleaned up`() {
+        show(*(1..9).map { file(it, Options.PHOTO, ShareAction.SEND).run { if (it <= 3) gone() else this } }.toTypedArray())
+        row().assertTextContains("Photo · 3 cleaned up", substring = true)
+        compose.onNodeWithTag("cleaned", useUnmergedTree = true).assertExists()
     }
 
     @Test fun `different files in one share have an icon for each type`() {
@@ -147,7 +163,7 @@ class RowLooksTest {
     @Test fun `with large text the line is cut off at its end`() {
         show(*(1..9).map { file(it).run { if (it == 3) failed() else if (it == 4) gone() else this } }.toTypedArray(), fontScale = 2f)
         val lines = mutableListOf<TextLayoutResult>()
-        compose.onNodeWithText("1 failed · Video · 1080p · MP4 · 1 deleted", useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(lines) }
+        compose.onNodeWithText("1 failed · Video · 1080p · MP4 · 1 missing", useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(lines) }
         assertEquals(1, lines.single().lineCount)
         assertTrue(lines.single().isLineEllipsized(0))
     }
