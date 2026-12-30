@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Chips
-The search SHALL offer one chip each for the app (each site in the list), for the type (Video, Audio, Photo), for what was done (Sent, Saved) and for entries without a file (Deleted, Failed). Several choices of one chip SHALL show entries that
+The search SHALL offer one chip each for the app (each site in the list), for the type (Video, Audio, Photo), for what was done (Sent, Saved) and for the state (Deleted, Failed). Several choices of one chip SHALL show entries that
 fit any of them; different chips and the text SHALL all have to fit. A chip whose choices cannot tell the entries apart SHALL NOT be offered.
 
 #### Scenario: Two types and a site

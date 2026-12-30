@@ -2,7 +2,7 @@
 
 ## 1. Before anything is built
 
-- [ ] 1.1 The user looks at `mockup.html`, chooses the name of the last chip, and says yes to building, also to changing the list of tests below
+- [ ] 1.1 The user looks at `mockup.html` and says yes to building, also to changing the list of tests below
 
 These existing tests tap or look at a chip for a single choice. Only the way to it changes: they open the menu first, or look at the chip of its kind. What is found stays as they expect it.
 

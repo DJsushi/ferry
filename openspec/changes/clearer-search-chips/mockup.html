@@ -48,10 +48,6 @@ svg{fill:currentColor;flex:none}
 <fieldset><legend>Chips</legend>
 <label class="r"><input type="radio" name="look" value="new" checked> New</label>
 <label class="r"><input type="radio" name="look" value="old"> As they are today</label></fieldset>
-<fieldset id="names"><legend>Name of the last chip</legend>
-<label class="r"><input type="radio" name="name" value="No file" checked> No file (suggested)</label>
-<label class="r"><input type="radio" name="name" value="State"> State</label>
-<label class="r"><input type="radio" name="name" value="Problems"> Problems</label></fieldset>
 </div>
 <div class="phone">
 <div class="field"><button aria-label="Back"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg></button><input id="q" aria-label="Search title, artist or site" placeholder="Search title, artist or site"></div>
@@ -84,7 +80,7 @@ Lighthouse at dusk|X|Photo|Sent
 Storm warning|X|Video|Sent
 Seal says hello|TikTok|Video|Sent|Deleted
 Deck dance|TikTok|Video||Failed`.split("\n").map(l=>{const[t,app,type,done,file]=l.split("|");return{t,app,type,done,file}})
-const KINDS=[["app","App"],["type","Type"],["done","Sent/Saved"],["file","No file"]]
+const KINDS=[["app","App"],["type","Type"],["done","Sent/Saved"],["file","State"]]
 const count=(k,v)=>E.filter(e=>e[k]==v).length
 const OPT={app:[...new Set(E.map(e=>e.app))].sort((a,b)=>count("app",b)-count("app",a)||a.localeCompare(b)),type:["Video","Audio","Photo"],done:["Sent","Saved"],file:["Deleted","Failed"]}
 const on={app:new Set,type:new Set,done:new Set,file:new Set}
@@ -95,7 +91,7 @@ const icon=(k,v)=>k=="app"?svg(LOGO[v.toLowerCase()],"ic",`color:${COLOR[v.toLow
 const fits=(e,skip)=>(e.t+" "+e.app).toLowerCase().includes($("q").value.trim().toLowerCase())&&KINDS.every(([k])=>k==skip||!on[k].size||on[k].has(e[k]))
 const says=(k,name)=>{const c=OPT[k].filter(v=>on[k].has(v));return c.length>2?`${c[0]} +${c.length-1}`:c.join(", ")||name}
 const some=()=>KINDS.some(([k])=>on[k].size)
-const nameOf=k=>k=="file"?document.querySelector("[name=name]:checked").value:KINDS.find(x=>x[0]==k)[1]
+const nameOf=k=>KINDS.find(x=>x[0]==k)[1]
 function flip(k,v){on[k].has(v)?on[k].delete(v):on[k].add(v);draw()}
 function clearAll(){KINDS.forEach(([k])=>on[k].clear());draw()}
 function draw(){
@@ -125,7 +121,7 @@ $("list").onclick=e=>{if(e.target.closest("[data-all]"))clearAll()}
 $("scrim").onclick=shut
 $("q").oninput=draw
 document.onkeydown=e=>{if(!open)return;if(e.key=="Escape")shut();const i=[...$("menu").querySelectorAll("button")],n=i.indexOf(document.activeElement);if(e.key=="ArrowDown"||e.key=="ArrowUp"){e.preventDefault();i[(n+(e.key=="ArrowDown"?1:-1)+i.length)%i.length].focus()}if(e.key=="Tab"){e.preventDefault();shut()}}
-document.querySelectorAll("[type=radio]").forEach(r=>r.onchange=()=>{old=document.querySelector("[name=look]:checked").value=="old";$("names").hidden=old;open=null;draw()})
+document.querySelectorAll("[type=radio]").forEach(r=>r.onchange=()=>{old=document.querySelector("[name=look]:checked").value=="old";open=null;draw()})
 draw()
 </script>
 </body>

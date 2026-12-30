@@ -24,7 +24,7 @@ Material's guidelines, of which only excerpts could be read, let a filter chip o
 | App | one per app or address in the list, the most frequent first |
 | Type | Video, Audio, Photo |
 | Sent/Saved | Sent, Saved |
-| No file | Deleted, Failed |
+| State | Deleted, Failed |
 
 "App" comes first, as it has the most choices. The chips never change their places. Checkboxes are known to mean "any of these", and chips side by side read like a sentence: "Reddit, X" and "Audio".
 *Alternatives:* joined buttons for the small kinds save a tap, but look like the switches of the share sheet, which allow one choice only, and Material has replaced that style. The present chips with gaps and headings between the kinds need the most room and still do not show what is "or" and what is "and".
@@ -35,6 +35,10 @@ It opens right below its chip, so that it is clear what it belongs to, and leave
 
 ### Several choices everywhere
 "Sent/Saved" allows both too, although that leaves out only the failed ones. One chip that worked differently would have to be learned.
+*Alternative:* two chips, "Sent" and "Saved", which save a tap. As an entry is either sent or saved, each would have to turn the other off, which nothing shows beforehand and no other chip does. The user chose the one chip on 2026-12-30.
+
+### "State" for deleted and failed
+The user chose the name on 2026-12-30, over "No file" and "Problems". "Cleaned up" of `ask-before-cleaning` fits it too.
 
 ### What a chip says
 Its name while nothing is chosen, then the choices in the order of the menu: one, two with a comma, from three on the first and "+2". A long address is cut off. It is filled then, and its width changes smoothly.
@@ -57,7 +61,3 @@ A chip says its name and what is chosen, as "App, Reddit and X chosen", and that
 - [The four chips need about 440 dp in the mock-up, more than a phone of 360 dp has] → the row scrolls sideways as before, but over four chips in place of up to 16.
 - [Counting makes typing slower] → measure with 5,000 entries as `search-recent` did.
 - [The largest text makes the chips wide] → the row scrolls sideways as before.
-
-## Open Questions
-
-- The name of the last chip: "No file" is suggested, as it fits deleted and failed ones, and later "Cleaned up" too. `mockup.html` also offers "State" and "Problems". Only the word depends on it.
