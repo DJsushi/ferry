@@ -40,7 +40,7 @@ space. The row SHALL be greyed, SHALL say "Cleaned up" if Ferry deleted its copy
 - **THEN** the sheet does not call it already downloaded, and Ferry downloads it
 
 ### Requirement: Download again
-"Download again" and a tap on the grey row of a single file SHALL share the entry's link with Ferry once more, with the same action. For an item of a playlist this SHALL be the item's own link, for an item of a
+Outside the page of a group, "Download again" and a tap on the grey row of a single file SHALL share the entry's link with Ferry once more, with the same action. For an item of a playlist this SHALL be the item's own link, for an item of a
 post the post's link. Once the item is downloaded with that action, its grey row SHALL be gone.
 
 #### Scenario: Single video
@@ -52,7 +52,7 @@ post the post's link. Once the item is downloaded with that action, its grey row
 - **THEN** the list has one row for it, with the new file
 
 #### Scenario: Song of a playlist
-- **WHEN** the user presses "Download again" on one song of a Spotify playlist
+- **WHEN** the user presses "Download again" on one song of a Spotify playlist in the list "Files"
 - **THEN** the sheet opens for this song and not for the playlist
 
 #### Scenario: Private post
@@ -148,6 +148,17 @@ return to its old place in the group. The share menu SHALL NOT open by itself.
 #### Scenario: One missing
 - **WHEN** only one file of a group is gone
 - **THEN** its own row has "Download again", and there is no button for all
+
+### Requirement: Download one missing file on the page of a group
+On the page of a group, also in its search, "Download again" and a tap on a grey row SHALL download exactly this file again, by the rules of "Download all missing files again" and without the sheet.
+
+#### Scenario: One file on the page of a group
+- **WHEN** one of nine photos of a post is gone, and the user presses "Download again" on it on the group's page
+- **THEN** no sheet opens, only this photo is downloaded, and it is back in its old place
+
+#### Scenario: Private post
+- **WHEN** the post of this file needs the user's account
+- **THEN** only the usual warning comes first, and after "Try" this file is downloaded
 
 ### Requirement: Question before a lower limit deletes files
 When a new period or space would delete sent files at once, Ferry SHALL ask first, with the number of files and their size, and say that they can be downloaded again only as long as their posts are online. Only after a yes SHALL the setting change and the files go. Else

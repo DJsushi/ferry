@@ -28,6 +28,7 @@ These existing tests expect "Deleted". Only that word, or the chip for it, chang
 - [x] 4.1 Fetch the missing files of a share the way a retry does; verify tests written first: each scenario, sent and saved, one that fails, one without a link, a link that needs an account
 - [x] 4.2 Show the button on the page; verify UI tests written first: one missing, several, all, together with failed ones, while selecting
 - [x] 4.3 A tap on a group without any file opens its page; verify UI tests written first: the button for all, "Download again" on the row, a single file, a group without a link. In `RecentScreenTest`, "a group without any file is one grey row…" changes in what the tap does, and "without a link a grey row has no button, and a tap says why" taps only the single file (both agreed on 2026-12-30)
+- [ ] 4.4 The user says yes to this: on the page of a group "Download again" gets only that file, without the sheet; verify UI tests written first: the icon, a tap on the row, in the search of the page, a file without a link, a file from the list that still opens the sheet. These existing tests expect the sheet there and change only in that: `RecentScreenTest`, "a group with some files left sends those…" and "on the page each file that Ferry cleaned up…"; `MissingFilesTest`, "with one missing file there is only its own button"
 
 ## 5. Integration
 

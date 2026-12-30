@@ -31,6 +31,10 @@ The user wants one button for it (2026-12-28). It stands on the group's page, ab
 Files that were sent together mostly get too old together, so a tap on a group without any file opens its page too, where the button is (the user's choice on 2026-12-30). Its "Download again" still opens the sheet, for another quality or only some of the files.
 *Alternative:* open the sheet with the link of the whole share. Whoever misses three of a hundred songs would have to find them there.
 
+### One missing file on the page comes back without the sheet
+The sheet for the link of a post shows all of its items, so whoever pressed the icon of one photo had to find it there again (the user, after trying it on a phone on 2026-12-30). On the page the file is known, so Ferry fetches exactly that one, the way the button for all does.
+In the list the sheet stays, for another type or quality.
+
 ### Ask about the account when Ferry has forgotten the post
 Ferry forgets what it read of a post after as many days as it deletes the files. Private posts would then nearly always end as failed rows with "Sign in", although the user is signed in. So Ferry asks first (the user's choice on 2026-12-30). Public posts are asked about too, as Ferry cannot tell them apart; their files still come without the account.
 
