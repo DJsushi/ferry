@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ferry search chips</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{color-scheme:light dark;--page:light-dark(#dfe5ee,#0c0f14);--ink:light-dark(#1a1c20,#e3e2e9);
+--bg:light-dark(#faf8ff,#121318);--on:light-dark(#1a1b21,#e3e2e9);--var:light-dark(#44464f,#c5c6d0);--pri:light-dark(#475d92,#b1c5ff);--onpri:light-dark(#fff,#162e60);
+--cont:light-dark(#dce2f9,#404659);--oncont:light-dark(#151b2c,#dce2f9);--menu:light-dark(#eeedf4,#1e1f25);--line:light-dark(#c5c6d0,#44464f);--edge:light-dark(#757780,#8f9099);--box:light-dark(#e2e2e9,#33343a)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 Roboto,system-ui,sans-serif}
+main{max-width:900px;margin:auto;padding:24px 16px 40px;display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:40px;align-items:start}
+h1{font-size:28px;line-height:1.15;margin:0 0 12px}p{margin:0 0 16px;max-width:48ch}
+fieldset{border:0;padding:0;margin:0 0 20px}legend{font-weight:500;padding:0 0 4px}label.r{display:flex;align-items:center;gap:8px;min-height:40px}
+button,input{font:inherit;color:inherit}button{background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+svg{fill:currentColor;flex:none}
+.phone{position:relative;height:min(740px,92vh);background:var(--bg);color:var(--on);border-radius:32px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 0 0 7px #10140d;padding-top:16px}
+.field{display:flex;align-items:center;height:64px;padding:0 4px}.field button{width:48px;height:48px;display:grid;place-items:center}
+.field input{flex:1;height:48px;border:0;background:none;outline:0;font-size:16px}.field input::placeholder{color:var(--var);opacity:1}
+.chips{display:flex;align-items:center;gap:8px;padding:8px 16px;overflow-x:auto;scrollbar-width:none;flex:none}
+.chip{flex:none;display:flex;align-items:center;gap:8px;height:32px;border-radius:8px;border:1px solid var(--line);padding:0 8px 0 16px;font:500 14px/20px Roboto,system-ui,sans-serif;color:var(--var);white-space:nowrap;position:relative;transition:background .2s,border-radius .2s}
+.chip::after{content:"";position:absolute;inset:-9px 0}
+.chip.on{background:var(--cont);border-color:transparent;color:var(--oncont);padding-left:8px}.chip svg{width:18px;height:18px}.chip.old{padding-right:16px}
+.chip[aria-expanded=true] .arrow{transform:rotate(180deg)}.arrow{transition:transform .2s}
+.all{flex:none;height:40px;padding:0 12px;color:var(--pri);font:500 14px Roboto,system-ui,sans-serif}
+.menu{position:absolute;z-index:3;min-width:220px;max-width:300px;max-height:440px;overflow-y:auto;background:var(--menu);border-radius:16px;padding:8px 0;box-shadow:0 2px 6px 2px #0003,0 1px 2px #0004;animation:in .15s ease-out;transform-origin:top left}
+@keyframes in{from{opacity:0;transform:scaleY(.85)}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.item{display:flex;align-items:center;gap:12px;width:100%;height:48px;padding:0 16px 0 12px;text-align:left;font-size:14px}.item:hover{background:color-mix(in srgb,var(--on) 8%,transparent)}
+.item b{flex:1;font-weight:400;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.item span{color:var(--var);font-variant-numeric:tabular-nums}
+.item.none b,.item.none span,.item.none .ic{opacity:.45}
+.tick{width:18px;height:18px;border:2px solid var(--var);border-radius:2px;display:grid;place-items:center;flex:none}.item[aria-checked=true] .tick{background:var(--pri);border-color:var(--pri);color:var(--onpri)}.tick svg{width:16px;height:16px}.item[aria-checked=false] .tick svg{visibility:hidden}
+.ic{width:20px;height:20px}hr{border:0;border-top:1px solid var(--line);margin:8px 0}.clear{color:var(--pri);font-weight:500;padding-left:16px}
+.scrim{position:absolute;inset:0;z-index:2}
+.list{flex:1;overflow-y:auto}.row{display:flex;align-items:center;gap:12px;height:56px;padding:0 16px}
+.pic{width:40px;height:40px;border-radius:8px;background:var(--box);color:var(--var);display:grid;place-items:center;flex:none}
+.row b,.row small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row b{font:400 16px/24px Roboto,system-ui,sans-serif}.row small{font-size:12px;line-height:16px;color:var(--var)}.row.gone b{color:var(--var)}.row.gone .pic{opacity:.45}.row small.bad{color:light-dark(#ba1a1a,#ffb4ab)}
+.empty{padding:16px}.empty button{border:1px solid var(--edge);border-radius:20px;height:40px;padding:0 24px;color:var(--pri);font-weight:500;font-size:14px}
+@media(max-width:760px){main{grid-template-columns:minmax(0,400px);justify-content:center;gap:16px}.phone{height:640px}}
+</style>
+</head>
+<body>
+<main>
+<div>
+<h1>Chips in the search</h1>
+<p>Tap the chips and type in the field; the list is made up. Ticks in one menu widen what is found, a second chip narrows it. The numbers follow the text and the other chips.</p>
+<fieldset><legend>Chips</legend>
+<label class="r"><input type="radio" name="look" value="new" checked> New</label>
+<label class="r"><input type="radio" name="look" value="old"> As they are today</label></fieldset>
+<fieldset id="names"><legend>Name of the last chip</legend>
+<label class="r"><input type="radio" name="name" value="No file" checked> No file (suggested)</label>
+<label class="r"><input type="radio" name="name" value="State"> State</label>
+<label class="r"><input type="radio" name="name" value="Problems"> Problems</label></fieldset>
+</div>
+<div class="phone">
+<div class="field"><button aria-label="Back"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg></button><input id="q" aria-label="Search title, artist or site" placeholder="Search title, artist or site"></div>
+<div class="chips" id="chips"></div>
+<div class="list" id="list" aria-live="off"></div>
+<div class="scrim" id="scrim" hidden></div>
+<div class="menu" id="menu" role="menu" hidden></div>
+</div>
+</main>
+<script>
+const LOGO={"youtube": "M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z", "instagram": "M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077", "x": "M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z", "reddit": "M12 0C5.373 0 0 5.373 0 12c0 3.314 1.343 6.314 3.515 8.485l-2.286 2.286C.775 23.225 1.097 24 1.738 24H12c6.627 0 12-5.373 12-12S18.627 0 12 0Zm4.388 3.199c1.104 0 1.999.895 1.999 1.999 0 1.105-.895 2-1.999 2-.946 0-1.739-.657-1.947-1.539v.002c-1.147.162-2.032 1.15-2.032 2.341v.007c1.776.067 3.4.567 4.686 1.363.473-.363 1.064-.58 1.707-.58 1.547 0 2.802 1.254 2.802 2.802 0 1.117-.655 2.081-1.601 2.531-.088 3.256-3.637 5.876-7.997 5.876-4.361 0-7.905-2.617-7.998-5.87-.954-.447-1.614-1.415-1.614-2.538 0-1.548 1.255-2.802 2.803-2.802.645 0 1.239.218 1.712.585 1.275-.79 2.881-1.291 4.64-1.365v-.01c0-1.663 1.263-3.034 2.88-3.207.188-.911.993-1.595 1.959-1.595Zm-8.085 8.376c-.784 0-1.459.78-1.506 1.797-.047 1.016.64 1.429 1.426 1.429.786 0 1.371-.369 1.418-1.385.047-1.017-.553-1.841-1.338-1.841Zm7.406 0c-.786 0-1.385.824-1.338 1.841.047 1.017.634 1.385 1.418 1.385.785 0 1.473-.413 1.426-1.429-.046-1.017-.721-1.797-1.506-1.797Zm-3.703 4.013c-.974 0-1.907.048-2.77.135-.147.015-.241.168-.183.305.483 1.154 1.622 1.964 2.953 1.964 1.33 0 2.47-.81 2.953-1.964.057-.137-.037-.29-.184-.305-.863-.087-1.795-.135-2.769-.135Z", "spotify": "M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z", "tiktok": "M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"}
+const ICON={Video:"M4 6h11a1 1 0 0 1 1 1v3.5l4-4v11l-4-4V17a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z",Audio:"M12 3v10.55A4 4 0 1 0 14 17V7h4V3z",Photo:"M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"}
+const CHECK="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z",ARROW="M7 10l5 5 5-5z"
+const COLOR={youtube:"#f00",instagram:"#ff0069",reddit:"#ff4500",spotify:"#1db954"}
+const E=`Harbour lights|YouTube|Video|Sent
+Rain on the roof|Reddit|Video|Sent|Deleted
+Thunder over the lake|Reddit|Audio|Saved
+Lightning, frame by frame|Reddit|Photo|Saved
+Old harbour|Instagram|Photo|Saved
+Gulls at noon|Instagram|Photo|Sent
+Boat in fog|Instagram|Photo|Sent
+Waves, slowly|Instagram|Video|Saved
+A song about harbours|Spotify|Audio|Saved
+Paper boats|Spotify|Audio|Saved
+Night ferry|Spotify|Audio||Failed
+Tide tables explained|YouTube|Video|Saved
+Knots in ten minutes|YouTube|Video|Sent
+Sea shanty|YouTube|Audio|Saved|Deleted
+Lighthouse at dusk|X|Photo|Sent
+Storm warning|X|Video|Sent
+Seal says hello|TikTok|Video|Sent|Deleted
+Deck dance|TikTok|Video||Failed`.split("\n").map(l=>{const[t,app,type,done,file]=l.split("|");return{t,app,type,done,file}})
+const KINDS=[["app","App"],["type","Type"],["done","Sent/Saved"],["file","No file"]]
+const count=(k,v)=>E.filter(e=>e[k]==v).length
+const OPT={app:[...new Set(E.map(e=>e.app))].sort((a,b)=>count("app",b)-count("app",a)||a.localeCompare(b)),type:["Video","Audio","Photo"],done:["Sent","Saved"],file:["Deleted","Failed"]}
+const on={app:new Set,type:new Set,done:new Set,file:new Set}
+const $=id=>document.getElementById(id)
+let open=null,old=false
+const svg=(p,c="",style="")=>`<svg class="${c}" style="${style}" viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>`
+const icon=(k,v)=>k=="app"?svg(LOGO[v.toLowerCase()],"ic",`color:${COLOR[v.toLowerCase()]||"inherit"}`):k=="type"?svg(ICON[v],"ic"):""
+const fits=(e,skip)=>(e.t+" "+e.app).toLowerCase().includes($("q").value.trim().toLowerCase())&&KINDS.every(([k])=>k==skip||!on[k].size||on[k].has(e[k]))
+const says=(k,name)=>{const c=OPT[k].filter(v=>on[k].has(v));return c.length>2?`${c[0]} +${c.length-1}`:c.join(", ")||name}
+const some=()=>KINDS.some(([k])=>on[k].size)
+const nameOf=k=>k=="file"?document.querySelector("[name=name]:checked").value:KINDS.find(x=>x[0]==k)[1]
+function flip(k,v){on[k].has(v)?on[k].delete(v):on[k].add(v);draw()}
+function clearAll(){KINDS.forEach(([k])=>on[k].clear());draw()}
+function draw(){
+  const c=$("chips"),focus=document.activeElement?.dataset?.id
+  c.innerHTML=old?["type","done","file","app"].flatMap(k=>OPT[k].map(v=>`<button class="chip old ${on[k].has(v)?"on":""}" aria-pressed="${on[k].has(v)}" data-id="o${k}${v}" data-k="${k}" data-v="${v}">${on[k].has(v)?svg(CHECK):""}${v}</button>`)).join("")
+    :KINDS.map(([k])=>`<button class="chip ${on[k].size?"on":""}" style="${on[k].size?"padding-left:16px":""}" aria-haspopup="menu" aria-expanded="${open==k}" aria-label="${nameOf(k)}${on[k].size?", "+[...on[k]].join(" and ")+" chosen":""}" data-id="c${k}" data-k="${k}">${says(k,nameOf(k))}${svg(ARROW,"arrow")}</button>`).join("")+(some()?`<button class="all" data-id="all" data-all>Clear all</button>`:"")
+  const found=E.filter(e=>fits(e))
+  $("list").innerHTML=found.map(e=>`<div class="row ${e.file?"gone":""}"><div class="pic">${svg(ICON[e.type],"ic")}</div><div><b>${e.t}</b><small class="${e.file=="Failed"?"bad":""}">${e.app} · ${e.file||e.done}</small></div></div>`).join("")||`<div class="empty"><p>Nothing found</p>${some()?"<button data-all>Clear filters</button>":""}</div>`
+  const m=$("menu");m.hidden=$("scrim").hidden=!open
+  if(open){
+    const k=open,top=m.scrollTop
+    m.innerHTML=OPT[k].map(v=>{const n=E.filter(e=>e[k]==v&&fits(e,k)).length;return`<button class="item ${n?"":"none"}" role="menuitemcheckbox" aria-checked="${on[k].has(v)}" data-id="m${v}" data-v="${v}"><i class="tick">${svg(CHECK)}</i>${icon(k,v)}<b>${v}</b><span aria-label="${n} files">${n}</span></button>`}).join("")+(on[k].size?`<hr><button class="item clear" role="menuitem" data-id="mclear" data-clear>Clear</button>`:"")
+    m.scrollTop=top
+  }
+  if(focus)document.querySelector(`[data-id="${CSS.escape(focus)}"]`)?.focus({preventScroll:true})
+}
+function show(k){
+  open=k;draw()
+  const p=document.querySelector(".phone").getBoundingClientRect(),b=document.querySelector(`[data-id=c${k}]`).getBoundingClientRect(),m=$("menu")
+  m.style.top=b.bottom-p.top+6+"px";m.style.left=Math.max(8,Math.min(b.left-p.left,p.width-m.offsetWidth-8))+"px"
+  m.querySelector("button").focus({preventScroll:true})
+}
+function shut(){const k=open;open=null;draw();document.querySelector(`[data-id=c${k}]`)?.focus({preventScroll:true})}
+$("chips").onclick=e=>{const b=e.target.closest("button");if(!b)return;if("all"in b.dataset)clearAll();else if(b.dataset.v)flip(b.dataset.k,b.dataset.v);else show(b.dataset.k)}
+$("menu").onclick=e=>{const b=e.target.closest("button");if(!b)return;if("clear"in b.dataset){on[open].clear();draw();$("menu").querySelector("button").focus()}else flip(open,b.dataset.v)}
+$("list").onclick=e=>{if(e.target.closest("[data-all]"))clearAll()}
+$("scrim").onclick=shut
+$("q").oninput=draw
+document.onkeydown=e=>{if(!open)return;if(e.key=="Escape")shut();const i=[...$("menu").querySelectorAll("button")],n=i.indexOf(document.activeElement);if(e.key=="ArrowDown"||e.key=="ArrowUp"){e.preventDefault();i[(n+(e.key=="ArrowDown"?1:-1)+i.length)%i.length].focus()}if(e.key=="Tab"){e.preventDefault();shut()}}
+document.querySelectorAll("[type=radio]").forEach(r=>r.onchange=()=>{old=document.querySelector("[name=look]:checked").value=="old";$("names").hidden=old;open=null;draw()})
+draw()
+</script>
+</body>
+</html>
