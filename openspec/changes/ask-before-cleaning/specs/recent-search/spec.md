@@ -3,8 +3,8 @@
 ## MODIFIED Requirements
 
 ### Requirement: Chips
-The search SHALL offer chips for the type (Video, Audio, Photo), for what was done (Sent, Saved), for entries whose file is gone or whose download failed (File missing, Cleaned up, Failed), and for each site in the list. Several chips of one kind SHALL show entries that
-fit any of them; chips of different kinds and the text SHALL all have to fit. A kind of chip that cannot tell the entries apart SHALL NOT be offered.
+The search SHALL offer one chip each for the app (each site in the list), for the type (Video, Audio, Photo), for what was done (Sent, Saved) and for the state (File missing, Cleaned up, Failed). Several choices of one chip SHALL show entries that
+fit any of them; different chips and the text SHALL all have to fit. A chip whose choices cannot tell the entries apart SHALL NOT be offered.
 
 #### Scenario: Two types and a site
 - **WHEN** the user chooses "Audio", "Photo" and "Reddit"
@@ -16,7 +16,7 @@ fit any of them; chips of different kinds and the text SHALL all have to fit. A 
 
 #### Scenario: Only videos
 - **WHEN** the list holds nothing but videos
-- **THEN** there are no chips for the type
+- **THEN** there is no chip for the type
 
 #### Scenario: Text and chip
 - **WHEN** the user types "harbour" and chooses "Spotify"
@@ -28,7 +28,7 @@ fit any of them; chips of different kinds and the text SHALL all have to fit. A 
 
 #### Scenario: Nothing failed
 - **WHEN** no failed download is in the list
-- **THEN** there is no chip "Failed"
+- **THEN** there is no choice "Failed"
 
 #### Scenario: Only what Ferry cleaned up
 - **WHEN** the user chooses only "Cleaned up"

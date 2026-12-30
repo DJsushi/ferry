@@ -33,8 +33,8 @@ The user wants one button for it (2026-12-28). It stands on the group's page, ab
 ### The brush is Material's `cleaning_services`
 Material's `brush` is one for painting and stands for editing in other apps.
 
-### A chip of its own
-With one chip "File missing" for both, rows would show up that say "Cleaned up". Whoever wants all grey rows chooses both.
+### A choice of its own
+With one choice "File missing" for both, rows would show up that say "Cleaned up". Whoever wants all grey rows chooses both.
 
 ## Risks / Trade-offs
 

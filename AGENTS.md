@@ -21,10 +21,11 @@ video or audio. Spotify tracks are matched to YouTube Music.
 - Version numbers follow SemVer, see "Versioning" below.
 - The signing key is the user's: never ask for its password, never put the key into the repository.
 - Reminder: from 2027-01-10 on, remind the user to add the release key to Bitwarden. Delete this line once they have.
-- Plans in `openspec/changes/`: `ask-before-cleaning`, `save-sent-files`. The user read them on 2026-12-28 and finds them good, but wants 0.2.0 released without them. Ask before building. Remove their names here once they are archived.
+- Plan in `openspec/changes/`: `save-sent-files`. The user read it on 2026-12-28 and finds it good. Ask before building. Remove its name here once it is archived.
+- Change in `openspec/changes/`: `ask-before-cleaning`, being built since 2026-12-30 with the user's yes, also to the changed tests its `tasks.md` lists. Remove its name here once it is archived.
 - Plan in `openspec/changes/`: `spring-everywhere`. Written on 2026-12-28 as the user asked; not a yes to building yet. Remove its name here once it is archived.
 - Plans in `openspec/changes/`: `clean-up-by-hand`, `export-import`. Written on 2026-12-28 as the user asked; not a yes to building yet. Build `clean-up-by-hand` after `ask-before-cleaning`. Remove their names here once they are archived.
-- Change in `openspec/changes/`: `clearer-search-chips`, built on 2026-12-30 with the user's yes; open is a try on a phone. It and `ask-before-cleaning` change the same requirement, "Chips": `ask-before-cleaning` is built second and takes over the text of this one. Remove its name here once it is archived.
+- Change in `openspec/changes/`: `clearer-search-chips`, built on 2026-12-30 with the user's yes; open is a try on a phone. It and `ask-before-cleaning` change the same requirement, "Chips"; the text there builds on this one, so archive this one first. Remove its name here once it is archived.
 - Change in `openspec/changes/`: `add-youtube-posts`, built on 2026-12-30 with the user's yes; open are a post with a video and a try on a phone. Remove its name here once it is archived.
 - Planned, each as a change of its own: sign-in for Reddit, then Instagram stories (the user asked for stories again on 2026-12-27).
   What is known about them is in the archived change `2026-12-27-add-site-sign-in`, `proposal.md` and `research.md`.

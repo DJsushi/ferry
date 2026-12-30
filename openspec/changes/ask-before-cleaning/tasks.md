@@ -2,7 +2,7 @@
 
 ## 1. Before anything is built
 
-- [ ] 1.1 The user reads the proposal and says yes to building, also to changing the list of tests below
+- [x] 1.1 The user reads the proposal and says yes to building, also to changing the list of tests below (yes on 2026-12-30)
 
 These existing tests expect "Deleted". Only that word, or the chip for it, changes: to "Cleaned up" for files that were sent, to "File missing" or "2 missing" for saved ones:
 
@@ -21,7 +21,7 @@ These existing tests expect "Deleted". Only that word, or the chip for it, chang
 ## 3. Cleaned up
 
 - [ ] 3.1 Tell cleaned up from missing; verify unit tests written first: sent, saved, some and all of a share, both in one share, with failed ones
-- [ ] 3.2 Show it with the brush, and add the chip; verify UI tests written first: each scenario, what a screen reader reads, "Download again" on a cleaned-up file and on a group
+- [ ] 3.2 Show it with the brush, and add the choice in the menu; verify UI tests written first: each scenario, what a screen reader reads, "Download again" on a cleaned-up file and on a group
 
 ## 4. Download all again
 
