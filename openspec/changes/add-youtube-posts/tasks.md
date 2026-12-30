@@ -16,8 +16,9 @@
 
 ## 4. Integration
 
-- [ ] 4.1 Run the full test suite, and in the minified release on the emulator save the post that failed, one with one photo and one with a video; verify size and number of the files, and that sharing again finds them as downloaded
-- [ ] 4.2 The user tries it on a phone
+- [x] 4.1 Run the full test suite, and in the minified release on the emulator save the post that failed and one with one photo, and share a deleted one; verify size and number of the files, and that sharing again finds them as downloaded
+- [ ] 4.2 Save the video of a post on a phone or another network; on 2026-12-30 YouTube refused this computer ("Sign in to confirm you're not a bot"), for the post as for the video's own link, so only the way to the right video was checked
+- [ ] 4.3 The user tries it on a phone
 
 ## Follow-ups
 
