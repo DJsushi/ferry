@@ -251,6 +251,21 @@ class SettingsScreenTest {
         assertEquals(Limits(days = 1), limits)
     }
 
+    @Test fun `an open question with nothing left to delete is dropped without an answer`() {
+        defaults = emptyList()
+        loss = Loss(12, 340_000_000)
+        show()
+        choose("1 week", "1 day")
+        loss = null // all were sent again, or removed, while the user was elsewhere
+        tester.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText("Delete 12 sent files?").assertDoesNotExist()
+        assertEquals(Limits(), limits)
+        compose.onNodeWithText("1 week").assertExists()
+        // A new choice counts as before.
+        choose("1 week", "1 day")
+        assertEquals(Limits(days = 1), limits)
+    }
+
     @Test fun `the space row shows the limit, what is taken and what is free`() {
         defaults = emptyList()
         space = Space(1_200_000_000, 14_000_000_000)

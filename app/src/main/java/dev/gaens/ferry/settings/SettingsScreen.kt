@@ -101,11 +101,13 @@ fun SettingsScreen(
     // The lower limits the user chose, until it is clear that they delete nothing or the question is answered.
     var lower by rememberSaveable { mutableStateOf<Limits?>(null) }
     var loss by remember { mutableStateOf<Loss?>(null) }
+    // Not saved: a question that comes back, as from the other tab, was not answered, also when there is nothing left to ask.
+    var chosen by remember { mutableStateOf(false) }
     LaunchedEffect(lower) {
         loss = lower?.let { onLower(it) }
-        if (loss == null) lower?.let { lower = null; onLimits(it) }
+        if (loss == null) lower?.let { lower = null; if (chosen) onLimits(it) }
     }
-    val choose = { new: Limits -> if (new.days < limits.days || new.megabytes < limits.megabytes) lower = new else onLimits(new) }
+    val choose = { new: Limits -> if (new.days < limits.days || new.megabytes < limits.megabytes) { chosen = true; lower = new } else onLimits(new) }
     Scaffold(topBar = {
         CenterAlignedTopAppBar(
             title = { Text(stringResource(R.string.tab_settings)) },
