@@ -90,6 +90,9 @@ video or audio. Spotify tracks are matched to YouTube Music.
   :app:assembleDebug` also builds an unsigned x86_64 release APK; sign it with
   `~/.android/debug.keystore`.
 - Install: `adb install -r app/build/outputs/apk/debug/app-x86_64-debug.apk`.
+- Test builds on a phone (the user's rule, 2026-12-30): always the app name "Ferry Test", always Ferry's own icon, and only one such app on the phone. So every
+  test build, whatever it is for, has the application id `dev.gaens.ferry.test` and is signed with `~/.android/debug.keystore`, and `adb install -r` replaces the one before. Never use another id or name for a
+  second one. First look for older test apps (`adb shell pm list packages | grep -i ferry`) and ask before uninstalling any, as their list and settings go with them. The released Ferry, `dev.gaens.ferry`, is not a test build: leave it alone.
 - Share a link to Ferry:
   `adb shell am start -a android.intent.action.SEND -t text/plain -n dev.gaens.ferry/.ShareSave --es android.intent.extra.TEXT "'<url>'"`
   (`.ShareSend` for Send). Logs: `adb logcat -s FerryShare`. Screenshots: `adb exec-out screencap -p`.
