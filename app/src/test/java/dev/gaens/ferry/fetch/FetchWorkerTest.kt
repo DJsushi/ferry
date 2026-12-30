@@ -942,6 +942,89 @@ class FetchWorkerTest {
         assertEquals(listOf(first.id.hashCode()), listed().map { it.job }.distinct())
     }
 
+    @Test fun `files that another share has saved since stay in that share, and the missing ones are downloaded`() = runBlocking {
+        val sent = worker(ShareAction.SEND)
+        sent.doWork()
+        lose(listed().filter { it.place > 0 })
+        val saves = worker(ShareAction.SAVE)
+        saves.doWork()
+        val saved = recent.handedOver(saves.id.hashCode())
+        assertEquals(3, saved.size)
+        server.asked.clear()
+        again(gone())
+        assertEquals(listOf("2", "3"), server.asked.toList())
+        assertEquals(saved, recent.handedOver(saves.id.hashCode()))
+        assertEquals(listOf("Photo 1", "Photo 2", "Photo 3").map { it to ShareAction.SEND }, recent.handedOver(sent.id.hashCode()).sortedBy { it.place }.map { it.title to it.action })
+        assertEquals(emptyList<Any>(), gone())
+    }
+
+    @Test fun `a cancel leaves the files of another share alone too`() = runBlocking {
+        worker(ShareAction.SEND).doWork()
+        lose(listed())
+        val before = gone()
+        val request = FetchRequest(ShareAction.SAVE, Options.PHOTO, link, picks = items.take(2).map { it.id.hashCode() })
+        TestListenableWorkerBuilder<FetchWorker>(app).setInputData(request.toData()).build().doWork()
+        val saved = listed()
+        val asked = CompletableDeferred<Unit>()
+        val go = CountDownLatch(1)
+        server.before = { if (it == "3") { asked.complete(Unit); go.await() } }
+        retry(before)
+        withTimeout(10_000) { asked.await() }
+        Fetches.cancel(app, Running.shares.value.single().id)
+        go.countDown()
+        withTimeout(10_000) { while (gone() != before) delay(20) }
+        assertEquals(saved, listed())
+    }
+
+    @Test fun `the other edition of a missing song stays in its share`() = runBlocking {
+        for (action in ShareAction.entries) {
+            val first = fetchEditions(1, action = action)
+            first.doWork()
+            lose(listed())
+            val other = fetchEditions(11, action = action)
+            other.doWork()
+            val before = listed()
+            assertEquals(ids(11), before.map { it.item })
+            ReadLinks.of(app).put(bestOf, listOf(song(1)))
+            again(gone())
+            assertEquals(before, listed().filter { it.job == other.id.hashCode() })
+            assertEquals(ids(1), listed().filter { it.job == first.id.hashCode() }.map { it.item })
+            recent.remove(listed())
+        }
+    }
+
+    @Test fun `a missing saved file is copied from one that was sent, which stays as it is`() = runBlocking {
+        val saves = worker(ShareAction.SAVE)
+        saves.doWork()
+        lose(listed())
+        worker(ShareAction.SEND).doWork()
+        val sent = listed()
+        server.asked.clear()
+        again(gone())
+        assertEquals(emptyList<String>(), server.asked.toList())
+        assertEquals(sent, listed().filter { it.action == ShareAction.SEND })
+        assertEquals(listOf("Photo 1", "Photo 2", "Photo 3"), recent.handedOver(saves.id.hashCode()).sortedBy { it.place }.map { it.title })
+        assertEquals(listOf("Photo 1.jpg", "Photo 2.jpg", "Photo 3.jpg"), media.names.values.toList())
+    }
+
+    @Test fun `one that another share brings meanwhile is not fetched and stays there`() = runBlocking {
+        worker(ShareAction.SEND).doWork()
+        lose(listed())
+        val missing = gone()
+        val go = CountDownLatch(1)
+        val id = begin(missing, go)
+        File(SentFiles.dir(app), "other $post.jpg").writeText("abc")
+        val other = missing[1].copy(location = "other $post.jpg", job = 999, place = 7, used = System.currentTimeMillis())
+        recent.add(other)
+        val there = listed().single()
+        server.asked.clear()
+        go.countDown()
+        withTimeout(10_000) { ended(id) }
+        assertEquals(listOf("3"), server.asked.toList())
+        assertEquals(there, listed().single { it.title == "Photo 2" })
+        assertEquals(3 to emptyList<Any>(), listed().size to gone() + failures())
+    }
+
     // Where each came from
 
     /** Its own link and the one it was shared with. */

@@ -260,7 +260,7 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
     private fun runsAgain() = isStopped && stopReason != WorkInfo.STOP_REASON_CANCELLED_BY_APP
 
     /** Null when the user cancels the [item], which ends only this [step]. */
-    private suspend fun <T : Any> unlessCancelled(item: Int, step: suspend () -> T): T? {
+    private suspend fun <T : Any> unlessCancelled(item: Int, step: suspend () -> T?): T? {
         fun gone() = share.items[item].state == ItemState.CANCELLED
         Running.update(id, item) { if (it.open) it.copy(state = ItemState.FETCHING) else it }
         if (gone()) return null
@@ -400,11 +400,18 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         }
     }
 
-    /** Finds the song in this job or the file of an earlier download, or fetches it. */
-    private suspend fun fetch(pick: Pick, number: Int, action: ShareAction, link: SharedLink, progress: (Int?) -> Unit): Fetched {
+    /** Finds the song in this job or the file of an earlier download, or fetches it. Null when a missing file is there again, in another share. */
+    private suspend fun fetch(pick: Pick, number: Int, action: ShareAction, link: SharedLink, progress: (Int?) -> Unit): Fetched? {
         progress(null)
         sameSong(pick)?.let { return it }
-        reuse(pick, action)?.let { return it }
+        val missing = tried.find { it.gone && pick.target.id in it.ids }
+        if (missing == null) reuse(pick, action)?.let { return it }
+        else {
+            // It must not take a file out of another share, but may copy one that was sent.
+            val there = recent.files(pick.target.id, pick.choice)
+            if (there.any { it.action == action }) return null.also { recent.remove(listOf(missing)) }
+            if (action == ShareAction.SAVE) there.firstOrNull()?.let { return Fetched(pick, it.copy(link = null)).apply { ids = listOf(pick.target.id) } }
+        }
         stop?.let { throw it }
         if (pick.listed) {
             val item = item(applicationContext, pick.target.url, link.site)
@@ -431,8 +438,11 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
     private suspend fun reuse(pick: Pick, action: ShareAction): Fetched? {
         val known = recent.reuse(pick.target.id, pick.choice, action, notifications.share, song = pick.target.song) ?: return null
         Log.i(TAG, "$action ${pick.target.id}: reuse ${known.action} ${known.location}")
-        return Fetched(pick.target, pick.choice, known, File(SentFiles.dir(applicationContext), known.location!!), pick.page, known.artist ?: pick.target.artist)
+        return Fetched(pick, known)
     }
+
+    private fun Fetched(pick: Pick, known: Download) =
+        Fetched(pick.target, pick.choice, known, File(SentFiles.dir(applicationContext), known.location!!), pick.page, known.artist ?: pick.target.artist)
 
     private suspend fun readAgain(pick: Pick, link: SharedLink, dir: File, progress: (Int?) -> Unit): File {
         if (!pick.target.account) try {

@@ -256,6 +256,11 @@ class RecentDownloads(
     /** The jobs that are trying something again, or have ended without noting it. */
     suspend fun retries(): Set<UUID> = store.data.first().lost().mapNotNull { it.retry }.toSet()
 
+    /** The files there are of this [item] in this [choice]. Unlike [reuse] this leaves them as they are. */
+    suspend fun files(item: String, choice: Choice): List<Download> = withContext(Dispatchers.IO) {
+        store.data.first().downloads(setOf(item)).filter { it.choice == choice && exists(it) }
+    }
+
     /**
      * The download whose file [action] can use, counted as used now; null when there is none.
      * One of the same action goes first. [job] is the notification id of the job that hands it over.
