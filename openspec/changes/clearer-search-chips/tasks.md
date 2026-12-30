@@ -19,7 +19,7 @@ These existing tests tap or look at a chip for a single choice. Only the way to 
 
 - [x] 3.1 Tell what a chip says; verify unit tests written first: none, one, two, three, the order of the menu, an address without an app
 - [x] 3.2 Show the chips with their menus; verify UI tests written first: each scenario, the keyboard, going back, a turned screen, while selecting, on the page of a share, logos and icons, an address without a logo
-- [x] 3.3 "Clear" and "Clear all"; verify UI tests written first: each scenario, and that both are gone without a choice
+- [x] 3.3 "Clear" and "Clear all"; verify UI tests written first: each scenario, and that without a choice "Clear" is pale and "Clear all" gone
 - [x] 3.4 Tell screen readers; verify UI tests written first: each scenario
 
 ## 4. Integration
@@ -29,5 +29,4 @@ These existing tests tap or look at a chip for a single choice. Only the way to 
 
 ## Follow-ups
 
-- "Clear" stands in every menu, pale without a choice, while `design.md` says it is there only while there is something to clear. Otherwise a menu that fills the screen grew with the first tick and all choices jumped. The user has not decided on it yet, see "Open Questions" in `design.md`.
 - On Android 9 the keyboard was still there when the menu was placed, so it covered its chip. The menu now waits for the keyboard, and `MainActivity` has `adjustResize`, without which old versions do not tell how high the keyboard is. Checked on Android 9 and 17, not on the versions between.

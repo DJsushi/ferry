@@ -49,7 +49,7 @@ A choice with 0 is pale but can be ticked, as a text typed later may change that
 They are counted beside the drawing, together with the results, from one look at the text.
 
 ### Clearing
-"Clear" stands at the bottom of a menu, "Clear all" behind the last chip, each only while there is something to clear. "Clear filters" below "Nothing found" stays, as "Clear all" may be off the screen.
+"Clear" stands at the bottom of every menu, pale without a choice in it: if it came with the first tick, a menu that fills the screen would grow and move all choices. The user agreed on 2026-12-30. "Clear all" stands behind the last chip, only while there is something to clear. "Clear filters" below "Nothing found" stays, as "Clear all" may be off the screen.
 
 ### Screen readers
 A chip says its name and what is chosen, as "App, Reddit and X chosen", and that it opens a menu. A choice is a checkbox with its number of files.
@@ -73,7 +73,3 @@ A chip says its name and what is chosen, as "App, Reddit and X chosen", and that
 | A text with a typo | 59 to 86 ms | 1 to 6 ms |
 
 `search-recent` measured 47 to 57 ms for the first letter, 13 to 51 ms for further ones and 44 to 60 ms for typos. The numbers come after the results, so they hold up no letter. The typo's first search took longer than then, 86 ms, the second one 59 ms.
-
-## Open Questions
-
-- "Clear" is always in a menu, pale without a choice, so that the choices do not move with the first tick. Does the user want it so, or gone without a choice as decided above?
