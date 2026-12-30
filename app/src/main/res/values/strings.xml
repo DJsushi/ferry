@@ -199,7 +199,7 @@
     <string name="step_get_how">“Ferry Save” puts it in your gallery or music app. “Ferry Send” opens the share menu when it\'s ready, or shows a notification if you left. Ferry\'s list keeps both, to send or download them again.</string>
     <string name="example_post">lena - Weekend at the lake</string>
     <string name="supported_apps">Supported apps</string>
-    <string name="works_youtube">Videos and playlists, as video or audio.</string>
+    <string name="works_youtube">Videos and playlists, as video or audio, and photos of posts.</string>
     <string name="works_youtube_music">Songs and playlists.</string>
     <string name="works_instagram">Photos, videos and posts with several of them. Private ones only after you sign in.</string>
     <string name="works_x">Photos, videos and posts with several of them. Private and sensitive ones only after you sign in.</string>

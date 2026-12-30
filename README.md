@@ -68,7 +68,7 @@ send them again without another download. When a file is gone, its entry stays a
 
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Site | What works |
 |---|---|---|
-| <img src="docs/sites/youtube.svg" width="16" alt=""> | YouTube | Videos and playlists, as video or audio |
+| <img src="docs/sites/youtube.svg" width="16" alt=""> | YouTube | Videos and playlists, as video or audio, and photos of posts |
 | <img src="docs/sites/youtubemusic.svg" width="16" alt=""> | YouTube&nbsp;Music | Songs and playlists |
 | <img src="docs/sites/instagram.svg" width="16" alt=""> | Instagram | Photos, videos and posts with several of them. Private ones after signing in, see below |
 | <img src="docs/sites/x.svg" width="16" alt=""> | X | Photos, videos and posts with several of them. Private and sensitive ones after signing in, see below |

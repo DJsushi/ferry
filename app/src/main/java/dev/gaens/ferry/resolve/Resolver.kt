@@ -24,6 +24,7 @@ import dev.gaens.ferry.resolve.spotify.YtMusicSong
 import dev.gaens.ferry.resolve.spotify.YtMusic
 import dev.gaens.ferry.resolve.x.XPage
 import dev.gaens.ferry.resolve.x.XPhotos
+import dev.gaens.ferry.resolve.youtube.YouTubePost
 import dev.gaens.ferry.share.SharedLink
 import java.io.File
 import java.io.IOException
@@ -118,7 +119,11 @@ object Resolver {
             SharedLink.Kind.SpotifyPodcast -> throw ShareFailure(R.string.podcasts_not_supported)
             SharedLink.Kind.Other -> {
                 val reddit = Reddit.classify(link.url)
-                if (reddit != null) reddit(context).read(link, reddit) else reporting(onPart) { list(context, link.url, link.site, it) }
+                when {
+                    reddit != null -> reddit(context).read(link, reddit)
+                    YouTubePost.covers(link.url) -> YouTubePost.read(link.url, link.site, YouTubePost::fetch) { item(context, it, link.site) }
+                    else -> reporting(onPart) { list(context, link.url, link.site, it) }
+                }
             }
         }
     }

@@ -5,7 +5,7 @@
 Looked at on 2026-12-30, without an account: the post that failed (10 photos) and about 80 posts of eight large channels.
 
 - The page `https://www.youtube.com/post/<id>` is about 1 MB and holds the post as JSON (`ytInitialData`, in it one `backstagePostRenderer`). `backstageAttachment` is a `backstageImageRenderer` (32 posts), a `postMultiImageRenderer` (15), a `videoRenderer` (16), a `pollRenderer` (3), or missing for text only (13).
-- The photos in it are cropped to a square and at most 1080 wide. The same address with `=s0` in place of what follows the last `=` gives the original: 1080 × 1350 as PNG where the page had 1080 × 1080.
+- The photos in it are cropped to a square and at most 1080 wide. The same address with `=s0` in place of what follows the first `=` gives the original: 1080 × 1350 as PNG where the page had 1080 × 1080.
 - A deleted post answers 404.
 - With the user agent of a phone YouTube asks for consent to cookies first; with that of a computer it does not, and the cookie `SOCS=CAI`, which refuses them, spares the question in both cases.
 

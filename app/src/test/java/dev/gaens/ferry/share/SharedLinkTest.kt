@@ -129,6 +129,15 @@ class SharedLinkTest {
         assertEquals("https://x.com/i/spaces/1?s=20", parse("https://x.com/i/spaces/1?s=20").withoutTracking().url)
     }
 
+    // Seen on 2026-12-30: the app adds parameters whose values change at every share.
+    @Test fun `a YouTube post is the same link at every share, and may hold several photos`() {
+        for (url in listOf("https://youtube.com/post/Ugkx_-1?surface=shorts&data=a&is=b", "https://youtube.com/post/Ugkx_-1?is=c")) {
+            assertEquals("https://www.youtube.com/post/Ugkx_-1", parse(url).withoutTracking().url)
+            assertEquals("youtube.com", parse(url).withoutTracking().site)
+            assertFalse(parse(url).holdsOne)
+        }
+    }
+
     @Test fun `links known to hold one item`() {
         for (url in listOf(
             "https://www.youtube.com/watch?v=a&list=b", "https://youtu.be/a", "https://m.youtube.com/watch?app=x&v=a", "https://youtube.com/shorts/a",
