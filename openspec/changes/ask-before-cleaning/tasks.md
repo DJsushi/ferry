@@ -27,6 +27,7 @@ These existing tests expect "Deleted". Only that word, or the chip for it, chang
 
 - [x] 4.1 Fetch the missing files of a share the way a retry does; verify tests written first: each scenario, sent and saved, one that fails, one without a link, a link that needs an account
 - [x] 4.2 Show the button on the page; verify UI tests written first: one missing, several, all, together with failed ones, while selecting
+- [ ] 4.3 A tap on a group without any file opens its page; verify UI tests written first: the button for all, "Download again" on the row, a single file, a group without a link. In `RecentScreenTest`, "a group without any file is one grey row…" changes in what the tap does (agreed on 2026-12-30)
 
 ## 5. Integration
 
@@ -39,7 +40,6 @@ These existing tests expect "Deleted". Only that word, or the chip for it, chang
 - Checked on 2026-12-30 on the emulator with Android 17, in the minified release, before the last fixes: the update from 0.2.3, the question with a shorter period and a turned screen, rows, search, "Download all again" for sent and saved files, light and dark, 360 dp with the largest text. The full test suite is green with the fixes.
 - Still to try for 5.1: the fixes made after that (sent and saved files in one share and their notification, a cancelled one beside one that is no longer online, a question left open while switching tabs), and the question about the account with taps on the real sheet, which needs an account.
 - Not tried: the question for less space, which takes more than 500 MB of sent files, Android 9, a phone, a screen reader.
-- Open, for the user: a tap on a group whose files are all gone opens the sheet and not its page, so the button for all is rarely in reach there.
 - While an account is paused, missing files of a forgotten public post of that site cannot be downloaded again until the user has looked at the site.
 - On Android 7 to 9 without the storage permission, "Download all again" and "Retry" fail for saved files, as neither asks for the permission. The sheet does.
 - A missing saved song is downloaded again even if its other edition is in the library, which then holds both. So no file is taken out of another share.

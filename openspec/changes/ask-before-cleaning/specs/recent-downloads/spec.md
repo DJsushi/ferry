@@ -39,9 +39,37 @@ space. The row SHALL be greyed, SHALL say "Cleaned up" if Ferry deleted its copy
 - **WHEN** the user shares the link of a grey entry again with the same type and quality
 - **THEN** the sheet does not call it already downloaded, and Ferry downloads it
 
+### Requirement: Download again
+"Download again" and a tap on the grey row of a single file SHALL share the entry's link with Ferry once more, with the same action. For an item of a playlist this SHALL be the item's own link, for an item of a
+post the post's link. Once the item is downloaded with that action, its grey row SHALL be gone.
+
+#### Scenario: Single video
+- **WHEN** the user presses "Download again" on a video that was sent
+- **THEN** the sheet of "Ferry Send" opens for its link
+
+#### Scenario: Other quality
+- **WHEN** a video was saved in 720p, its file is gone, and the user downloads it again in 1080p
+- **THEN** the list has one row for it, with the new file
+
+#### Scenario: Song of a playlist
+- **WHEN** the user presses "Download again" on one song of a Spotify playlist
+- **THEN** the sheet opens for this song and not for the playlist
+
+#### Scenario: Private post
+- **WHEN** the link needs the user's account
+- **THEN** the warning comes first, as for any share
+
+#### Scenario: No longer available
+- **WHEN** the post was removed meanwhile
+- **THEN** Ferry says so, and the row stays grey
+
+#### Scenario: Entry from an older version
+- **WHEN** the file of an entry without a stored link is gone
+- **THEN** its row is grey without a button, and a tap says that Ferry did not store the link yet
+
 ### Requirement: Groups with deleted files
 A group with some files left SHALL look and send like others, with the files it still has, and SHALL say how many were cleaned up. Where files were deleted elsewhere, it SHALL say "missing" with the number of all that are gone. Its page SHALL show the deleted ones in grey in their old
-places. A group with no file left SHALL be grey, and "Download again" SHALL open the sheet for the link of the whole share.
+places. A group with no file left SHALL be grey. A tap on it SHALL open its page like that of any group, and "Download again" SHALL open the sheet for the link of the whole share.
 
 #### Scenario: Two of nine deleted
 - **WHEN** two of nine photos of a post were deleted in the gallery
@@ -50,6 +78,10 @@ places. A group with no file left SHALL be grey, and "Download again" SHALL open
 #### Scenario: All deleted
 - **WHEN** all songs of a playlist that were sent together are gone
 - **THEN** the group is one grey row, and "Download again" opens the sheet with the playlist
+
+#### Scenario: Tap on a group without files
+- **WHEN** the user taps this row beside its button
+- **THEN** the page of the group opens, with all songs in grey and the button to download them all again
 
 #### Scenario: Some cleaned up
 - **WHEN** Ferry deleted its copies of three of nine sent photos to save space

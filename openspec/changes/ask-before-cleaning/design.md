@@ -28,6 +28,7 @@ There is one place for what became of the files. "2 cleaned up · 1 missing" wou
 
 ### All missing files of a group at once
 The user wants one button for it (2026-12-28). It stands on the group's page, above the files, where "Retry all" stands for failed ones, and works like that: same type, quality and format, each file back in its place, no sheet and no share menu. The row in the list keeps its send button for the files that are left.
+Files that were sent together mostly get too old together, so a tap on a group without any file opens its page too, where the button is (the user's choice on 2026-12-30). Its "Download again" still opens the sheet, for another quality or only some of the files.
 *Alternative:* open the sheet with the link of the whole share. Whoever misses three of a hundred songs would have to find them there.
 
 ### Ask about the account when Ferry has forgotten the post
