@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.2.3](https://github.com/DJsushi/ferry/compare/v0.2.2...v0.2.3) (2026-12-30)
+
+
+### Features
+
+* photos and videos of YouTube posts ([9c08288](https://github.com/DJsushi/ferry/commit/9c08288c6c55390e4a01c9ccd10cb8df44a0c088))
+* the search has one chip each for app, type, sent or saved, and state, with a menu to tick several and the number of files behind each ([a9d8053](https://github.com/DJsushi/ferry/commit/a9d8053ed9c0b52809e46faf29807a38f66a2075))
+
+
+### Bug Fixes
+
+* a search menu opens below its chip on old Android versions too, and "Clear all" fits its row with large text ([9a015f9](https://github.com/DJsushi/ferry/commit/9a015f97bcdad00cd27743766fab6829e07fd875))
+* the choices of a search menu stay in their places with the first tick, and their numbers line up ([ef21172](https://github.com/DJsushi/ferry/commit/ef21172476cb0ff8c6fb99cdf46376d5e8a34805))
+
 ## [0.2.2](https://github.com/DJsushi/ferry/compare/v0.2.1...v0.2.2) (2026-12-29)
 
 
