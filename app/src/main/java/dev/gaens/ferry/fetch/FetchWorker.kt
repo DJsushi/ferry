@@ -191,7 +191,7 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
             val reason = reason(e)
             // The sheet goes on with the offer to sign in.
             if (e !is LoginNeeded || id !in Fetches.onScreen) recent.fail(when {
-                failed.isNotEmpty() -> missed(start)
+                failed.isNotEmpty() || picks.isNotEmpty() && lost().isNotEmpty() -> missed(start)
                 picks.size == 1 -> listOf(missed(0, e, start))
                 tried.isNotEmpty() -> recent.retried(id).mapIndexed { i, it -> it.copy(used = start - i, failed = Failed(Reason.of(e))) }
                 else -> listOf(unread(e, start))

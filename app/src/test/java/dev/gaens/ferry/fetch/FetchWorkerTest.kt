@@ -1025,6 +1025,36 @@ class FetchWorkerTest {
         assertEquals(3 to emptyList<Any>(), listed().size to gone() + failures())
     }
 
+    @Test fun `cancelling one while another is not in the post any more leaves it as it was`() = runBlocking {
+        val two = items.take(2).map { it.id }
+        /** Tries the first two again and cancels the first, while the second is no longer there. */
+        suspend fun tryBoth(both: List<Download>) {
+            ReadLinks.of(app).put(link, listOf(items[0], items[2]))
+            FetchWorker.resolve = { _, _ -> listOf(items[0], items[2]) }
+            val go = CountDownLatch(1)
+            begin(both, go)
+            Fetches.cancelRetry(app, both.take(1).map { old -> (gone() + failures()).single { it.item == old.item } })
+            go.countDown()
+            withTimeout(10_000) { Running.shares.first { it.isEmpty() } }
+            server.before = {}
+        }
+        worker(ShareAction.SEND).doWork()
+        lose(listed().filter { it.item in two })
+        val missing = gone()
+        tryBoth(missing)
+        assertEquals(missing.take(1), gone())
+        assertEquals(listOf("Photo 2" to Reason.UNAVAILABLE), reasons())
+        recent.remove(gone() + failures() + listed())
+        // The same for failed ones.
+        ReadLinks.of(app).put(link, items)
+        breaks("1", "2")
+        worker(ShareAction.SEND).doWork()
+        val failed = failures()
+        tryBoth(failed)
+        assertEquals(failed.take(1), failures().take(1))
+        assertEquals(listOf("Photo 1" to Reason.FAILED, "Photo 2" to Reason.UNAVAILABLE), reasons())
+    }
+
     // Where each came from
 
     /** Its own link and the one it was shared with. */
