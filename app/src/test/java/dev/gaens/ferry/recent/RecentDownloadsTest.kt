@@ -327,6 +327,65 @@ class RecentDownloadsTest {
         assertEquals(Limits(days = 1, megabytes = 1000), reopened { it.limits.first() })
     }
 
+    /** Asks what the new [limits] would delete, and sets them: exactly these [items] go, with [mb] megabytes. */
+    private suspend fun RecentDownloads.assertLoss(limits: Limits, mb: Int, vararg items: String) {
+        val before = files()
+        val rows = rows()
+        val loss = loss(limits, now)
+        assertEquals("asking deletes nothing", before to rows, files() to rows())
+        assertEquals(if (items.isEmpty()) null else Loss(items.size, mb * 1_000_000L), loss)
+        setLimits(limits, now)
+        assertEquals(items.toSet(), before - files())
+    }
+
+    @Test fun `a shorter period tells what it would delete`() = reopened {
+        it.add((1..12).map { i -> download("old$i", daysAgo = 2, mb = if (i <= 4) 25 else 30) }, now)
+        it.add(download("new", mb = 10), now)
+        assertEquals(Loss(12, 340_000_000), it.loss(Limits(days = 1), now))
+        assertEquals("the period has not changed", Limits(), it.limits.first())
+        it.setLimits(Limits(days = 1), now)
+        assertEquals(listOf("new"), it.items())
+    }
+
+    @Test fun `less space tells of the files unused for longest`() = reopened {
+        it.add(listOf(download("a", daysAgo = 3, mb = 300), download("b", daysAgo = 2, mb = 400), download("c", daysAgo = 1, mb = 400), download("d", mb = 400)), now)
+        it.assertLoss(Limits(megabytes = 1000), 700, "a", "b")
+    }
+
+    @Test fun `period and space together tell of each file once`() = reopened {
+        it.add(listOf(download("old", daysAgo = 5, mb = 300), download("a", daysAgo = 2, mb = 300), download("b", mb = 400)), now)
+        it.assertLoss(Limits(days = 3, megabytes = 500), 600, "old", "a")
+    }
+
+    @Test fun `what is too old takes no space from the others`() = reopened {
+        it.setLimits(Limits(NO_LIMIT, NO_LIMIT), now)
+        it.add(listOf(download("new", mb = 300), download("a", daysAgo = 2, mb = 200), download("old", daysAgo = 9, mb = 900)), now)
+        it.assertLoss(Limits(days = 7, megabytes = 500), 900, "old")
+    }
+
+    @Test fun `no limit, or one that all files keep to, would delete nothing`() = reopened {
+        it.assertLoss(Limits(days = 1, megabytes = 500), 0)
+        it.setLimits(Limits(NO_LIMIT, NO_LIMIT), now)
+        it.add(listOf(download("a", daysAgo = 3, mb = 700), download("b", mb = 300)), now)
+        for (limits in listOf(Limits(NO_LIMIT, NO_LIMIT), Limits(3, NO_LIMIT), Limits(NO_LIMIT, 1000), Limits(3, 1000))) it.assertLoss(limits, 0)
+    }
+
+    @Test fun `saved files never count, and sent ones that are gone do not either`() = reopened {
+        it.add(listOf(download("a", daysAgo = 3, mb = 5), download("b", daysAgo = 3, mb = 5), download("saved", daysAgo = 300, action = SAVE)), now)
+        sent.listFiles()!!.single { f -> f.name.startsWith("b ") }.delete()
+        looked.clear()
+        assertEquals(Loss(1, 5_000_000), it.loss(Limits(days = 1), now))
+        assertEquals(emptyList<String>(), looked)
+        it.setLimits(Limits(days = 1), now)
+        assertEquals(setOf("-a", "-b", "saved"), it.rows().toSet())
+    }
+
+    @Test fun `less space does not take the share that was sent last, but a shorter period does`() = reopened {
+        it.add(listOf("a", "b").map { item -> download(item, daysAgo = 2, mb = 600).copy(job = 1) } + download("old", daysAgo = 3, mb = 100), now)
+        it.assertLoss(Limits(megabytes = 500), 100, "old")
+        it.assertLoss(Limits(days = 1), 1200, "a", "b")
+    }
+
     @Test fun `without a limit nothing is deleted`() = reopened {
         it.setLimits(Limits(NO_LIMIT, NO_LIMIT), now)
         it.add(download("old", daysAgo = 365, mb = 1500), now)

@@ -126,6 +126,9 @@ data class Limits(val days: Int = 7, val megabytes: Int = 2000) {
 /** What Ferry's copies of sent files take, and what is left on the phone, in bytes. */
 data class Space(val taken: Long, val free: Long)
 
+/** The sent files that new [Limits] would delete: how many, and their size. */
+data class Loss(val files: Int, val bytes: Long)
+
 /** What Ferry downloaded: one record per item, choice and action, until the user removes it. It owns the sent files. */
 class RecentDownloads(
     private val store: DataStore<Preferences>,
@@ -155,7 +158,7 @@ class RecentDownloads(
     /** Counts the clean-ups: they delete files after the list has changed. */
     private val cleaned = MutableStateFlow(0)
     val space: Flow<Space> = combine(store.data, cleaned) { prefs, _ ->
-        Space(prefs.downloads().filter { it.action == ShareAction.SEND }.sumOf { File(sentDir, it.location!!).length() }, sentDir.parentFile!!.usableSpace)
+        Space(prefs.downloads().filter { it.action == ShareAction.SEND }.sumOf(::size), sentDir.parentFile!!.usableSpace)
     }.distinctUntilChanged().flowOn(Dispatchers.IO)
 
     /** Whether the list shows one row per share. */
@@ -299,6 +302,22 @@ class RecentDownloads(
         clean(now)
     }
 
+    /** What [setLimits] would delete now, or null for nothing. */
+    suspend fun loss(limits: Limits, now: Long = System.currentTimeMillis()): Loss? = withContext(Dispatchers.IO) {
+        store.data.first().downloads().filter { it.action == ShareAction.SEND && exists(it) }.over(limits, now)
+            .takeIf { it.isNotEmpty() }?.let { files -> Loss(files.size, files.sumOf(::size)) }
+    }
+
+    /** The sent ones of these files, last used first, that are unused for too long or over the space. */
+    private fun List<Download>.over(limits: Limits, now: Long): List<Download> {
+        val (current, old) = filter { it.action == ShareAction.SEND }.partition { now - it.used <= limits.days * DAY_MS }
+        var bytes = 0L
+        return old + current.filter {
+            bytes += size(it)
+            it.job != current.first().job && bytes > limits.megabytes * 1_000_000L // never what was sent last
+        }
+    }
+
     /** Deletes Ferry's own copies that are unused for too long or over the space. Entries whose file is gone, by this or otherwise, stay without it. */
     suspend fun clean(now: Long = System.currentTimeMillis()) = withContext(Dispatchers.IO) {
         var lost = emptyList<Download>()
@@ -306,17 +325,10 @@ class RecentDownloads(
         var spare = 0L
         store.edit { prefs ->
             val limits = prefs.limits()
-            val period = limits.days * DAY_MS
             spare = limits.spare
             val all = prefs.downloads()
-            val current = all.filter { (it.action == ShareAction.SAVE || now - it.used <= period) && exists(it) }
-            var bytes = 0L
-            val sent = current.filter { it.action == ShareAction.SEND }
-            val tooMuch = sent.filter {
-                bytes += File(sentDir, it.location!!).length()
-                it.job != sent.first().job && bytes > limits.megabytes * 1_000_000L // never what was sent last
-            }
-            val left = current - tooMuch.toSet()
+            val there = all.filter(::exists)
+            val left = there - there.over(limits, now).toSet()
             lost = all - left.toSet()
             kept = left.filter { it.action == ShareAction.SEND }.map { it.location }.toSet()
             lost.forEach { prefs.remove(key(it)); prefs.write(it.copy(location = null)) }
@@ -332,6 +344,8 @@ class RecentDownloads(
         File(sentDir, download.location).delete()
         cancelNotification(download.job)
     }
+
+    private fun size(sent: Download) = File(sentDir, sent.location!!).length()
 
     private fun exists(download: Download) =
         if (download.action == ShareAction.SEND) File(sentDir, download.location!!).exists() else savedExists(download.location!!)
