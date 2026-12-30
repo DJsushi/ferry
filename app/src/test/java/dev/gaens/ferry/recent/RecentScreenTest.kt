@@ -544,7 +544,7 @@ class RecentScreenTest {
         show()
         button("Download again").assertDoesNotExist()
         button("Send").assertDoesNotExist()
-        for (title in listOf("A video", "Post by natgeo")) {
+        for (title in listOf("A video")) {
             ShadowToast.reset()
             text(title).performClick()
             assertTrue("store this link yet" in ShadowToast.getTextOfLatestToast())

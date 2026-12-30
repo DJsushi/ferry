@@ -27,7 +27,7 @@ These existing tests expect "Deleted". Only that word, or the chip for it, chang
 
 - [x] 4.1 Fetch the missing files of a share the way a retry does; verify tests written first: each scenario, sent and saved, one that fails, one without a link, a link that needs an account
 - [x] 4.2 Show the button on the page; verify UI tests written first: one missing, several, all, together with failed ones, while selecting
-- [ ] 4.3 A tap on a group without any file opens its page; verify UI tests written first: the button for all, "Download again" on the row, a single file, a group without a link. In `RecentScreenTest`, "a group without any file is one grey row…" changes in what the tap does (agreed on 2026-12-30)
+- [x] 4.3 A tap on a group without any file opens its page; verify UI tests written first: the button for all, "Download again" on the row, a single file, a group without a link. In `RecentScreenTest`, "a group without any file is one grey row…" changes in what the tap does, and "without a link a grey row has no button, and a tap says why" taps only the single file (both agreed on 2026-12-30)
 
 ## 5. Integration
 
