@@ -6,6 +6,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import dev.gaens.ferry.R
+import dev.gaens.ferry.account.Accounts
 import dev.gaens.ferry.account.Site
 import dev.gaens.ferry.recent.Download
 import dev.gaens.ferry.recent.Reason
@@ -102,13 +103,18 @@ object Fetches {
         if (recent.retried(id).isEmpty() && Running.find(id)?.left.isNullOrEmpty()) cancel(context, id)
     }
 
-    /** Whether trying these [downloads] of one link again takes the account, which needs a yes. */
+    /** Whether trying these [downloads] of one link again takes the account, or may take it, which needs a yes. */
     suspend fun needsAccount(context: Context, downloads: List<Download>): Boolean {
         val link = downloads[0].shared!!
-        val shared = SharedLink.parse(link)?.takeIf { Site.of(link) != null } ?: return false
+        val site = Site.of(link) ?: return false
+        val shared = SharedLink.parse(link) ?: return false
         if (downloads.any { it.failed?.reason in Reason.WITH_ACCOUNT }) return true
         val address = Resolver.canonical(shared)
-        return withContext(Dispatchers.IO) { ReadLinks.of(context).get(address.url) }.orEmpty().any { it.account }
+        return withContext(Dispatchers.IO) {
+            val read = ReadLinks.of(context).get(address.url).orEmpty()
+            // Ferry forgets what it read after as many days as it deletes the files, and with it whether that took the account.
+            if (read.isEmpty()) downloads.any { it.gone } && Accounts.of(context).signedIn(site) else read.any { it.account }
+        }
     }
 
     /** Offers another try again where the job is gone without a word, as after a crash or when Android restored the list on another phone. */

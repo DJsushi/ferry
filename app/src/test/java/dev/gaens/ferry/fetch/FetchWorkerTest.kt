@@ -8,8 +8,10 @@ import android.content.ContentValues
 import android.content.Intent
 import android.database.MatrixCursor
 import android.net.Uri
+import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
+import android.webkit.CookieManager
 import androidx.core.app.NotificationCompat
 import androidx.core.content.FileProvider
 import androidx.test.core.app.ApplicationProvider
@@ -25,6 +27,9 @@ import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
 import dev.gaens.ferry.MainActivity
 import dev.gaens.ferry.R
+import dev.gaens.ferry.account.Accounts
+import dev.gaens.ferry.account.Site
+import dev.gaens.ferry.defaults.SiteDefaults
 import dev.gaens.ferry.delivery.SentFiles
 import dev.gaens.ferry.engine.EngineError
 import dev.gaens.ferry.media.Choice
@@ -42,6 +47,7 @@ import dev.gaens.ferry.resolve.LoginNeeded
 import dev.gaens.ferry.resolve.MediaItem
 import dev.gaens.ferry.resolve.ReadLinks
 import dev.gaens.ferry.resolve.Readings
+import dev.gaens.ferry.resolve.Resolver
 import dev.gaens.ferry.resolve.ShareFailure
 import dev.gaens.ferry.resolve.SignedInPage
 import dev.gaens.ferry.resolve.spotify.SpotifyTrack
@@ -52,7 +58,12 @@ import dev.gaens.ferry.running.ItemState.FETCHING
 import dev.gaens.ferry.running.ItemState.WAITING
 import dev.gaens.ferry.running.Running
 import dev.gaens.ferry.running.RunningShare
+import dev.gaens.ferry.share.Ask
 import dev.gaens.ferry.share.ShareAction
+import dev.gaens.ferry.share.ShareEnd
+import dev.gaens.ferry.share.ShareViewModel
+import dev.gaens.ferry.share.SharedLink
+import dev.gaens.ferry.share.SheetState
 import java.io.File
 import java.io.IOException
 import java.net.ServerSocket
@@ -89,6 +100,7 @@ class FetchWorkerTest {
     private val server = Pictures()
     private val media by lazy { Robolectric.setupContentProvider(Media::class.java, MediaStore.AUTHORITY) }
     private val recent = RecentDownloads.of(app)
+    private val accounts = Accounts.of(app)
 
     /** Android's shared media, as far as Ferry uses it. */
     class Media : ContentProvider() {
@@ -180,6 +192,7 @@ class FetchWorkerTest {
         media.names.clear()
         media.before = {}
         ReadLinks.of(app).put(link, items)
+        Site.entries.forEach(accounts::signOut)
         FetchWorker.online = { online }
     }
 
@@ -1484,6 +1497,112 @@ class FetchWorkerTest {
         again(gone())
         assertEquals(1 to 0, reads to pages)
         assertEquals(List(3) { Reason.NEEDS_SIGN_IN }, failures().map { it.failed!!.reason })
+    }
+
+    // The same after Ferry forgot what it read, which it does after as many days as it deletes the files
+
+    private fun signIn() = CookieManager.getInstance().setCookie("https://www.instagram.com/", "sessionid=1")
+
+    /** The missing files of a post that was read with the account, or [public] without it, and that has not been read lately. */
+    private suspend fun forgotten(public: Boolean = false): List<Download> {
+        ReadLinks.of(app).put(privatePost, privateItems("new").map { it.copy(account = !public) })
+        keepPrivate("new")
+        privateJob(all(page = false, ShareAction.SEND)).doWork()
+        lose(listed())
+        ReadLinks.of(app).deleteOlderThan(Long.MAX_VALUE)
+        calls.clear()
+        return gone()
+    }
+
+    @Test fun `files of a post not read lately are asked about while signed in, and cost one page`() = runBlocking {
+        signIn()
+        val files = forgotten()
+        assertEquals(3, files.size)
+        assertTrue(Fetches.needsAccount(app, files))
+        again(files, page = true)
+        assertEquals(listOf("Clip 1", "Clip 2", "Clip 3"), titles())
+        assertEquals("first without the account", 1 to 1, reads to pages)
+    }
+
+    @Test fun `signed out they are tried without a question and without the account`() = runBlocking {
+        val files = forgotten()
+        assertFalse(Fetches.needsAccount(app, files))
+        again(files)
+        assertEquals(1 to 0, reads to pages)
+        assertEquals(List(3) { Reason.NEEDS_SIGN_IN }, failures().map { it.failed!!.reason })
+    }
+
+    /** The sheet with the question, for the files of [forgotten]. */
+    private fun question() = ShareViewModel(SiteDefaults.of(app), links = ReadLinks.of(app), accounts = accounts) { throw AssertionError("only the job reads") }
+        .apply { start(SharedLink.parse(privatePost)!!, ShareAction.SEND, retry = true) }
+
+    private fun await(condition: () -> Boolean) {
+        val end = System.nanoTime() + 5_000_000_000
+        while (!condition() && System.nanoTime() < end) { shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(5) }
+        assertTrue(condition())
+    }
+
+    @Test fun `with the question turned off they come without one`() = runBlocking {
+        signIn()
+        accounts.setAsks(Site.INSTAGRAM, false)
+        val files = forgotten()
+        assertTrue("only the sheet knows whether it may use the account", Fetches.needsAccount(app, files))
+        val sheet = question()
+        await { sheet.end.value == ShareEnd.Retry }
+        again(files, page = true)
+        assertEquals(listOf("Clip 1", "Clip 2", "Clip 3"), titles())
+        assertEquals(1, pages)
+    }
+
+    @Test fun `cancel leaves them as they were and requests nothing`() = runBlocking {
+        signIn()
+        val files = forgotten()
+        assertTrue(Fetches.needsAccount(app, files))
+        val sheet = question()
+        await { sheet.state.value == SheetState.Login(Ask.TRY, Site.INSTAGRAM) }
+        assertNull(sheet.close())
+        assertNull(sheet.end.value)
+        assertEquals(files, gone())
+        assertEquals(emptyList<RunningShare>(), Running.shares.value)
+        assertEquals(0 to 0, reads to pages)
+    }
+
+    @Test fun `a paused account opens no page for them, not even with a yes`() = runBlocking {
+        signIn()
+        accounts.pause(Site.INSTAGRAM)
+        val files = forgotten()
+        assertTrue("the sheet says why", Fetches.needsAccount(app, files))
+        FetchWorker.withAccount = { context, link -> Resolver.withAccount(context, link) { _, _ -> pages++; throw IOException() } }
+        again(files, page = true)
+        assertEquals(1 to 0, reads to pages)
+        assertEquals(3, failures().size)
+    }
+
+    @Test fun `a post whose reading is still there and needed no account is not asked about`() = runBlocking {
+        signIn()
+        val files = forgotten(public = true)
+        ReadLinks.of(app).put(privatePost, privateItems("new").map { it.copy(account = false) })
+        assertFalse(Fetches.needsAccount(app, files))
+    }
+
+    @Test fun `a public post opens no page with the account, also after a yes`() = runBlocking {
+        signIn()
+        val files = forgotten(public = true)
+        assertTrue(Fetches.needsAccount(app, files))
+        FetchWorker.resolve = { _, _ -> reads++; privateItems("new").map { it.copy(account = false) } }
+        again(files, page = true)
+        assertEquals(listOf("Clip 1", "Clip 2", "Clip 3"), titles())
+        assertEquals(1 to 0, reads to pages)
+    }
+
+    @Test fun `only missing files are asked about for that reason, and only on a site with an account`() = runBlocking {
+        signIn()
+        val files = forgotten()
+        val failed = files.map { it.copy(failed = Failed(Reason.FAILED)) }
+        assertFalse(Fetches.needsAccount(app, failed))
+        assertTrue(Fetches.needsAccount(app, failed.take(1) + files.drop(1)))
+        assertFalse(Fetches.needsAccount(app, files.map { it.copy(shared = "https://www.youtube.com/watch?v=1") }))
+        assertFalse("signed in elsewhere", Fetches.needsAccount(app, files.map { it.copy(shared = "https://x.com/a/status/1") }))
     }
 
     // What the app sees of a job, and cancelling single items

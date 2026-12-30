@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Intent
 import android.os.Bundle
 import android.os.Looper
+import android.webkit.CookieManager
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,6 +27,8 @@ import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.work.Configuration
 import androidx.work.testing.WorkManagerTestInitHelper
+import dev.gaens.ferry.account.Accounts
+import dev.gaens.ferry.account.Site
 import dev.gaens.ferry.media.Options
 import dev.gaens.ferry.recent.Download
 import dev.gaens.ferry.recent.Failed
@@ -35,6 +38,7 @@ import dev.gaens.ferry.recent.RecentScreen
 import dev.gaens.ferry.running.Running
 import dev.gaens.ferry.running.RunningShare
 import dev.gaens.ferry.share.ShareAction
+import dev.gaens.ferry.share.ShareActivity
 import dev.gaens.ferry.ui.theme.FerryTheme
 import java.util.UUID
 import kotlinx.coroutines.flow.first
@@ -289,5 +293,32 @@ class MainActivityTest {
         runBlocking { recent.remove(recent.entriesWith(Running.shares).first().first) }
         Running.shares.value.forEach { Running.end(it.id) }
         shadowOf(Looper.getMainLooper()).idle() // or Compose would not draw in later tests
+    }
+
+    @Test fun `missing files of a post not read lately wait for the question about the account while signed in`() {
+        WorkManagerTestInitHelper.initializeTestWorkManager(app, Configuration.Builder().setExecutor {}.build()) // so that no job ever begins
+        CookieManager.getInstance().setCookie("https://x.com/", "auth_token=1")
+        val recent = RecentDownloads.of(app)
+        fun files() = runBlocking { recent.entriesWith(Running.shares).first().first }
+        runBlocking { recent.add(share(1, 3).map { it.copy(shared = "https://x.com/a/status/3") }) } // none of them is there
+        val before = files()
+        val activity = Robolectric.buildActivity(MainActivity::class.java, MainActivity.intent(app, 1)).setup()
+        try {
+            fun until(condition: () -> Boolean) = compose.waitUntil(5000) { shadowOf(Looper.getMainLooper()).idle(); condition() }
+            until { compose.onAllNodesWithText("Download all again").fetchSemanticsNodes().isNotEmpty() }
+            click("Download all again")
+            var sheet: Intent? = null
+            until { sheet = shadowOf(app).nextStartedActivity; sheet != null }
+            assertEquals(ShareActivity::class.java.name, sheet!!.component!!.className)
+            assertEquals(before.map { it.key }.toSet(), sheet.getStringArrayListExtra("retry")!!.toSet())
+            assertEquals(emptyList<RunningShare>(), Running.shares.value)
+            assertEquals(before, files())
+        } finally { // or it would spoil later tests
+            activity.pause().stop().destroy()
+            runBlocking { recent.remove(files()) }
+            Running.shares.value.forEach { Running.end(it.id) }
+            Accounts.of(app).signOut(Site.X)
+            shadowOf(Looper.getMainLooper()).idle() // or Compose would not draw
+        }
     }
 }
