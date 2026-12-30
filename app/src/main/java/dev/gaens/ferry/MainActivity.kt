@@ -139,12 +139,15 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch { Fetches.endLostRetries(this@MainActivity) }
     }
 
-    /** Tries these [failed] downloads of one share again, after the question about the account where that is needed. */
-    private fun retry(failed: List<Download>) {
+    /** Tries these failed or missing [downloads] of one share again, after the question about the account where that is needed. */
+    private fun retry(downloads: List<Download>) {
         lifecycleScope.launch {
-            val keys = failed.map { it.key }
-            if (Fetches.needsAccount(this@MainActivity, failed)) startActivity(ShareActivity.retry(this@MainActivity, failed[0].shared!!, keys))
-            else Fetches.retry(this@MainActivity, keys)
+            // One link, unless a cancelled send brought files of several together.
+            for ((link, files) in downloads.groupBy { it.shared!! }) {
+                val keys = files.map { it.key }
+                if (Fetches.needsAccount(this@MainActivity, files)) startActivity(ShareActivity.retry(this@MainActivity, link, keys))
+                else Fetches.retry(this@MainActivity, keys)
+            }
         }
     }
 

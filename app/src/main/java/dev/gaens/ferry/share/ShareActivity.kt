@@ -71,7 +71,7 @@ class ShareActivity : ComponentActivity() {
     }
 
     private var action = ShareAction.SAVE
-    /** The failed downloads to try again. Only Ferry itself can start this activity by its own name, other apps start an alias. */
+    /** The failed or missing downloads to try again. Only Ferry itself can start this activity by its own name, other apps start an alias. */
     private val retry get() = if (intent.component?.className == ShareActivity::class.java.name) intent.getStringArrayListExtra(RETRY) else null
     /**
      * Tells the end of a share whose sheet the user left, for as long as Android keeps the sheet; the
@@ -258,7 +258,7 @@ class ShareActivity : ComponentActivity() {
         /** Shares [link] once more, but begins with the question about the account. Any app can send this, so it must never answer it. */
         fun ask(context: Context, link: String, action: ShareAction): Intent = share(context, link, action).putExtra(ASK, true)
 
-        /** Asks about the account and then tries the failed downloads with these [keys] again, all from [link]. */
+        /** Asks about the account and then tries the failed or missing downloads with these [keys] again, all from [link]. */
         fun retry(context: Context, link: String, keys: List<String>): Intent =
             Intent(context, ShareActivity::class.java).putExtra(Intent.EXTRA_TEXT, link).putStringArrayListExtra(RETRY, ArrayList(keys))
     }

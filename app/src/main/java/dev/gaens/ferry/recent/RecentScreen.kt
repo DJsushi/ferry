@@ -189,7 +189,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * being read. [onSend] gets only what has a file. [onRemove] gets a function that waits until the user took the removal back or let it stand.
  * The page of the share with the job [asked] opens, or the list if it has none; [onAsked] says that this was done.
  * The shares that are [running] stand at the top, and until they end their files are only on their pages. Retries among them show in the rows of what failed.
- * [onRetry] and [onCancelRetry] get failed downloads of one share. For [hint] and [onHeld] see [DateHandle].
+ * [onRetry] and [onCancelRetry] get failed or missing downloads of one share. For [hint] and [onHeld] see [DateHandle].
  * Each of the [taps] on the open tab leads to the top of what is on the screen.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -497,7 +497,7 @@ fun RecentScreen(
                         val drag = rememberDragSelect(state, remember(rows) { rows.filterValues { files -> files.any { !it.retrying } }.keys.toList() }, covered = BUTTONS) { selected = it }
                         val row: @Composable LazyItemScope.(String, List<Download>, Boolean) -> Unit = { key, files, timed ->
                             val single = files.singleOrNull()
-                            val gone = files.all { it.gone }
+                            val gone = files.all { it.gone && !it.retrying } // else its page tells how far it is
                             val failures = files.filter { it.failed != null }
                             val before = files - failures.toSet() // what is or was there
                             val left = failures.filterNot { it.retrying }
@@ -564,14 +564,23 @@ fun RecentScreen(
                                 val all = page?.files.takeIf { share == null && found == null }.orEmpty()
                                 if (all.isNotEmpty()) item { key(now) { Dates(all, moving()) } }
                                 all.filter { it.failed != null && !it.retrying }.let { failures ->
-                                    if (failures.size > 1) item("failures") { FailuresHeader(failures.size, moving(), { onRetry(failures.retryable()) }.takeIf { failures.retryable().size > 1 && !selecting }) }
+                                    if (failures.size > 1) item("failures") {
+                                        AllHeader(stringResource(R.string.not_downloaded_count, failures.size), MaterialTheme.colorScheme.error, stringResource(R.string.retry_all), moving(), { onRetry(failures.retryable()) }.takeIf { failures.retryable().size > 1 && !selecting })
+                                    }
                                 }
+                                val missing = all.fetchable()
                                 if (share != null) items(share.rows(page!!.files), key = { (item, file) -> file?.key ?: item.id }) { (item, file) ->
                                     if (file != null) row(file.key, listOf(file), false)
                                     else RunningRow(share.waiting, item, item.title.ifBlank { stringResource(R.string.item_number, share.items.indexOf(item) + 1, share.items.size) }, moving()) { onCancelItem(share, item.id) }
                                 } else for ((header, rows) in parts) {
                                     if (header != null) stickyHeader(header) { Header(context.header(rows[0].second.used(), now), flight.run { moving().stuck(state, header) }) }
-                                    items(rows, key = { (key) -> key }) { (key, files) -> row(key, files, header != null) }
+                                    // Below the failed ones, which come first on a page.
+                                    val top = if (missing.size > 1) rows.takeWhile { (_, files) -> files[0].failed != null } else emptyList()
+                                    items(top, key = { (key) -> key }) { (key, files) -> row(key, files, false) }
+                                    if (missing.size > 1) item("missing") {
+                                        AllHeader(stringResource(R.string.missing_files, missing.size), MaterialTheme.colorScheme.onSurfaceVariant, stringResource(R.string.download_all_again), moving(), { onRetry(missing) }.takeIf { !selecting })
+                                    }
+                                    items(if (top.isEmpty()) rows else rows.drop(top.size), key = { (key) -> key }) { (key, files) -> row(key, files, header != null) }
                                 }
                                 item { Spacer(Modifier.height(if (page != null) space else BUTTONS)) }
                             }
@@ -691,21 +700,21 @@ internal fun counterpart(key: String, rows: Map<String, List<Download>>, others:
 }
 
 /** The one job that tries all of these again. */
-private fun List<Download>.singleRetry(): UUID? = map { it.failed?.retry }.distinct().singleOrNull()
+private fun List<Download>.singleRetry(): UUID? = map { it.retry }.distinct().singleOrNull()
 
 /** Why this [download] failed. */
 private fun Context.reason(download: Download): String = getString(download.failed!!.reason.text, Site.of(download.shared.orEmpty())?.label ?: download.site)
 
-/** Above several failed items on the page of their share. */
+/** Above several items on the page of their share: what is wrong with them, and a [button] to get them all. */
 @Composable
-private fun FailuresHeader(count: Int, modifier: Modifier, onRetryAll: (() -> Unit)?) = Row(
+private fun AllHeader(text: String, color: Color, button: String, modifier: Modifier, onAll: (() -> Unit)?) = Row(
     modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically,
 ) {
     Text(
-        stringResource(R.string.not_downloaded_count, count), Modifier.weight(1f).semantics { heading() },
-        style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.error,
+        text, Modifier.weight(1f).semantics { heading() },
+        style = MaterialTheme.typography.titleSmall, color = color,
     )
-    if (onRetryAll != null) TextButton(onRetryAll) { Text(stringResource(R.string.retry_all)) }
+    if (onAll != null) TextButton(onAll) { Text(button) }
 }
 
 /** The rows below each header, by its key. */

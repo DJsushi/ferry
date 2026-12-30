@@ -102,6 +102,8 @@
     <string name="retry">Retry</string>
     <string name="retry_all">Retry all</string>
     <string name="download_again">Download again</string>
+    <string name="missing_files">%d files missing</string>
+    <string name="download_all_again">Download all again</string>
     <string name="link_not_stored">Ferry didn\'t store this link yet. Share it again to get it back.</string>
     <string name="no_app_opens">No app can open this file</string>
     <string name="already_downloaded">Already downloaded</string>

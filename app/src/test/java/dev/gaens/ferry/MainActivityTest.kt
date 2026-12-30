@@ -14,6 +14,7 @@ import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -23,15 +24,21 @@ import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.work.Configuration
+import androidx.work.testing.WorkManagerTestInitHelper
 import dev.gaens.ferry.media.Options
 import dev.gaens.ferry.recent.Download
 import dev.gaens.ferry.recent.Failed
 import dev.gaens.ferry.recent.Reason
+import dev.gaens.ferry.recent.RecentDownloads
 import dev.gaens.ferry.recent.RecentScreen
+import dev.gaens.ferry.running.Running
 import dev.gaens.ferry.running.RunningShare
 import dev.gaens.ferry.share.ShareAction
 import dev.gaens.ferry.ui.theme.FerryTheme
 import java.util.UUID
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -264,6 +271,23 @@ class MainActivityTest {
         assertNull("from the recent apps", start(again).get().asked)
         assertEquals("already open", 8, started[0].newIntent(MainActivity.intent(app, 8)).get().asked)
         started.forEach { it.destroy() }
+        shadowOf(Looper.getMainLooper()).idle() // or Compose would not draw in later tests
+    }
+
+    @Test fun `the button for all missing files downloads them in one job for each link`() {
+        WorkManagerTestInitHelper.initializeTestWorkManager(app, Configuration.Builder().setExecutor {}.build()) // so that no job ever begins
+        val recent = RecentDownloads.of(app)
+        val files = share(1, 4).map { it.copy(shared = "https://x.com/a/status/${if (it.place < 3) 1 else 2}") }
+        runBlocking { recent.add(files) } // none of them is there
+        val activity = Robolectric.buildActivity(MainActivity::class.java, MainActivity.intent(app, 1)).setup()
+        fun until(condition: () -> Boolean) = compose.waitUntil(5000) { shadowOf(Looper.getMainLooper()).idle(); condition() }
+        until { compose.onAllNodesWithText("Download all again").fetchSemanticsNodes().isNotEmpty() }
+        click("Download all again")
+        until { Running.shares.value.size == 2 }
+        assertEquals(setOf(listOf("1-0", "1-1", "1-2"), listOf("1-3")), Running.shares.value.map { it.items.map { item -> item.id } }.toSet())
+        activity.pause().stop().destroy()
+        runBlocking { recent.remove(recent.entriesWith(Running.shares).first().first) }
+        Running.shares.value.forEach { Running.end(it.id) }
         shadowOf(Looper.getMainLooper()).idle() // or Compose would not draw in later tests
     }
 }
