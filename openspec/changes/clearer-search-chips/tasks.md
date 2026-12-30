@@ -2,7 +2,7 @@
 
 ## 1. Before anything is built
 
-- [ ] 1.1 The user looks at `mockup.html` and says yes to building, also to changing the list of tests below
+- [x] 1.1 The user looks at `mockup.html` and says yes to building, also to changing the list of tests below
 
 These existing tests tap or look at a chip for a single choice. Only the way to it changes: they open the menu first, or look at the chip of its kind. What is found stays as they expect it.
 
@@ -12,12 +12,12 @@ These existing tests tap or look at a chip for a single choice. Only the way to 
 
 ## 2. The numbers
 
-- [ ] 2.1 Count the files for each choice from one look at the text; verify unit tests written first: each scenario, a choice in the same menu, a chosen one that is no longer in the list, on the page of a share
+- [x] 2.1 Count the files for each choice from one look at the text; verify unit tests written first: each scenario, a choice in the same menu, a chosen one that is no longer in the list, on the page of a share
 - [ ] 2.2 Measure it with 5,000 made-up entries on the emulator in the minified release, and note it in `design.md` beside what `search-recent` measured; verify that no letter takes noticeably longer
 
 ## 3. Chips and menus
 
-- [ ] 3.1 Tell what a chip says; verify unit tests written first: none, one, two, three, the order of the menu, an address without an app
+- [x] 3.1 Tell what a chip says; verify unit tests written first: none, one, two, three, the order of the menu, an address without an app
 - [ ] 3.2 Show the chips with their menus; verify UI tests written first: each scenario, the keyboard, going back, a turned screen, while selecting, on the page of a share, logos and icons, an address without a logo
 - [ ] 3.3 "Clear" and "Clear all"; verify UI tests written first: each scenario, and that both are gone without a choice
 - [ ] 3.4 Tell screen readers; verify UI tests written first: each scenario

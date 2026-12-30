@@ -132,6 +132,76 @@ class RecentSearchTest {
     @Test fun `an address without an app has a chip with the address`() =
         assertEquals(listOf("example.com", "YouTube"), chips(listOf(ferry, file("Old", "example.com"))).map { it.value })
 
+    // Numbers
+
+    private fun counts(query: String = "", vararg chosen: Chip, files: List<Download> = all) = RecentSearch(files).counts(query, chosen.toSet())
+
+    @Test fun `without text and choices each number is that of the whole list`() {
+        val counts = counts()
+        assertEquals(listOf(2, 3, 4), listOf(videos, audios, pictures).map { counts[it] })
+        assertEquals(listOf(7, 2, 1), listOf(sent, saved, DELETED).map { counts[it] })
+        assertEquals(3, counts[reddit])
+    }
+
+    @Test fun `another chip narrows the numbers, and so does the text`() {
+        val files = (1..5).map { file("Clip $it", "reddit.com") } + (1..2).map { file("Sound $it", "reddit.com", audio) }
+        assertEquals(2, counts("", audios, files = files)[reddit])
+        assertEquals(1, counts("harbour", audios)[spotify])
+        assertEquals(null, counts("harbour", audios)[reddit])
+    }
+
+    @Test fun `what is ticked in the same menu does not change its numbers`() {
+        assertEquals(counts().filterKeys { it.kind == Kind.SITE }, counts("", reddit, spotify).filterKeys { it.kind == Kind.SITE })
+        assertEquals("the other menus follow", mapOf(videos to 1, audios to 3, pictures to 1), counts("", reddit, spotify).filterKeys { it.kind == Kind.TYPE })
+    }
+
+    @Test fun `with failed ones chosen nothing is sent or saved`() {
+        val counts = counts("", MISSING, files = all + ferry.copy(item = "f", location = null, failed = Failed(Reason.NO_ANSWER)))
+        assertEquals(listOf(null, null, 1), listOf(sent, saved, MISSING).map { counts[it] })
+    }
+
+    @Test fun `a choice that is no longer in the list has no files`() {
+        val counts = counts("", reddit, files = listOf(ferry))
+        assertEquals(null, counts[reddit])
+        assertEquals("only the same menu ignores it", null, counts[videos])
+        assertEquals(1, counts[chip(Kind.SITE, "YouTube")])
+    }
+
+    @Test fun `on a page the numbers are those of its files`() =
+        assertEquals(mapOf(videos to 1, pictures to 2), RecentSearch(walk, page = true).counts("", emptySet()).filterKeys { it.kind == Kind.TYPE })
+
+    @Test fun `a number is what is found when it is the only choice of its menu`() {
+        val search = RecentSearch(all)
+        for (query in listOf("", "harbour", "harbor")) for (chosen in listOf(emptySet(), setOf(audios), setOf(audios, reddit), setOf(DELETED, videos)))
+            for (chip in search.chips(emptySet())) {
+                val others = chosen.filterTo(HashSet()) { it.kind != chip.kind }
+                assertEquals("$query $chosen $chip", search.find(query, others + chip).size, search.counts(query, chosen)[chip] ?: 0)
+            }
+    }
+
+    // What a chip says
+
+    @Test fun `one and two choices are named, of more the first`() {
+        assertEquals(null, said(emptyList()))
+        assertEquals("Reddit", said(listOf("Reddit")))
+        assertEquals("Reddit, X", said(listOf("Reddit", "X")))
+        assertEquals("Reddit +2", said(listOf("Reddit", "X", "YouTube")))
+        assertEquals("example.com, Reddit", said(listOf("example.com", "Reddit")))
+    }
+
+    @Test fun `the menus stand in the order app, type, sent or saved, state, and keep that of their choices`() {
+        val menus = RecentSearch(all).chips(emptySet()).menus()
+        assertEquals(listOf(Kind.SITE, Kind.TYPE, Kind.ACTION, Kind.FILE), menus.keys.toList())
+        assertEquals(listOf("Instagram", "Reddit", "Spotify", "YouTube"), menus.getValue(Kind.SITE).map { it.value })
+        assertEquals(listOf(videos, audios, pictures), menus[Kind.TYPE])
+    }
+
+    @Test fun `choices keep their places while the menu is open, also one that is gone, and new ones come last`() {
+        val (x, youtube) = listOf("X", "YouTube").map { chip(Kind.SITE, it) }
+        assertEquals(listOf(reddit, spotify, x, youtube), listOf(youtube, x, spotify).after(listOf(reddit, spotify, x)))
+        assertEquals(listOf(youtube, x), listOf(youtube, x).after(null))
+    }
+
     private fun rows(vararg found: Download) = all.groups().associateBy { "${it[0].job}" }.only(found.map { it.key }.toSet())
 
     @Test fun `a share whose files all match is one row`() {

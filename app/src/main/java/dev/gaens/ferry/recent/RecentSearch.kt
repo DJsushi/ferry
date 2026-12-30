@@ -5,8 +5,8 @@ import dev.gaens.ferry.search.Search
 import dev.gaens.ferry.share.ShareAction
 import dev.gaens.ferry.share.SupportedApp
 
-/** Chips of one kind widen what is found, those of different kinds narrow it. */
-enum class Kind { TYPE, ACTION, FILE, SITE }
+/** Each has a menu, from left to right. Choices of one kind widen what is found, those of different kinds narrow it. */
+enum class Kind { SITE, TYPE, ACTION, FILE }
 
 /** A filter. Its [value] is the name of a [MediaType] or a [ShareAction], or that of an app, which for a site without one is its address. */
 data class Chip(val kind: Kind, val value: String)
@@ -14,9 +14,18 @@ data class Chip(val kind: Kind, val value: String)
 val DELETED = Chip(Kind.FILE, "DELETED")
 val MISSING = Chip(Kind.FILE, "FAILED")
 
-/** From left to right. The sites follow. */
+/** From top to bottom. The sites follow. */
 private val CHIPS = listOf(MediaType.VIDEO, MediaType.AUDIO, MediaType.PHOTO).map { Chip(Kind.TYPE, it.name) } +
     listOf(ShareAction.SEND, ShareAction.SAVE).map { Chip(Kind.ACTION, it.name) } + DELETED + MISSING
+
+/** These choices by their menus. */
+fun List<Chip>.menus(): Map<Kind, List<Chip>> = groupBy { it.kind }.toSortedMap()
+
+/** These choices, but those that were [held] stay in their places, or somebody would tick the wrong one. */
+fun List<Chip>.after(held: List<Chip>?): List<Chip> = held.orEmpty() + (this - held.orEmpty().toSet())
+
+/** What a chip says instead of its name, once there are [choices]. */
+fun said(choices: List<String>): String? = if (choices.size > 2) "${choices[0]} +${choices.size - 1}" else choices.joinToString().ifEmpty { null }
 
 /** The matched parts of the title of a file and of that of its post. */
 data class Marks(val title: List<IntRange>, val post: List<IntRange>)
@@ -41,6 +50,8 @@ class RecentSearch(private val files: List<Download>, private val page: Boolean 
         )
     }
     private val counts = chips.flatten().groupingBy { it }.eachCount()
+    /** What the last text found, as results and numbers both ask for it. */
+    @Volatile private var last: Pair<String, Map<Int, List<List<IntRange>>>>? = null
 
     /** Those that fit some files but not all, and the [chosen] ones, or nobody could take them back. */
     fun chips(chosen: Set<Chip>): List<Chip> {
@@ -48,10 +59,21 @@ class RecentSearch(private val files: List<Download>, private val page: Boolean 
         return (CHIPS + sites).filter { it in chosen || (counts[it] ?: 0) in 1 until files.size }
     }
 
+    private fun look(query: String) = (last?.takeIf { it.first == query } ?: (query to search.find(query)).also { last = it }).second
+
+    /** How many files fit the text, each choice and those [chosen] in the other menus. What is missing fits none. */
+    fun counts(query: String, chosen: Set<Chip>): Map<Chip, Int> {
+        val kinds = chosen.groupBy { it.kind }
+        return look(query).keys.flatMap { i ->
+            val missed = kinds.filterValues { kind -> kind.none { it in chips[i] } }.keys
+            chips[i].filter { (missed - it.kind).isEmpty() }
+        }.groupingBy { it }.eachCount()
+    }
+
     /** What fits the text and all kinds of [chosen] chips, by its [Download.key]. */
     fun find(query: String, chosen: Set<Chip>): Map<String, Marks> {
         val kinds = chosen.groupBy { it.kind }.values
-        return search.find(query).filterKeys { i -> kinds.all { kind -> kind.any { it in chips[i] } } }
+        return look(query).filterKeys { i -> kinds.all { kind -> kind.any { it in chips[i] } } }
             .entries.associate { (i, parts) -> files[i].key to Marks(parts[0], parts[1]) }
     }
 
