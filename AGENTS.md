@@ -25,6 +25,7 @@ video or audio. Spotify tracks are matched to YouTube Music.
 - Plan in `openspec/changes/`: `spring-everywhere`. Written on 2026-12-28 as the user asked; not a yes to building yet. Remove its name here once it is archived.
 - Plans in `openspec/changes/`: `clean-up-by-hand`, `export-import`. Written on 2026-12-28 as the user asked; not a yes to building yet. Build `clean-up-by-hand` after `ask-before-cleaning`. Remove their names here once they are archived.
 - Change in `openspec/changes/`: `clearer-search-chips`, built on 2026-12-30 with the user's yes; open are a try on a phone and a question in its `design.md`. It and `ask-before-cleaning` change the same requirement, "Chips": `ask-before-cleaning` is built second and takes over the text of this one. Remove its name here once it is archived.
+- Plan in `openspec/changes/`: `add-youtube-posts`. Written on 2026-12-30; the user wants it in the same release as `clearer-search-chips`, so release neither before both are done. Remove its name here once it is archived.
 - Planned, each as a change of its own: sign-in for Reddit, then Instagram stories (the user asked for stories again on 2026-12-27).
   What is known about them is in the archived change `2026-12-27-add-site-sign-in`, `proposal.md` and `research.md`.
 - Archived changes may have open checks in their `tasks.md`; the user goes through them bit by bit:
