@@ -22,7 +22,7 @@ video or audio. Spotify tracks are matched to YouTube Music.
 - The signing key is the user's: never ask for its password, never put the key into the repository.
 - Reminder: from 2027-01-10 on, remind the user to add the release key to Bitwarden. Delete this line once they have.
 - Plan in `openspec/changes/`: `save-sent-files`. The user read it on 2026-12-28 and finds it good. Ask before building. Remove its name here once it is archived.
-- Change in `openspec/changes/`: `ask-before-cleaning`, being built since 2026-12-30 with the user's yes, also to the changed tests its `tasks.md` lists. Remove its name here once it is archived.
+- Change in `openspec/changes/`: `ask-before-cleaning`, built on 2026-12-30 with the user's yes; open is a try on a phone. Remove its name here once it is archived.
 - Plan in `openspec/changes/`: `spring-everywhere`. Written on 2026-12-28 as the user asked; not a yes to building yet. Remove its name here once it is archived.
 - Plans in `openspec/changes/`: `clean-up-by-hand`, `export-import`. Written on 2026-12-28 as the user asked; not a yes to building yet. Build `clean-up-by-hand` after `ask-before-cleaning`. Remove their names here once they are archived.
 - Change in `openspec/changes/`: `clearer-search-chips`, built on 2026-12-30 with the user's yes; open is a try on a phone. It and `ask-before-cleaning` change the same requirement, "Chips"; the text there builds on this one, so archive this one first. Remove its name here once it is archived.

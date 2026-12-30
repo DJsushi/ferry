@@ -31,15 +31,17 @@ These existing tests expect "Deleted". Only that word, or the chip for it, chang
 
 ## 5. Integration
 
-- [ ] 5.1 Run the full test suite and try it in the minified release on the emulator: a shorter period with files that are too old, also after an update from the last release, light and dark
+- [x] 5.1 Run the full test suite and try it in the minified release on the emulator: a shorter period with files that are too old, also after an update from the last release, light and dark
+- [ ] 5.2 The user tries it on a phone, also "Download all again" for a post that needs the account
 
 ## Follow-ups
 
 - Ferry asks only when a limit gets lower. A file that got too old while Ferry was open goes without a question when the other limit is raised, as in the usual clean-up.
 - After a turned screen the files are counted again, so the question may be away for a moment. "Delete" deletes what is over the limits at that moment.
-- Checked on 2026-12-30 on the emulator with Android 17, in the minified release, before the last fixes: the update from 0.2.3, the question with a shorter period and a turned screen, rows, search, "Download all again" for sent and saved files, light and dark, 360 dp with the largest text. The full test suite is green with the fixes.
-- Still to try for 5.1: the fixes made after that (sent and saved files in one share and their notification, a cancelled one beside one that is no longer online, a question left open while switching tabs), and the question about the account with taps on the real sheet, which needs an account.
-- Not tried: the question for less space, which takes more than 500 MB of sent files, Android 9, a phone, a screen reader.
+- Checked on 2026-12-30 on the emulator in the minified release. Android 17: the update from 0.2.3, both questions, also with a turned screen and after a change of tab, rows, search, "Download all again" for sent, saved and mixed groups, cancelled ones, the notifications, light and dark, 360 dp with the largest text. Android 9: rows, the page of a group without files, "Download all again", cancelled ones, failed and missing files on one page.
+- Not tried: the question about the account with taps on the real sheet, which needs an account; a phone; a screen reader.
+- "Stopped · 1 of 7 saved" counts files too that were only to be sent, where a share has both.
+- The sheet behind "Download again" of a group without files picks only some or none of its items at first. Not looked into.
 - While an account is paused, missing files of a forgotten public post of that site cannot be downloaded again until the user has looked at the site.
 - On Android 7 to 9 without the storage permission, "Download all again" and "Retry" fail for saved files, as neither asks for the permission. The sheet does.
 - A missing saved song is downloaded again even if its other edition is in the library, which then holds both. So no file is taken out of another share.
