@@ -805,6 +805,27 @@ class FetchWorkerTest {
         }
     }
 
+    @Test fun `one of them is downloaded alone, also while another one is, and can be cancelled`() = runBlocking {
+        worker(ShareAction.SEND).doWork()
+        lose(listed())
+        val (first, second, third) = gone()
+        val go = CountDownLatch(1)
+        val id = begin(listOf(first), go)
+        assertEquals("Photo 1" to listOf("Photo 1"), Running.find(id)!!.run { title to this.items.map { it.title } })
+        retry(listOf(first)) // a second press starts nothing
+        retry(listOf(second))
+        retry(listOf(third))
+        assertEquals(3, gone().map { it.retry }.distinct().size)
+        assertEquals(3, Running.shares.value.size)
+        Fetches.cancelRetry(app, listOf(gone()[2]))
+        go.countDown()
+        withTimeout(10_000) { Running.shares.first { it.isEmpty() } }
+        assertEquals(listOf("Photo 1" to 0, "Photo 2" to 1), listed().map { it.title to it.place }.sortedBy { it.second })
+        assertEquals(1, (listed() + gone()).map { it.job }.distinct().size)
+        assertEquals(listOf(third), gone())
+        assertEquals(emptyList<Any>(), failures())
+    }
+
     @Test fun `one that was removed from the site becomes a failed one, the others are back`() = runBlocking {
         worker(ShareAction.SEND).doWork()
         lose(listed())

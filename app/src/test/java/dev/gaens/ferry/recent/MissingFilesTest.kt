@@ -79,7 +79,44 @@ class MissingFilesTest {
         show(nine(4))
         count("Download all again", 0)
         compose.onNodeWithContentDescription("Download again").performClick()
-        assertEquals(listOf("again https://post"), events)
+        assertEquals(listOf("fetch 4"), events)
+    }
+
+    @Test fun `a tap on a grey row gets only that file, also in the search of the page, where the icon does too`() {
+        show(nine(2, 4))
+        node("Photo 4").performClick()
+        assertEquals(listOf("fetch 4"), events)
+        compose.onNodeWithContentDescription("Search").performClick()
+        compose.onNode(hasSetTextAction()).performTextInput("photo 2")
+        compose.waitUntil(5000) { compose.onAllNodesWithText("Photo 4").fetchSemanticsNodes().isEmpty() }
+        node("Photo 2").performClick()
+        compose.onNodeWithContentDescription("Download again").performClick()
+        assertEquals(listOf("fetch 4", "fetch 2", "fetch 2"), events)
+    }
+
+    @Test fun `one that is on its way shows it, and another tap does nothing`() {
+        show(nine(4))
+        node("Photo 4").performClick()
+        running = listOf(share(4 to ItemState.FETCHING))
+        downloads = nine(4).map { if (it.gone) it.gone(job) else it }
+        node("Photo 4").assertTextContains("Downloading").performClick()
+        compose.onNodeWithContentDescription("Download again").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Cancel Photo 4").performClick()
+        assertEquals(listOf("fetch 4", "cancel 4"), events)
+    }
+
+    @Test fun `beside a failed one, and while the rest of its share is still saved, only the missing one is fetched`() {
+        val files = nine(1).map { if (it.place == 6) it.failed() else it }
+        show(files)
+        node("Photo 1").performClick()
+        Espresso.pressBack()
+        val saving = share(1 to ItemState.DONE, 2 to ItemState.FETCHING).copy(action = ShareAction.SAVE, retry = false)
+        running = listOf(saving)
+        downloads = listOf(file(1).gone().copy(action = ShareAction.SAVE, job = saving.job))
+        asked = saving.job
+        node("Photo 2").assertExists()
+        compose.onNodeWithContentDescription("Download again").performClick()
+        assertEquals(listOf("fetch 1", "fetch 1"), events)
     }
 
     @Test fun `from two on a button above the files gets them all, and only them`() {

@@ -503,6 +503,8 @@ fun RecentScreen(
                             val again = left.retryable()
                             val offer = if (again.isNotEmpty()) stringResource(if (again.size > 1) R.string.retry_all else R.string.retry) to { onRetry(again) }
                                 else left.find { it.failed!!.reason.offer == Offer.SIGN_IN }?.let { stringResource(R.string.sign_in_button) to { onSignIn(it) } }
+                            /** On the page of a share the file is known, so nobody has to find it in the sheet again. */
+                            fun get() = if (page != null && files.fetchable().isNotEmpty()) onRetry(files) else again(files)
                             val retry = files.singleRetry()
                             if (retry != null) {
                                 val share = retries.find { it.id == retry } ?: running(retry, FetchRequest(files[0].action, files[0].choice, files[0].shared!!)).retrying(files)
@@ -516,10 +518,10 @@ fun RecentScreen(
                                     if (selecting) selected = if (key in selected) selected - key else selected + key
                                     else if (single == null) openJob = files[0].job
                                     else if (single.failed != null) tell(context.reason(single))
-                                    else if (single.gone) again(files) else onOpen(single)
+                                    else if (single.gone) get() else onOpen(single)
                                 },
                                 onLongClick = { drag.start(key, selected) }, onSend = { onSend(files.filter { it.location != null }) },
-                                gone = files.none { it.location != null }, onAgain = { again(files) }.takeIf { before.isNotEmpty() && offer == null && files.link() != null },
+                                gone = files.none { it.location != null }, onAgain = { get() }.takeIf { before.isNotEmpty() && offer == null && files.link() != null },
                                 // Without a title it stands in its place.
                                 count = if (files[0].post != null) stringResource(R.string.items, before.size) else null,
                                 marks = found?.marks(files).orEmpty(),

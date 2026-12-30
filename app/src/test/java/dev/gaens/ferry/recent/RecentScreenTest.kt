@@ -82,6 +82,7 @@ class RecentScreenTest {
                 },
                 onPaste = { events += "paste" },
                 onAgain = { link, action -> events += "again $action $link" },
+                onRetry = { files -> events += "fetch ${files.joinToString { it.item }}" },
             )
         }
     }
@@ -563,7 +564,7 @@ class RecentScreenTest {
         fun top(title: String) = text(title).getUnclippedBoundsInRoot().top
         assertTrue(top("One") < top("Two") && top("Two") < top("Three"))
         text("Two").assertTextContains("Cleaned up", substring = true).performClick()
-        assertEquals("again SEND https://Two", events.last())
+        assertEquals("fetch Two", events.last())
         text("One").performClick()
         assertEquals("open One", events.last())
     }
@@ -590,7 +591,16 @@ class RecentScreenTest {
         show()
         text("Post by natgeo").performClick()
         compose.onAllNodesWithContentDescription("Download again").assertCountEquals(2).onFirst().performClick()
-        assertEquals(listOf("again SEND https://Two"), events)
+        assertEquals(listOf("fetch Two"), events)
+    }
+
+    @Test fun `in the list of files the sheet opens for one of a group`() {
+        downloads = listOf(post[0], post[1].gone(), post[2])
+        grouped = false
+        show()
+        button("Download again").performClick()
+        text("Two").performClick()
+        assertEquals(List(2) { "again SEND https://Two" }, events)
     }
 
     @Test fun `with cleaned up and deleted files a row says how many are missing, and its page which is which`() {
