@@ -93,6 +93,8 @@ video or audio. Spotify tracks are matched to YouTube Music.
 - Test builds on a phone (the user's rule, 2026-12-30): always the app name "Ferry Test", always Ferry's own icon, and only one such app on the phone. So every
   test build, whatever it is for, has the application id `dev.gaens.ferry.test` and is signed with `~/.android/debug.keystore`, and `adb install -r` replaces the one before. Never use another id or name for a
   second one. First look for older test apps (`adb shell pm list packages | grep -i ferry`) and ask before uninstalling any, as their list and settings go with them. The released Ferry, `dev.gaens.ferry`, is not a test build: leave it alone.
+  To build it: in a temporary worktree change only `applicationId` and, in `strings.xml`, `app_name` ("Ferry Test"), `share_save` ("Ferry Test Save") and `share_send` ("Ferry Test Send"), then
+  `./gradlew :app:assembleRelease` and `bash <build-tools>/apksigner sign` (its first line needs `/bin/bash`, which NixOS does not have). None of these changes goes onto `master`.
 - Share a link to Ferry:
   `adb shell am start -a android.intent.action.SEND -t text/plain -n dev.gaens.ferry/.ShareSave --es android.intent.extra.TEXT "'<url>'"`
   (`.ShareSend` for Send). Logs: `adb logcat -s FerryShare`. Screenshots: `adb exec-out screencap -p`.
