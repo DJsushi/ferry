@@ -9,7 +9,7 @@ a second time, while keeping the space this takes within limits the user sets.
 
 ### Requirement: List of recent downloads
 Ferry SHALL list every finished send and save until the user removes it, last used first, with title,
-thumbnail, site, type, quality, format and whether it was sent or saved. It SHALL show an empty
+thumbnail, site, type, quality, format and whether it was saved. It SHALL show an empty
 state when there are none.
 
 #### Scenario: One send and one save
@@ -176,7 +176,7 @@ a single file's at a glance: stacked pictures with the number of files on them.
 
 #### Scenario: Post with nine items
 - **WHEN** nine items of an Instagram post were sent together and the list is grouped
-- **THEN** one row shows the post's title, "instagram.com · Sent", and two stacked pictures with a 9 on them
+- **THEN** one row shows the post's title, the type of its items, and two stacked pictures with a 9 and Instagram's logo on them
 
 #### Scenario: One file and one failed item
 - **WHEN** one of two picked videos arrived
@@ -342,7 +342,7 @@ space. The row SHALL be greyed, SHALL say that the file was deleted, and SHALL o
 
 #### Scenario: Saved file deleted in the gallery
 - **WHEN** the user deleted a saved video in the gallery and opens Ferry
-- **THEN** its row is grey, says "File deleted" and has a button "Download again" in place of the send button
+- **THEN** its row is grey, says "Deleted" and has a button "Download again" in place of the send button
 
 #### Scenario: Period over
 - **WHEN** the period is one week and a sent video was last used eight days ago
@@ -446,20 +446,29 @@ While the user scrolls, the header of the topmost row SHALL stay at the top of t
 - **THEN** "November 2026" stays at the top all the time
 
 ### Requirement: Time on each row
-Each row SHALL show when it was last used, in the phone's language and its 12 or 24 hour clock: the time below the header of a day, the date and the time below that of a month. A
+Each row SHALL show when it was last used, in the phone's language and its 12 or 24 hour clock: the time below the header of a day, the date without the year below that of a month. It SHALL be one text beside both lines, at half the height of the row like the button, and at the same
+place whether the row has a button or not. A
 group SHALL show the time of its file used last.
 
 #### Scenario: Today
 - **WHEN** a video was sent today at 14:32
 - **THEN** its row shows "14:32"
 
+#### Scenario: Yesterday
+- **WHEN** a video was sent yesterday at 18:05
+- **THEN** its row below "Yesterday" shows "18:05" and no date
+
 #### Scenario: Older
 - **WHEN** a video was sent on 14 November at 18:05
-- **THEN** its row below "November 2026" shows "14 Nov" and "18:05"
+- **THEN** its row below "November 2026" shows "14 Nov" and no time
 
 #### Scenario: 12 hours
 - **WHEN** the phone uses the 12 hour clock and is set to American English
 - **THEN** the row shows "2:32 PM"
+
+#### Scenario: Deleted without a link
+- **WHEN** a file with a "Send" button and a deleted one without any button were both used on 14 November
+- **THEN** "14 Nov" ends at the same distance from the edge in both rows
 
 ### Requirement: Date on the page of a share
 The page of a share SHALL show the full date and time of its last use once, above its files, and the day of the first download if that was another one. It SHALL have no headers.
@@ -624,3 +633,112 @@ A group with failed items SHALL say how many, before its other details, and besi
 #### Scenario: Nothing arrived
 - **WHEN** all three items of a post failed without a connection
 - **THEN** its row says "3 failed" and offers "Retry all"
+
+### Requirement: Site on the picture
+A row SHALL show the logo of its site as a full disc in the site's colour, set off by a thin edge, in the lower corner of its picture where the row starts. It SHALL be readable in light and dark, SHALL NOT cover the number of files, and a screen reader SHALL read the site's name. A site
+whose logo Ferry does not have SHALL be named at the start of the second line instead.
+
+#### Scenario: Video from TikTok
+- **WHEN** a video from TikTok is in the list in the dark theme
+- **THEN** its picture carries TikTok's logo in white on a black disc, and its second line does not name the site
+
+#### Scenario: Several files
+- **WHEN** a row stands for five files of a Reddit post
+- **THEN** Reddit's logo and the 5 stand in the two lower corners, and both can be seen in full
+
+#### Scenario: Site without a logo
+- **WHEN** a row's link is from a site Ferry has no logo for
+- **THEN** its second line starts with the site's address
+
+### Requirement: Details at a glance
+The second line of a row SHALL show type, quality and format, and then "Saved" if it was saved, both with an icon and with the same dot between all parts. What was only sent SHALL have no mark. Where files were deleted, that SHALL stand in place of "Saved". A photo SHALL have "Photo" in place of quality and format. What does not fit SHALL be cut off at the end with "…".
+A screen reader SHALL read the type, and "Sent" too.
+
+#### Scenario: Video
+- **WHEN** a video was saved in 1080p as MP4
+- **THEN** its second line shows the icon for videos with "1080p · MP4", and the one for saving with "Saved"
+
+#### Scenario: Song
+- **WHEN** a song was sent with 320k as MP3
+- **THEN** its second line shows the icon for music with "320k · MP3" and nothing else, and a screen reader also says "Audio" and "Sent"
+
+#### Scenario: Deleted
+- **WHEN** the file of a sent video is gone
+- **THEN** its second line shows "1080p · MP4" and then the icon of a bin with "Deleted"
+
+#### Scenario: Some files deleted
+- **WHEN** two of nine saved videos are gone
+- **THEN** their row ends with the icon of a bin and "2 deleted", but not "Saved"
+
+#### Scenario: Different files in one share
+- **WHEN** a share has a video and two photos, all sent
+- **THEN** its row shows the icons for videos and for photos without quality or format
+
+#### Scenario: Sent and saved
+- **WHEN** two of five files of a share were saved and the others sent
+- **THEN** its row ends with the icon for saving and "2 saved"
+
+#### Scenario: Failed items
+- **WHEN** one of 49 songs failed
+- **THEN** the second line starts with "1 failed", and the details follow
+
+### Requirement: Button back to the top
+When the user is more than four screens down in a list, on a group's page or in the results of a search, a button with an arrow SHALL show at the bottom right, and a tap on it SHALL lead to the top. Beside "Paste link" it SHALL stand towards the middle. It SHALL NOT show while files are selected. A screen reader SHALL call it "Back to top".
+
+#### Scenario: Far down
+- **WHEN** the user is at the rows of last spring and taps the arrow
+- **THEN** the newest rows are on the screen, and the arrow is gone
+
+#### Scenario: Not far
+- **WHEN** the user has scrolled down by three screens
+- **THEN** there is no arrow
+
+#### Scenario: Page of a share
+- **WHEN** the user is at the end of the page of a share with 100 songs and taps the arrow
+- **THEN** the top of the page shows, and the page stays open
+
+#### Scenario: Selecting
+- **WHEN** the user long presses a file far down in the list
+- **THEN** the arrow makes room for the selection's buttons, and comes back when selecting ends
+
+#### Scenario: Animations off
+- **WHEN** "Animations" is off and the user taps the arrow
+- **THEN** the top shows at once
+
+### Requirement: Tap on the open tab
+A tap on "Recent" while the list shows SHALL lead to the top of what is on the screen, from any depth. From the settings it SHALL lead to the place where the list was, as before.
+
+#### Scenario: One screen down
+- **WHEN** the user has scrolled down by one screen and taps "Recent"
+- **THEN** the top of the list shows
+
+#### Scenario: From the settings
+- **WHEN** the list is far down, the user opens the settings and taps "Recent"
+- **THEN** the list is where it was, and a second tap leads to the top
+
+#### Scenario: Files selected
+- **WHEN** two files are selected and the user taps "Recent"
+- **THEN** the top shows, and both are still selected
+
+### Requirement: Spring at the top
+When a list, a group's page or the results of a search arrive at the top by themselves, after the arrow, a tap on the open tab or a quick scroll, they SHALL go a little too far, by 24 dp at most, and swing back into place, dampened. This SHALL NOT happen under a finger that pulls at the top, nor with "Animations" off.
+
+#### Scenario: Arrow or tab
+- **WHEN** the user is far down and taps the arrow or "Recent"
+- **THEN** the list goes a little too far at the top and comes back into place
+
+#### Scenario: Quick scroll
+- **WHEN** the user flings the list upwards and it runs into the top
+- **THEN** it goes a little too far and comes back into place, without Android's own stretch in addition
+
+#### Scenario: Pulling at the top
+- **WHEN** the list stands at the top and the user slowly pulls it down
+- **THEN** it does not spring, and nothing looks as if it could be refreshed
+
+#### Scenario: Touched on the way
+- **WHEN** the user touches the list while it swings back
+- **THEN** it can be scrolled at once and ends in its right place
+
+#### Scenario: Animations off, no spring
+- **WHEN** "Animations" is off and the list arrives at the top in any way
+- **THEN** it stands still there at once
