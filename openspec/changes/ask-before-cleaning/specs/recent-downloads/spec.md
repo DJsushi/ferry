@@ -67,6 +67,10 @@ post the post's link. Once the item is downloaded with that action, its grey row
 - **WHEN** the file of an entry without a stored link is gone
 - **THEN** its row is grey without a button, and a tap says that Ferry did not store the link yet
 
+#### Scenario: Group from an older version
+- **WHEN** the files of a group without stored links are gone
+- **THEN** its row is grey without a button, a tap opens its page, and a tap on a file there says that Ferry did not store the link yet
+
 ### Requirement: Groups with deleted files
 A group with some files left SHALL look and send like others, with the files it still has, and SHALL say how many were cleaned up. Where files were deleted elsewhere, it SHALL say "missing" with the number of all that are gone. Its page SHALL show the deleted ones in grey in their old
 places. A group with no file left SHALL be grey. A tap on it SHALL open its page like that of any group, and "Download again" SHALL open the sheet for the link of the whole share.
