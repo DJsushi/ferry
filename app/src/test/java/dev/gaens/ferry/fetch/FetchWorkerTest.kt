@@ -1092,6 +1092,23 @@ class FetchWorkerTest {
         assertEquals(emptyList<Any>(), failures())
     }
 
+    @Test fun `a job of sent and saved ones that Android runs again fetches the rest, each as before`() = runBlocking {
+        val missing = loseMixed()
+        val id = UUID.randomUUID()
+        recent.retry(missing.map { it.key }, id)
+        val request = FetchRequest(ShareAction.SEND, Options.PHOTO, link, picks = missing.map { it.item.hashCode() }, retryOf = missing[0].job)
+        fun run(attempt: Int) = TestListenableWorkerBuilder<FetchWorker>(app).setId(id).setInputData(request.toData()).setRunAttemptCount(attempt).build()
+        cancelDuring("3", run(0))
+        recent.retry(gone().map { it.key }, id) // which stays noted when Android stops the job
+        assertEquals(listOf("Photo 2"), titles())
+        server.asked.clear()
+        run(1).doWork()
+        assertEquals(listOf("1", "3"), server.asked.toList())
+        assertEquals(missing.map { Triple(it.title, it.action, it.job) }, listed().sortedBy { it.place }.map { Triple(it.title, it.action, it.job) })
+        assertEquals(listOf("Photo 2.jpg", "Photo 3.jpg"), media.names.values.toList())
+        assertEquals(emptyList<Any>(), gone() + failures())
+    }
+
     // Where each came from
 
     /** Its own link and the one it was shared with. */
