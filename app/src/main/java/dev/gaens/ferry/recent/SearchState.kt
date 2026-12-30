@@ -36,6 +36,9 @@ class SearchState(on: MutableState<Boolean>, query: MutableState<String>, chosen
     internal var search by mutableStateOf<RecentSearch?>(null)
     var chips by mutableStateOf(emptyList<Chip>())
         internal set
+    /** How many files each choice would leave. */
+    var counts by mutableStateOf(emptyMap<Chip, Int>())
+        internal set
     /** Whether the results of a new text are still to come. */
     internal var toTop by mutableStateOf(false)
     val field = FocusRequester()
@@ -82,6 +85,7 @@ fun rememberSearch(files: List<Download>?, grouped: Boolean, now: Long, page: Bo
         if (state.toTop) place.requestScrollToItem(0)
         state.toTop = false
         state.restoring = false
+        state.search?.let { state.counts = withContext(Dispatchers.Default) { it.counts(state.query, state.chosen) } }
     }
     state.search?.let { search -> state.chips = remember(search, state.chosen) { search.chips(state.chosen) } } // they stay while they fold up
     return state

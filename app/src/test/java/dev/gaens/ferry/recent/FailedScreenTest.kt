@@ -13,6 +13,7 @@ import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
@@ -23,6 +24,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
@@ -376,13 +378,17 @@ class FailedScreenTest {
         grouped = false
         show((1..2).map { file(it).failed() } + file(3) + file(1, 2, null).gone())
         button("Search").performClick()
-        appears("Failed")
+        compose.waitUntil(5000) { compose.onAllNodesWithContentDescription("State").fetchSemanticsNodes().isNotEmpty() }
+        button("State").performScrollTo().performClick()
         node("Failed").performClick()
         leaves("Song 3 of 1")
         for (n in 1..2) row("Song $n of 1").assertExists() // each a row of its own
-        node("Failed").performClick()
+        compose.onNode(hasText("Failed") and isToggleable()).performClick()
+        Espresso.pressBack()
         downloads = listOf(file(3), file(1, 2, null).gone())
-        leaves("Failed")
+        appears("Song 3 of 1")
+        button("State").performClick()
         node("Deleted").assertExists()
+        node("Failed").assertDoesNotExist()
     }
 }

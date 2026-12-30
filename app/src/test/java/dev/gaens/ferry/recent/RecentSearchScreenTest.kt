@@ -21,14 +21,21 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -324,45 +331,56 @@ class RecentSearchScreenTest {
 
     // Chips
 
-    private fun chip(name: String) = compose.onNode(hasText(name) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected))
+    /** The chip of a menu, whatever is chosen in it. */
+    private fun chip(menu: String) = button(menu)
+    private fun choice(name: String) = compose.onNode(hasText(name) and SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState))
     /** Opens the search and waits for its chips. */
     private fun openChips(one: String) {
         button("Search").performClick()
-        compose.waitUntil(5000) { compose.onAllNodes(hasText(one) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected)).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(5000) { compose.onAllNodesWithContentDescription(one).fetchSemanticsNodes().isNotEmpty() }
     }
-    private fun choose(name: String) = chip(name).performScrollTo().performClick()
+    private fun open(menu: String) = chip(menu).performScrollTo().performClick()
+    private fun choose(menu: String, vararg names: String) {
+        open(menu)
+        for (name in names) choice(name).performScrollTo().performClick()
+        back()
+        choice(names[0]).assertDoesNotExist()
+    }
+    /** What a screen reader says of the choices of a chip. */
+    private fun says(chosen: String?) = if (chosen == null) SemanticsMatcher.keyNotDefined(SemanticsProperties.StateDescription) else SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "$chosen chosen")
+    private fun files(name: String, files: String) = choice(name).assert(hasContentDescription("$name, $files"))
     private val mixed get() = videos.take(2) + photos + harbour + file("Thunder", "reddit.com", mp3) + file("Lightning", "reddit.com", Options.PHOTO) + file("Rain", "reddit.com").gone()
 
     @Test fun `chips of one kind widen, of different kinds narrow`() {
         show(mixed)
-        openChips("Reddit")
-        choose("Audio")
+        openChips("App")
+        choose("Type", "Audio")
         appears("Thunder")
         leaves("Video 1,")
         text("Harbour Lights").assertExists()
-        choose("Photo")
+        choose("Type", "Photo")
         appears("Lightning")
-        choose("Reddit")
+        choose("App", "Reddit")
         leaves("Harbour")
         for (title in listOf("Thunder", "Lightning")) text(title).assertExists()
         text("Rain").assertDoesNotExist()
-        choose("Audio")
+        choose("Type", "Audio")
         leaves("Thunder")
         back()
-        openChips("Reddit")
-        chip("Photo").assertIsNotSelected() // forgotten with the search
+        openChips("App")
+        chip("Type").assertIsNotSelected() // forgotten with the search
         text("Video 1,").assertExists()
     }
 
     @Test fun `deleted ones without text, and what was done`() {
         show(mixed)
-        openChips("Deleted")
-        choose("Deleted")
+        openChips("State")
+        choose("State", "Deleted")
         leaves("Thunder")
         button("Download again").performClick()
         assertEquals(listOf("again SEND https://Rain"), events)
-        choose("Deleted")
-        choose("Saved")
+        choose("State", "Deleted")
+        choose("Sent/Saved", "Saved")
         appears("Harbour Lights")
         leaves("Video 1,")
         text("Thunder").assertDoesNotExist()
@@ -370,8 +388,8 @@ class RecentSearchScreenTest {
 
     @Test fun `text and chip`() {
         show(mixed)
-        openChips("Spotify")
-        choose("Spotify")
+        openChips("App")
+        choose("App", "Spotify")
         field.performTextInput("harbour")
         leaves("Harbour towns")
         text("Harbour Lights").assertExists()
@@ -379,30 +397,38 @@ class RecentSearchScreenTest {
 
     @Test fun `a screen reader tells which chips are chosen`() {
         show(mixed)
-        openChips("Video")
-        chip("Video").assertIsNotSelected().assertHasClickAction()
-        chip("Video").assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox))
-        choose("Video")
-        chip("Video").assertIsSelected()
-        chip("Audio").assertIsNotSelected()
+        openChips("Type")
+        chip("Type").assertIsNotSelected().assertHasClickAction().assert(says(null))
+        chip("Type").assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.DropdownList))
+        open("Type")
+        choice("Video").assertIsOff().assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox))
+        choice("Video").performClick()
+        choice("Video").assertIsOn()
+        choice("Audio").assertIsOff()
+        back()
+        chip("Type").assertIsSelected().assert(says("Video"))
+        choose("Type", "Audio", "Photo")
+        chip("Type").assert(says("Video, Audio, Photo"))
+        chip("App").assertIsNotSelected()
     }
 
     @Test fun `only what can tell the entries apart is offered`() {
         show(videos, listOf(file("Snow", "reddit.com")))
-        openChips("YouTube")
-        for (name in listOf("Video", "Audio", "Sent", "Deleted")) chip(name).assertDoesNotExist()
-        assertTrue(chip("YouTube").getUnclippedBoundsInRoot().left < chip("Reddit").getUnclippedBoundsInRoot().left)
+        openChips("App")
+        for (name in listOf("Type", "Sent/Saved", "State")) chip(name).assertDoesNotExist()
+        open("App")
+        assertTrue(choice("YouTube").getUnclippedBoundsInRoot().top < choice("Reddit").getUnclippedBoundsInRoot().top)
     }
 
     @Test fun `a chip in the way can be cleared`() {
         show(mixed)
-        openChips("Photo")
-        choose("Photo")
+        openChips("Type")
+        choose("Type", "Photo")
         field.performTextInput("video 1")
         appears("Nothing found")
         text("Clear filters").performClick()
         appears("Video 1,")
-        chip("Photo").assertIsNotSelected()
+        chip("Type").assertIsNotSelected()
         text("Clear filters").assertDoesNotExist()
         field.performTextInput("zebra")
         appears("Nothing found")
@@ -411,13 +437,119 @@ class RecentSearchScreenTest {
 
     @Test fun `a turned screen keeps the chips`() {
         show(mixed)
-        openChips("Reddit")
-        choose("Reddit")
+        openChips("App")
+        choose("App", "Reddit")
         leaves("Video 1,")
         tester.emulateSavedInstanceStateRestore()
         appears("Thunder")
-        chip("Reddit").assertIsSelected()
+        chip("App").assertIsSelected().assert(says("Reddit"))
         text("Video 1,").assertDoesNotExist()
+    }
+
+    @Test fun `the menu stays open while ticking, and closes the keyboard`() {
+        show(mixed)
+        openChips("App")
+        field.assertIsFocused()
+        open("App")
+        choice("Reddit").performClick()
+        leaves("Harbour towns")
+        choice("Spotify").performClick()
+        appears("Harbour Lights")
+        text("Thunder").assertExists()
+        choice("Reddit").assertIsOn()
+        back()
+        choice("Reddit").assertDoesNotExist()
+        field.assertExists().assertIsNotFocused()
+        text("Harbour Lights").assertExists()
+        text("Video 1,").assertDoesNotExist()
+        back()
+        field.assertDoesNotExist()
+    }
+
+    @Test fun `a chip names its choices in the order of the menu`() {
+        show(mixed + videos.drop(2)) // most from YouTube, then Instagram, Reddit and Spotify
+        openChips("App")
+        chip("App").assertTextEquals("App")
+        choose("App", "Spotify")
+        chip("App").assertTextEquals("Spotify")
+        choose("App", "Instagram")
+        chip("App").assertTextEquals("Instagram, Spotify")
+        choose("App", "YouTube")
+        chip("App").assertTextEquals("YouTube +2").assert(says("YouTube, Instagram, Spotify"))
+        val lefts = listOf("App", "Type", "Sent/Saved", "State").map { chip(it).getUnclippedBoundsInRoot().left }
+        assertEquals(lefts.sorted(), lefts)
+    }
+
+    @Test fun `the numbers follow the text and the other chips, and a choice without files can be ticked`() {
+        show(mixed)
+        openChips("App")
+        open("App")
+        compose.waitUntil(5000) { compose.onAllNodesWithContentDescription("Reddit, 3 files").fetchSemanticsNodes().isNotEmpty() }
+        files("Spotify", "1 file")
+        choice("Reddit").performClick()
+        compose.waitForIdle()
+        files("Reddit", "3 files")
+        files("Instagram", "9 files")
+        back()
+        choose("Type", "Audio")
+        open("App")
+        compose.waitUntil(5000) { compose.onAllNodesWithContentDescription("Reddit, 1 file").fetchSemanticsNodes().isNotEmpty() }
+        files("YouTube", "0 files").performClick()
+        choice("YouTube").assertIsOn()
+        back()
+        field.performTextInput("lights")
+        open("App")
+        compose.waitUntil(5000) { compose.onAllNodesWithContentDescription("Reddit, 0 files").fetchSemanticsNodes().isNotEmpty() }
+        files("Spotify", "1 file")
+    }
+
+    @Test fun `choices keep their places while a download ends`() {
+        show(videos.take(2), listOf(file("Snow", "reddit.com")))
+        openChips("App")
+        open("App")
+        fun places() = listOf("YouTube", "Reddit").map { choice(it).getUnclippedBoundsInRoot().top }
+        val before = places()
+        downloads = (1..3).map { file("New $it", "reddit.com") } + file("Pose", "instagram.com") + downloads!!
+        compose.waitUntil(5000) { compose.onAllNodesWithContentDescription("Reddit, 4 files").fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(before, places())
+        assertTrue(choice("Instagram").getUnclippedBoundsInRoot().top > before[1])
+        back()
+        open("App")
+        assertEquals(before.reversed(), places())
+    }
+
+    @Test fun `one menu can be cleared, and all of them, and the text stays`() {
+        show(mixed)
+        openChips("App")
+        text("Clear all").assertDoesNotExist()
+        field.performTextInput("t")
+        open("App")
+        compose.onNodeWithText("Clear").assertDoesNotExist()
+        choice("Reddit").performClick()
+        back()
+        choose("Type", "Audio")
+        open("App")
+        compose.onNodeWithText("Clear").performClick()
+        choice("Reddit").assertIsOff()
+        compose.onNodeWithText("Clear").assertDoesNotExist()
+        back()
+        chip("App").assertIsNotSelected()
+        chip("Type").assertIsSelected()
+        choose("App", "Reddit")
+        compose.onNodeWithText("Clear all").performScrollTo().performClick()
+        for (menu in listOf("App", "Type")) chip(menu).assertIsNotSelected()
+        leaves("Clear all")
+        compose.onNodeWithText("t").assertExists()
+        appears("Harbour towns")
+    }
+
+    @Test fun `apps have their logo, and an address has none`() {
+        show(mixed, listOf(file("Old", "example.com")))
+        openChips("App")
+        open("App")
+        compose.waitUntil(5000) { compose.onAllNodesWithContentDescription("Reddit, 3 files").fetchSemanticsNodes().isNotEmpty() }
+        for ((name, logos) in listOf("Reddit, 3 files" to 1, "example.com, 1 file" to 0))
+            compose.onAllNodes(hasTestTag("logo") and hasAnyAncestor(hasContentDescription(name)), useUnmergedTree = true).assertCountEquals(logos)
     }
 
     // Results
@@ -508,8 +640,8 @@ class RecentSearchScreenTest {
     @Test fun `all deleted ones are removed by dragging over them, and come back with undo`() {
         val old = (1..4).map { file("Old $it", "reddit.com").gone() }
         show(old.take(2) + videos.take(3) + old.drop(2))
-        openChips("Deleted")
-        choose("Deleted")
+        openChips("State")
+        choose("State", "Deleted")
         leaves("Video 1,")
         val way = top("Old 4") - top("Old 1")
         text("Old 1").performTouchInput {
@@ -522,7 +654,7 @@ class RecentSearchScreenTest {
         button("Remove").performClick()
         assertEquals(listOf("remove Old 1, Old 2, Old 3, Old 4"), events)
         appears("Nothing found")
-        chip("Deleted").assertIsSelected()
+        chip("State").assertIsSelected()
         compose.onNodeWithText("Undo").performClick()
         appears("Old 4")
         text("Video 1,").assertDoesNotExist()
@@ -533,20 +665,21 @@ class RecentSearchScreenTest {
 
     @Test fun `while selecting neither the text nor the chips can change, and back leads to the results`() {
         show(mixed)
-        openChips("Spotify")
-        choose("Spotify")
+        openChips("App")
+        choose("App", "Spotify")
         field.performTextInput("harbour")
         leaves("Harbour towns")
         for (end in listOf({ back() }, { button("Stop selecting").performClick(); Unit })) {
             longPress("Harbour Lights")
             compose.onNodeWithText("1 selected").assertExists()
             field.assertDoesNotExist()
-            chip("Spotify").assertIsNotEnabled().assertIsSelected()
-            chip("Video").assertIsNotEnabled()
+            chip("App").assertIsNotEnabled().assertIsSelected()
+            chip("Type").assertIsNotEnabled()
+            text("Clear all").assertIsNotEnabled()
             end()
             compose.onNodeWithText("harbour").assertExists()
             field.assertIsNotFocused()
-            chip("Spotify").assertIsEnabled().assertIsSelected()
+            chip("App").assertIsEnabled().assertIsSelected()
             text("Harbour Lights").assertExists()
             text("Harbour towns").assertDoesNotExist()
         }
@@ -682,9 +815,12 @@ class RecentSearchScreenTest {
         val post = listOf("Gulls" to Options.PHOTO, "Waves" to mp4, "Old harbour" to Options.PHOTO).map { (title, choice) -> file(title, "instagram.com", choice, job = 92, post = "Harbour walk") }
         show(videos.take(3), post)
         text("Harbour walk").performClick()
-        openChips("Video")
-        for (name in listOf("Audio", "Sent", "Saved", "Instagram")) chip(name).assertDoesNotExist()
-        choose("Photo")
+        openChips("Type")
+        for (name in listOf("App", "Sent/Saved", "State")) chip(name).assertDoesNotExist()
+        open("Type")
+        choice("Audio").assertDoesNotExist()
+        choice("Photo").performClick()
+        back()
         leaves("Waves")
         text("Gulls").assertExists()
         field.performTextInput("harbour") // which is also in the title of the post
@@ -722,7 +858,7 @@ class RecentSearchScreenTest {
         text("A playlist").performClick()
         list().performScrollToIndex(20)
         val place = top("Song 22,")
-        openChips("Deleted")
+        openChips("State")
         field.performTextInput("song")
         list().performScrollToIndex(30)
         appears("Song 32,")
@@ -738,12 +874,12 @@ class RecentSearchScreenTest {
             compose.onNodeWithText("song").assertExists()
             field.assertIsNotFocused()
         }
-        choose("Deleted")
+        choose("State", "Deleted")
         leaves("Song 1,")
         for (way in leave) {
             way()
             appears("Song 30,")
-            chip("Deleted").assertIsSelected()
+            chip("State").assertIsSelected()
             text("Song 1,").assertDoesNotExist()
         }
         back()

@@ -27,7 +27,6 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.gestures.stopScroll
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
@@ -61,7 +60,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.InlineTextContent
@@ -71,8 +69,6 @@ import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -487,7 +483,7 @@ fun RecentScreen(
                             Fade(!selecting && !searching && if (page == null) !downloads.isNullOrEmpty() else share == null) { if (it) IconButton({ search.start(state) }) { Icon(painterResource(R.drawable.ic_search), stringResource(R.string.search)) } }
                         },
                     )
-                    Appear(searching && search.chips.isNotEmpty()) { search.run { Chips(chips, chosen, enabled = !selecting) { ask(chips = if (it in chosen) chosen - it else chosen + it) } } }
+                    Appear(searching && search.chips.isNotEmpty()) { search.run { Chips(chips, chosen, counts, enabled = !selecting) { ask(chips = it) } } }
                     val content: @Composable (Boolean) -> Unit = { mode ->
                         val list = whole.getValue(mode)
                         val ofPage = remember(page?.files) { page?.run { rows(files, emptyList()) } }
@@ -639,27 +635,6 @@ private fun FlownHeader(it: Any, now: Long, modifier: Modifier) = Header(if (it 
 
 /** What the page of a share shows: its [files] and, until it ends, how far it is. */
 private data class Page(val files: List<Download>, val share: RunningShare?)
-
-@Composable
-private fun Chips(chips: List<Chip>, chosen: Set<Chip>, enabled: Boolean, onClick: (Chip) -> Unit) = Row(
-    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), Arrangement.spacedBy(8.dp),
-) {
-    for (chip in chips) key(chip) {
-        val on = chip in chosen
-        FilterChip(
-            on, { onClick(chip) }, { Text(label(chip)) }, enabled = enabled,
-            leadingIcon = if (on) ({ Icon(painterResource(R.drawable.ic_check), null, Modifier.size(FilterChipDefaults.IconSize)) }) else null,
-        )
-    }
-}
-
-@Composable
-private fun label(chip: Chip) = when (chip.kind) {
-    Kind.TYPE -> typeLabel(MediaType.valueOf(chip.value))
-    Kind.ACTION -> stringResource(if (chip.value == ShareAction.SAVE.name) R.string.saved else R.string.filter_sent)
-    Kind.FILE -> stringResource(if (chip == MISSING) R.string.filter_failed else R.string.filter_deleted)
-    Kind.SITE -> chip.value
-}
 
 /** How the lists move sideways: like [spatial], but without going too far, which the pager cannot at its ends. */
 private val SLIDE = spring<Float>(stiffness = 700f)
@@ -855,7 +830,7 @@ private fun DetailsLine(problem: String?, texts: List<String>, details: Details?
             val name = typeLabel(resources, type)
             val choice = details.choice?.takeIf { type != MediaType.PHOTO }
             val alone = details.choice != null && choice == null
-            icon(type.name.lowercase(), when (type) { MediaType.VIDEO -> R.drawable.ic_video; MediaType.AUDIO -> R.drawable.ic_audio; MediaType.PHOTO -> R.drawable.ic_photo }, if (choice != null) "$name · " else if (alone) "" else name, dot = i == 0)
+            icon(type.name.lowercase(), type.icon, if (choice != null) "$name · " else if (alone) "" else name, dot = i == 0)
             if (choice != null) append(qualityAndFormat(resources, choice)) else if (alone) append(name)
         }
         when (details.fate) {
@@ -894,10 +869,9 @@ private fun Thumbnail(url: String?, gone: Boolean, modifier: Modifier = Modifier
         if (gone) Box(Modifier.matchParentSize().background(MaterialTheme.colorScheme.background.copy(alpha = 0.62f)))
     }
 
-/** The logo of an [app] in its colour. The edge sets it off from the picture. */
+/** The logo of an [app] in its colour. The edge sets it off from the picture, in the colour of the [background] around both. */
 @Composable
-private fun Logo(app: SupportedApp, pale: Boolean, modifier: Modifier) = Box(modifier.size(21.dp).background(MaterialTheme.colorScheme.background, CircleShape).padding(1.5.dp)) {
-    val background = MaterialTheme.colorScheme.background
+internal fun Logo(app: SupportedApp, pale: Boolean, modifier: Modifier, background: Color = MaterialTheme.colorScheme.background) = Box(modifier.testTag("logo").size(21.dp).background(background, CircleShape).padding(1.5.dp)) {
     // Not a veil over it: Reddit's logo is not quite round and would stick out of a round one.
     val (color, white) = listOf(app.color, Color.White).map { if (pale) lerp(it, background, 0.62f) else it }
     // White shows through the holes of a logo that is a disc. It is a bit smaller, so that its edge does not show.

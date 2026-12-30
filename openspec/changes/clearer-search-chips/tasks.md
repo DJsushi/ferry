@@ -19,8 +19,8 @@ These existing tests tap or look at a chip for a single choice. Only the way to 
 
 - [x] 3.1 Tell what a chip says; verify unit tests written first: none, one, two, three, the order of the menu, an address without an app
 - [ ] 3.2 Show the chips with their menus; verify UI tests written first: each scenario, the keyboard, going back, a turned screen, while selecting, on the page of a share, logos and icons, an address without a logo
-- [ ] 3.3 "Clear" and "Clear all"; verify UI tests written first: each scenario, and that both are gone without a choice
-- [ ] 3.4 Tell screen readers; verify UI tests written first: each scenario
+- [x] 3.3 "Clear" and "Clear all"; verify UI tests written first: each scenario, and that both are gone without a choice
+- [x] 3.4 Tell screen readers; verify UI tests written first: each scenario
 
 ## 4. Integration
 
