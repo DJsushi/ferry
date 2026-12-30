@@ -17,6 +17,7 @@ import dev.gaens.ferry.fetch.Notifications
 import dev.gaens.ferry.media.Choice
 import dev.gaens.ferry.share.ShareAction
 import java.io.File
+import java.io.Serializable
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -113,7 +114,7 @@ const val NO_LIMIT = Int.MAX_VALUE
 private const val DAY_MS = 24 * 3_600_000L
 
 /** How long Ferry keeps its own copy of a sent file that is not used, and how much space all of them may take. */
-data class Limits(val days: Int = 7, val megabytes: Int = 2000) {
+data class Limits(val days: Int = 7, val megabytes: Int = 2000) : Serializable {
     /** How long to keep what only saves time or is left over, in milliseconds: a month at most. */
     val spare get() = minOf(days, 30) * DAY_MS
 

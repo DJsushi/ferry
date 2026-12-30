@@ -1,5 +1,6 @@
 package dev.gaens.ferry.settings
 
+import android.view.MotionEvent
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,6 +17,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -24,6 +26,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.gaens.ferry.R
 import dev.gaens.ferry.account.Site
@@ -33,6 +36,7 @@ import dev.gaens.ferry.media.Format
 import dev.gaens.ferry.media.MediaType
 import dev.gaens.ferry.media.Quality
 import dev.gaens.ferry.recent.Limits
+import dev.gaens.ferry.recent.Loss
 import dev.gaens.ferry.recent.NO_LIMIT
 import dev.gaens.ferry.recent.Space
 import dev.gaens.ferry.share.ShareAction
@@ -41,6 +45,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.shadows.ShadowDialog
 
 @RunWith(AndroidJUnit4::class)
 class SettingsScreenTest {
@@ -63,7 +68,12 @@ class SettingsScreenTest {
     private var direction by mutableStateOf(LayoutDirection.Ltr)
     private var helped = 0
 
-    private fun show() = compose.setContent {
+    private val tester by lazy { StateRestorationTester(compose) }
+    /** What lower limits would delete, and those that Ferry looked at for it. */
+    private var loss by mutableStateOf<Loss?>(null)
+    private val looked = mutableListOf<Limits>()
+
+    private fun show() = tester.setContent {
         CompositionLocalProvider(LocalLayoutDirection provides direction) { FerryTheme {
             SettingsScreen(
                 defaults, engine, limits,
@@ -74,6 +84,7 @@ class SettingsScreenTest {
                 animations = animations, onAnimations = { animations = it }, space = space,
                 accounts = accounts, onSignIn = { opened += it }, onSignOut = { signedOut += it }, onAsks = { site, asks -> accounts = accounts?.map { if (it.site == site) it.copy(asks = asks) else it } },
                 onHelp = { helped++ },
+                onLower = { looked += it; loss },
             )
         } }
     }
@@ -146,6 +157,98 @@ class SettingsScreenTest {
         }
         assertEquals(Limits(NO_LIMIT, NO_LIMIT), limits)
         compose.onAllNodesWithText("No limit").assertCountEquals(2)
+    }
+
+    private fun choose(now: String, new: String) {
+        compose.onNodeWithText(now).performClick()
+        compose.onNode(hasText(new) and hasAnyAncestor(isDialog())).performClick()
+        compose.waitForIdle()
+    }
+
+    @Test fun `a shorter period asks before it deletes files`() {
+        defaults = emptyList()
+        loss = Loss(12, 340_000_000)
+        show()
+        choose("1 week", "1 day")
+        compose.onNodeWithText("Delete 12 sent files?").assertExists()
+        compose.onNodeWithText("340 MB", substring = true).assertTextContains("only as long as their posts are online", substring = true)
+        assertEquals(Limits(), limits)
+        compose.onNodeWithText("Delete").performClick()
+        assertEquals(Limits(days = 1), limits)
+        assertEquals(listOf(Limits(days = 1)), looked)
+        compose.onNodeWithText("Delete 12 sent files?").assertDoesNotExist()
+        compose.onNodeWithText("1 day").assertExists()
+    }
+
+    @Test fun `less space asks too, also for a single file`() {
+        defaults = emptyList()
+        loss = Loss(1, 500_000_000)
+        show()
+        choose("2 GB", "1 GB")
+        compose.onNodeWithText("Delete 1 sent file?").assertExists()
+        compose.onNodeWithText("500 MB", substring = true).assertTextContains("only as long as its post is online", substring = true)
+        assertEquals(Limits(), limits)
+        compose.onNodeWithText("Delete").performClick()
+        assertEquals(Limits(megabytes = 1000), limits)
+    }
+
+    @Test fun `cancel, back and a tap beside the question change nothing`() {
+        defaults = emptyList()
+        loss = Loss(12, 340_000_000)
+        show()
+        val ways = mapOf(
+            "cancel" to { compose.onNodeWithText("Cancel").performClick() },
+            "back" to { Espresso.pressBack() },
+            "beside" to {
+                for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) compose.runOnUiThread {
+                    ShadowDialog.getLatestDialog().dispatchTouchEvent(MotionEvent.obtain(0, 0, action, -100f, -100f, 0))
+                }
+            },
+        )
+        for ((way, leave) in ways) for ((now, new) in listOf("1 week" to "1 day", "2 GB" to "1 GB")) {
+            choose(now, new)
+            compose.onNodeWithText("Delete 12 sent files?").assertExists()
+            leave()
+            compose.waitForIdle()
+            compose.onNodeWithText("Delete 12 sent files?").assertDoesNotExist()
+            assertEquals(way, Limits(), limits)
+            compose.onNodeWithText(now).assertExists()
+        }
+    }
+
+    @Test fun `a lower limit that deletes nothing asks nothing`() {
+        defaults = emptyList()
+        show()
+        choose("1 week", "1 day")
+        assertEquals(Limits(days = 1), limits)
+        choose("2 GB", "1 GB")
+        assertEquals(Limits(days = 1, megabytes = 1000), limits)
+        assertEquals(listOf(Limits(days = 1), limits), looked)
+        compose.onNodeWithText("Cancel").assertDoesNotExist()
+    }
+
+    @Test fun `a higher limit or the same one asks nothing`() {
+        defaults = emptyList()
+        loss = Loss(12, 340_000_000) // too old since the last clean-up, whatever the user picks
+        show()
+        choose("1 week", "1 week")
+        choose("1 week", "No limit")
+        choose("2 GB", "5 GB")
+        assertEquals(Limits(NO_LIMIT, 5000), limits)
+        assertEquals(emptyList<Limits>(), looked)
+        compose.onNodeWithText("Cancel").assertDoesNotExist()
+    }
+
+    @Test fun `the question is still there on a turned screen`() {
+        defaults = emptyList()
+        loss = Loss(12, 340_000_000)
+        show()
+        choose("1 week", "1 day")
+        tester.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText("Delete 12 sent files?").assertExists()
+        assertEquals(Limits(), limits)
+        compose.onNodeWithText("Delete").performClick()
+        assertEquals(Limits(days = 1), limits)
     }
 
     @Test fun `the space row shows the limit, what is taken and what is free`() {

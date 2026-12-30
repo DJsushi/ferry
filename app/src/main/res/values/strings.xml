@@ -108,6 +108,15 @@
     <string name="keep_for">Keep unused sent files for</string>
     <string name="space">Space for sent files</string>
     <string name="space_taken">%1$s taken · %2$s free on the phone</string>
+    <plurals name="delete_sent_title">
+        <item quantity="one">Delete %d sent file?</item>
+        <item quantity="other">Delete %d sent files?</item>
+    </plurals>
+    <plurals name="delete_sent_text">
+        <item quantity="one">It takes %s. You can download it again only as long as its post is online.</item>
+        <item quantity="other">They take %s. You can download them again only as long as their posts are online.</item>
+    </plurals>
+    <string name="delete">Delete</string>
     <string name="no_limit">No limit</string>
     <string name="one_day">1 day</string>
     <string name="days">%d days</string>

@@ -30,14 +30,17 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -53,6 +56,7 @@ import dev.gaens.ferry.media.MediaType
 import dev.gaens.ferry.media.Options
 import dev.gaens.ferry.media.Quality
 import dev.gaens.ferry.recent.Limits
+import dev.gaens.ferry.recent.Loss
 import dev.gaens.ferry.recent.NO_LIMIT
 import dev.gaens.ferry.recent.Space
 import dev.gaens.ferry.share.ChoiceRows
@@ -70,7 +74,7 @@ data class EngineStatus(val version: String? = null, val newer: Boolean = false,
 /** Ferry's login on [site], and whether it [asks] before using it. */
 data class AccountStatus(val site: Site, val signedIn: Boolean, val asks: Boolean = true, val paused: Boolean = false)
 
-/** A null [defaults] means they are still being read, and so with the [accounts]. */
+/** A null [defaults] means they are still being read, and so with the [accounts]. [onLower] tells which files lower limits would delete, null for none. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
@@ -89,10 +93,19 @@ fun SettingsScreen(
     onSignOut: (Site) -> Unit = {},
     onAsks: (Site, Boolean) -> Unit = { _, _ -> },
     onHelp: () -> Unit = {},
+    onLower: suspend (Limits) -> Loss? = { null },
 ) {
     // The key of the default being edited, so a rotation keeps the sheet open.
     var editing by rememberSaveable { mutableStateOf<Pair<String, ShareAction>?>(null) }
     var leaving by rememberSaveable { mutableStateOf<Site?>(null) }
+    // The lower limits the user chose, until it is clear that they delete nothing or the question is answered.
+    var lower by rememberSaveable { mutableStateOf<Limits?>(null) }
+    var loss by remember { mutableStateOf<Loss?>(null) }
+    LaunchedEffect(lower) {
+        loss = lower?.let { onLower(it) }
+        if (loss == null) lower?.let { lower = null; onLimits(it) }
+    }
+    val choose = { new: Limits -> if (new.days < limits.days || new.megabytes < limits.megabytes) lower = new else onLimits(new) }
     Scaffold(topBar = {
         CenterAlignedTopAppBar(
             title = { Text(stringResource(R.string.tab_settings)) },
@@ -120,8 +133,8 @@ fun SettingsScreen(
             }
             item(key = "recent") { Column(moving()) {
                 Header(stringResource(R.string.recent_title))
-                Limit(R.string.keep_for, Limits.DAYS, limits.days, ::period) { onLimits(limits.copy(days = it)) }
-                Limit(R.string.space, Limits.MEGABYTES, limits.megabytes, ::space, space?.let { details(it) }) { onLimits(limits.copy(megabytes = it)) }
+                Limit(R.string.keep_for, Limits.DAYS, limits.days, ::period) { choose(limits.copy(days = it)) }
+                Limit(R.string.space, Limits.MEGABYTES, limits.megabytes, ::space, space?.let { details(it) }) { choose(limits.copy(megabytes = it)) }
             } }
             if (accounts != null) item(key = "accounts") { Column(moving()) {
                 Header(stringResource(R.string.accounts))
@@ -177,6 +190,15 @@ fun SettingsScreen(
             text = { Text(stringResource(R.string.sign_out_text, site.label)) },
             confirmButton = { TextButton({ leaving = null; onSignOut(site) }) { Text(stringResource(R.string.sign_out)) } },
             dismissButton = { TextButton({ leaving = null }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+    loss?.let { (files, bytes) ->
+        AlertDialog(
+            onDismissRequest = { lower = null },
+            title = { Text(pluralStringResource(R.plurals.delete_sent_title, files, files)) },
+            text = { Text(pluralStringResource(R.plurals.delete_sent_text, files, Formatter.formatShortFileSize(LocalContext.current, bytes))) },
+            confirmButton = { TextButton({ lower?.let(onLimits); lower = null }) { Text(stringResource(R.string.delete)) } },
+            dismissButton = { TextButton({ lower = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
     Sheet(defaults?.firstOrNull { it.site to it.action == editing }, onDismiss = { editing = null }) { row ->

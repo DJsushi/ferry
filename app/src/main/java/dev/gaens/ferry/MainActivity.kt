@@ -110,7 +110,7 @@ class MainActivity : ComponentActivity() {
                         onLimits = { lifecycleScope.launch { recent.setLimits(it) } },
                         animations = motion.enabled, onAnimations = { motion.enabled = it }, space = space,
                         accounts = accounts, onSignIn = { SignInActivity.open(this, it) }, onSignOut = model::signOut, onAsks = model::setAsks,
-                        onHelp = { HelpActivity.open(this, motion) },
+                        onHelp = { HelpActivity.open(this, motion) }, onLower = { recent.loss(it) },
                     )
                 },
                 asked = asked,
