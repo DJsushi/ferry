@@ -774,6 +774,57 @@ class RecentDownloadsTest {
         }
     }
 
+    /** Adds these and lets their files go. */
+    private suspend fun RecentDownloads.lose(files: List<Download>) {
+        add(files, now)
+        files.forEach { if (it.action == SEND) File(sent, it.location!!).delete() else saved -= it.location!! }
+        clean(now)
+    }
+    private suspend fun RecentDownloads.gone() = entries.first().filter { it.gone }.sortedBy { it.place }
+    private fun shared(item: String, place: Int, action: ShareAction = SEND) = download(item, action = action).copy(job = 5, place = place, link = "https://list", shared = "https://list")
+
+    @Test fun `downloading missing files again is noted once, and until it ends they are gone as before`() {
+        val job = UUID.randomUUID()
+        val files = listOf(shared("a", 9), shared("b", 1, SAVE), download("old").copy(job = 5, place = 2), shared("c", 3))
+        val before = reopened { it.lose(files); it.gone() }
+        reopened {
+            assertEquals(listOf("b", "c", "a"), it.retry(before.map { d -> d.key }, job).map { d -> d.item }) // nobody knows the link of the old one
+            assertEquals("pressed twice", emptyList<Download>(), it.retry(before.map { d -> d.key }, UUID.randomUUID()))
+        }
+        reopened {
+            assertEquals(listOf(job, null, job, job), it.gone().map { d -> d.retry })
+            assertEquals(listOf("b", "c", "a"), it.retried(job).map { d -> d.item })
+            assertEquals(setOf(job), it.retries())
+            assertEquals(emptyList<Download>(), it.failures())
+            it.endRetry(setOf(job), listOf("c"))
+            assertEquals(listOf("b", "a"), it.retried(job).map { d -> d.item })
+            it.endRetry(setOf(job))
+            assertEquals(before, it.gone())
+            assertEquals(emptySet<UUID>(), it.retries())
+        }
+    }
+
+    @Test fun `a file that is there again, or failed, is not on its way any more`() = reopened {
+        val job = UUID.randomUUID()
+        it.lose(listOf(shared("a", 0), shared("b", 1)))
+        val tried = it.retry(it.gone().map { d -> d.key }, job)
+        it.add(shared("a", 0), now)
+        it.fail(listOf(tried[1].copy(failed = Failed(Reason.UNAVAILABLE))))
+        assertEquals(listOf("a" to null, "b" to Reason.UNAVAILABLE), it.entries.first().sortedBy { d -> d.place }.map { d -> d.item to d.failed?.reason })
+        assertEquals(emptySet<UUID>(), it.retries())
+    }
+
+    @Test fun `an older version reads a missing file that is on its way as gone`() {
+        reopened { it.lose(listOf(shared("a", 0))); it.retry(it.gone().map { d -> d.key }, UUID.randomUUID()) }
+        val text = runBlocking {
+            val job = Job()
+            val store = PreferenceDataStoreFactory.create(scope = CoroutineScope(Dispatchers.IO + job)) { File(folder.root, "r.preferences_pb") }
+            store.data.first()[stringPreferencesKey("gone SEND VIDEO 720 MP4 a")].also { job.cancelAndJoin() }
+        }!!
+        // It takes an entry for gone without a location, and for failed with a reason.
+        assertEquals(listOf(true, false, false), listOf("retry", "reason", "location").map { "\"$it\"" in text })
+    }
+
     @Test fun `what another try would not change is known for each action`() = reopened {
         it.fail(listOf(failed("a", Reason.NO_MATCH), failed("b"), failed("c", Reason.PAUSED), failed("d", Reason.UNAVAILABLE, action = SEND)))
         val all = setOf("a", "b", "c", "d")

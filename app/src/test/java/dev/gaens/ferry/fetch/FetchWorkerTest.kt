@@ -746,6 +746,202 @@ class FetchWorkerTest {
         Unit
     }
 
+    // Files that are gone, and all of them again
+
+    private suspend fun gone() = recent.entriesWith(Running.shares).first().first.filter { it.gone && post in it.item }.sortedBy { it.place }
+    private suspend fun lose(files: List<Download>) {
+        for (it in files) if (it.action == ShareAction.SEND) File(SentFiles.dir(app), it.location!!).delete() else media.names.remove(Uri.parse(it.location))
+        recent.clean()
+    }
+    /** Tries these again and waits for the end. */
+    private suspend fun again(items: List<Download>, page: Boolean = false) = withTimeout(10_000) {
+        retry(items, page)
+        Running.shares.first { it.isEmpty() }
+    }
+    /** Begins to download these again and stops at the first request, until [go]. */
+    private suspend fun begin(items: List<Download>, go: CountDownLatch): UUID {
+        val asked = CompletableDeferred<Unit>()
+        server.before = { asked.complete(Unit); go.await() }
+        retry(items)
+        withTimeout(10_000) { asked.await() }
+        return Running.shares.value.single().id
+    }
+    private suspend fun titles() = listed().sortedBy { it.place }.map { it.title }
+
+    @Test fun `three of nine are downloaded again, each back in its place, and no other`() = runBlocking {
+        val nine = (1..9).map { Listing.photo("$post $it", "${server.address}/$it", null, "Photo $it", "x.com", "Post") }
+        ReadLinks.of(app).put(link, nine)
+        for (action in ShareAction.entries) {
+            val request = FetchRequest(action, Options.PHOTO, link, picks = nine.map { it.id.hashCode() })
+            val worker = TestListenableWorkerBuilder<FetchWorker>(app).setInputData(request.toData()).build()
+            worker.doWork()
+            val before = listed()
+            lose(before.filter { it.place in 6..8 })
+            assertEquals(listOf("Photo 7", "Photo 8", "Photo 9"), gone().map { it.title })
+            server.asked.clear()
+            app.getSystemService(NotificationManager::class.java).cancelAll() // of the first downloads
+            again(gone())
+            assertEquals(listOf("7", "8", "9"), server.asked.toList())
+            assertEquals(emptyList<Any>(), gone() + failures())
+            assertEquals(nine.map { it.info.title }, titles())
+            assertEquals(listOf(Triple(worker.id.hashCode(), action, "Post")), listed().map { Triple(it.job, it.action, it.post) }.distinct())
+            assertEquals("the others are as they were", before.filter { it.place < 6 }, listed().filter { it.place < 6 })
+            assertEquals(listOf(if (action == ShareAction.SEND) "Ready to send · 3 photos · 9 B" else "Saved · 3 photos · 9 B"), told())
+            assertNull("no share menu", shadowOf(app).nextStartedActivity)
+            recent.remove(listed())
+        }
+    }
+
+    @Test fun `one that was removed from the site becomes a failed one, the others are back`() = runBlocking {
+        worker(ShareAction.SEND).doWork()
+        lose(listed())
+        ReadLinks.of(app).put(link, listOf(items[0], items[2]))
+        FetchWorker.resolve = { _, _ -> listOf(items[0], items[2]) }
+        again(gone())
+        assertEquals(listOf("Photo 1", "Photo 3"), titles())
+        assertEquals(listOf("Photo 2" to Reason.UNAVAILABLE), reasons())
+        assertEquals(1 to null, failures().single().run { place to retry })
+        assertEquals(emptyList<Any>(), gone())
+    }
+
+    @Test fun `when the link cannot be read, all that were tried have failed`() = runBlocking {
+        worker(ShareAction.SEND).doWork()
+        lose(listed().drop(1))
+        ReadLinks.of(app).put(link, items.take(1).map { it.copy(total = 3) })
+        FetchWorker.resolve = { _, _ -> throw ShareFailure(R.string.no_answer) }
+        again(gone())
+        assertEquals(listOf("Photo 2" to Reason.NO_ANSWER, "Photo 3" to Reason.NO_ANSWER), reasons())
+        assertEquals(listOf("Photo 1"), titles())
+        again(failures()) // which are now failed ones like others
+        assertEquals(2, failures().size)
+    }
+
+    @Test fun `what was sent and what was saved before are again so, in one job`() = runBlocking {
+        val request = FetchRequest(ShareAction.SAVE, Options.PHOTO, link, picks = items.drop(1).map { it.id.hashCode() })
+        TestListenableWorkerBuilder<FetchWorker>(app).setInputData(request.toData()).build().doWork()
+        worker(ShareAction.SEND).doWork()
+        val before = listed().sortedBy { it.place }.map { Triple(it.title, it.action, it.job) }
+        assertEquals(listOf(ShareAction.SEND, ShareAction.SAVE, ShareAction.SAVE), before.map { it.second })
+        assertEquals(1, before.map { it.third }.distinct().size)
+        lose(listed())
+        assertEquals(emptyList<String>(), media.names.values.toList())
+        assertEquals(3, gone().size)
+        app.getSystemService(NotificationManager::class.java).cancelAll() // of the first downloads
+        again(gone())
+        assertEquals(before, listed().sortedBy { it.place }.map { Triple(it.title, it.action, it.job) })
+        assertEquals(listOf("Photo 2.jpg", "Photo 3.jpg"), media.names.values.toList())
+        assertEquals(1, told().size)
+        // One of each fails, and each keeps what it was.
+        lose(listed())
+        breaks("1", "3")
+        again(gone())
+        assertEquals(listOf("Photo 1" to ShareAction.SEND, "Photo 3" to ShareAction.SAVE), failures().map { it.title to it.action })
+        assertEquals(listOf("Photo 2" to ShareAction.SAVE), listed().map { it.title to it.action })
+        server.before = {}
+        again(failures())
+        assertEquals(before, listed().sortedBy { it.place }.map { Triple(it.title, it.action, it.job) })
+    }
+
+    @Test fun `each has the type, quality and format from before`() = runBlocking {
+        fun video(n: Int, vararg heights: Int) = MediaItem(link, MediaInfo("Video $n", null, "x.com", true, heights.toSet(), null, null), id = "$post v$n", index = n)
+        fun choice(height: Int) = Choice(MediaType.VIDEO, Quality.Height(height), Format.MP4)
+        val all = listOf(video(1, 1080, 720), video(2, 720), video(3, 1080, 720), items[0], video(5, 1080, 720))
+        // What was asked for, where it had to be another one, and what came out.
+        val choices = listOf(null to choice(1080), choice(1080) to choice(720), null to choice(720), choice(1080) to Options.PHOTO, null to mp3)
+        ReadLinks.of(app).put(link, all)
+        val files = all.zip(choices).mapIndexed { i, (item, choice) ->
+            Download(item.id, item.info.title, "x.com", null, choice.second, ShareAction.SEND, 9L - i, "none $i", "", 77, "Post", i, link = link, shared = link, asked = choice.first)
+        }
+        FetchWorker.ytDlp = { _, args, _ -> File(File(args[args.indexOf("--load-info-json") + 1]).parentFile, if ("mp3" in args) "media.mp3" else "media.mp4").writeText("abc") }
+        recent.add(files)
+        again(gone())
+        assertEquals(choices, listed().sortedBy { it.place }.map { it.asked to it.choice })
+        assertEquals(emptyList<Any>(), gone() + failures())
+        // Also where they fail.
+        lose(listed())
+        FetchWorker.ytDlp = { _, _, _ -> throw ShareFailure(R.string.fetch_failed) }
+        breaks("1")
+        again(gone())
+        assertEquals(choices, failures().map { it.asked to it.choice })
+    }
+
+    @Test fun `one that is cancelled is gone as before, and a second press starts nothing`() = runBlocking {
+        worker(ShareAction.SEND).doWork()
+        lose(listed())
+        val before = gone()
+        val go = CountDownLatch(1)
+        val id = begin(before, go)
+        assertEquals(listOf(id, id, id), gone().map { it.retry })
+        assertEquals("Post" to listOf("Photo 1", "Photo 2", "Photo 3"), Running.find(id)!!.run { title to this.items.map { it.title } })
+        retry(before)
+        retry(gone())
+        assertEquals(1, Running.shares.value.size)
+        Fetches.endLostRetries(app)
+        Fetches.cancelRetry(app, listOf(gone()[1]))
+        assertEquals("at once", listOf(id, null, id), gone().map { it.retry })
+        go.countDown()
+        withTimeout(10_000) { ended(id) }
+        assertEquals(listOf("Photo 1", "Photo 3"), titles())
+        assertEquals(before.subList(1, 2), gone())
+        assertEquals(emptyList<Any>(), failures())
+    }
+
+    @Test fun `with all cancelled, or the job itself, they are gone as before`() = runBlocking {
+        worker(ShareAction.SEND).doWork()
+        lose(listed())
+        val before = gone()
+        for (cancel in listOf<suspend (UUID) -> Unit>({ Fetches.cancelRetry(app, gone()) }, { Fetches.cancel(app, it) })) {
+            val go = CountDownLatch(1)
+            val id = begin(before, go)
+            cancel(id)
+            go.countDown()
+            withTimeout(10_000) { while (gone() != before) delay(20) }
+            assertEquals(emptyList<Any>(), failures() + listed())
+            assertEquals(emptyList<String>(), told())
+        }
+    }
+
+    @Test fun `one cancelled before the link could be read did not fail`() = runBlocking {
+        worker(ShareAction.SEND).doWork()
+        lose(listed())
+        val before = gone()
+        val asked = CompletableDeferred<Unit>()
+        val go = CompletableDeferred<Unit>()
+        ReadLinks.of(app).put(link, emptyList())
+        FetchWorker.resolve = { _, _ -> asked.complete(Unit); go.await(); throw ShareFailure(R.string.no_answer) }
+        retry(before)
+        withTimeout(10_000) { asked.await() }
+        Fetches.cancelRetry(app, listOf(gone()[1]))
+        go.complete(Unit)
+        withTimeout(10_000) { Running.shares.first { it.isEmpty() } }
+        assertEquals(listOf("Photo 1", "Photo 3"), failures().map { it.title })
+        assertEquals(before.subList(1, 2), gone())
+    }
+
+    @Test fun `when the job is lost they are gone as before`() = runBlocking {
+        worker(ShareAction.SEND).doWork()
+        lose(listed())
+        val before = gone()
+        recent.retry(before.map { it.key }, UUID.randomUUID())
+        assertEquals(3, gone().count { it.retrying })
+        Fetches.endLostRetries(app)
+        assertEquals(before, gone())
+    }
+
+    @Test fun `a job that Android runs again goes on with what is still gone`() = runBlocking {
+        val first = worker(ShareAction.SEND)
+        first.doWork()
+        lose(listed())
+        val id = UUID.randomUUID()
+        val tried = recent.retry(gone().map { it.key }, id)
+        recent.endRetry(setOf(id), listOf(tried[0].item)) // the user cancelled it before
+        val request = FetchRequest(ShareAction.SEND, Options.PHOTO, link, picks = tried.map { it.item.hashCode() }, retryOf = tried[0].job)
+        TestListenableWorkerBuilder<FetchWorker>(app).setId(id).setInputData(request.toData()).setRunAttemptCount(1).build().doWork()
+        assertEquals(listOf("Photo 2", "Photo 3"), titles())
+        assertEquals(listOf("Photo 1" to null), gone().map { it.title to it.retry })
+        assertEquals(listOf(first.id.hashCode()), listed().map { it.job }.distinct())
+    }
+
     // Where each came from
 
     /** Its own link and the one it was shared with. */
@@ -1094,6 +1290,33 @@ class FetchWorkerTest {
         privateJob(all(page = false)).doWork()
         retried(failures())
         assertEquals(3 to 0, failures().size to pages)
+    }
+
+    @Test fun `files of a post read with the account are asked about and cost one page`() = runBlocking {
+        ReadLinks.of(app).put(privatePost, privateItems("new"))
+        keepPrivate("new")
+        privateJob(all(page = false, ShareAction.SEND)).doWork()
+        assertEquals(3, listed().size)
+        lose(listed())
+        ReadLinks.of(app).put(privatePost, privateItems("old"))
+        keepPrivate("old")
+        server.expired += "old"
+        assertTrue(Fetches.needsAccount(app, gone()))
+        assertFalse(Fetches.needsAccount(app, gone().map { it.copy(shared = "https://www.instagram.com/p/unread/") }))
+        again(gone(), page = true)
+        assertEquals(listOf("Clip 1", "Clip 2", "Clip 3"), titles())
+        assertEquals(0 to 1, reads to pages)
+    }
+
+    @Test fun `without a yes the account is not used for them, and they say what is missing`() = runBlocking {
+        ReadLinks.of(app).put(privatePost, privateItems("new"))
+        keepPrivate("new")
+        privateJob(all(page = false, ShareAction.SEND)).doWork()
+        lose(listed())
+        ReadLinks.of(app).put(privatePost, emptyList()) // Ferry forgot that it needs the account
+        again(gone())
+        assertEquals(1 to 0, reads to pages)
+        assertEquals(List(3) { Reason.NEEDS_SIGN_IN }, failures().map { it.failed!!.reason })
     }
 
     // What the app sees of a job, and cancelling single items

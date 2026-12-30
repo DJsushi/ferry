@@ -71,13 +71,20 @@ data class Download(
     /** The choice in the sheet, where [choice] had to be another one: a video may have no 1080p. */
     val asked: Choice? = null,
     val failed: Failed? = null,
+    /** The job that is downloading it again, until that ends, for an entry whose file is [gone]. It says so without having [failed]. */
+    val again: UUID? = null,
 ) {
     val ids get() = listOf(item) + others
 
     /** There was a file. */
     val gone get() = location == null && failed == null
 
-    val retrying get() = failed?.retry != null
+    /** The job that is trying to get it. */
+    val retry get() = if (failed != null) failed.retry else again
+
+    val retrying get() = retry != null
+
+    fun triedBy(job: UUID?) = if (failed != null) copy(failed = failed.copy(retry = job)) else copy(again = job)
 
     /** One record per item, choice and action; of failed ones one per item and action. */
     val key get() = if (failed != null) "$FAILED$action $item" else (if (gone) GONE else "") + "$action ${choice.encode()} $item"
@@ -98,6 +105,9 @@ fun List<Download>.groups(): List<List<Download>> = groupBy { it.job }.values.ma
 
 /** What another try may help, and is not tried again already. */
 fun List<Download>.retryable() = filter { it.failed != null && !it.retrying && it.failed.reason.offer == Offer.RETRY }
+
+/** What is gone and can be downloaded again: Ferry knows its link and is not at it already. */
+fun List<Download>.fetchable() = filter { it.gone && !it.retrying && it.shared != null }
 
 /** When one of these files was used last. */
 fun List<Download>.used() = maxOf { it.used }
@@ -224,28 +234,27 @@ class RecentDownloads(
         store.edit { prefs -> downloads.forEach { prefs.fail(it) } }
     }
 
-    /** Notes that the [job] tries the failed downloads with these [keys] again. Gives those for which that is new and can help, in their order. */
+    /** Notes that the [job] tries the failed or missing downloads with these [keys] again. Gives those for which that is new and can help, in their order. */
     suspend fun retry(keys: Collection<String>, job: UUID): List<Download> {
         var retried = emptyList<Download>()
         store.edit { prefs ->
-            retried = prefs.records(FAILED).filter { it.key in keys && !it.retrying && it.failed!!.reason.offer == Offer.RETRY }.sortedBy { it.place }
-                .map { it.copy(failed = it.failed!!.copy(retry = job)) }.onEach { prefs.write(it) }
+            retried = prefs.lost().filter { it.key in keys }.run { retryable() + fetchable() }.sortedBy { it.place }.map { it.triedBy(job) }.onEach { prefs.write(it) }
         }
         return retried
     }
 
     /** What the [job] is trying again, in its order. */
-    suspend fun retried(job: UUID): List<Download> = store.data.first().records(FAILED).filter { it.failed!!.retry == job }.sortedBy { it.place }
+    suspend fun retried(job: UUID): List<Download> = store.data.first().lost().filter { it.retry == job }.sortedBy { it.place }
 
-    /** What is still listed as failed is not tried again any more: all that these [jobs] tried, or some [items] of it. */
+    /** What is still listed as failed or gone is not tried again any more: all that these [jobs] tried, or some [items] of it. */
     suspend fun endRetry(jobs: Set<UUID>, items: Collection<String>? = null) {
         store.edit { prefs ->
-            prefs.records(FAILED).filter { it.failed!!.retry in jobs && (items == null || it.item in items) }.forEach { prefs.write(it.copy(failed = it.failed!!.copy(retry = null))) }
+            prefs.lost().filter { it.retry in jobs && (items == null || it.item in items) }.forEach { prefs.write(it.triedBy(null)) }
         }
     }
 
     /** The jobs that are trying something again, or have ended without noting it. */
-    suspend fun retries(): Set<UUID> = store.data.first().records(FAILED).mapNotNull { it.failed!!.retry }.toSet()
+    suspend fun retries(): Set<UUID> = store.data.first().lost().mapNotNull { it.retry }.toSet()
 
     /**
      * The download whose file [action] can use, counted as used now; null when there is none.
@@ -398,13 +407,16 @@ class RecentDownloads(
                 d.location?.let { "location" to it }, "mimeType" to d.mimeType, "job" to d.job,
                 "post" to d.post, "place" to d.place, "song" to d.song, "others" to d.others,
                 "link" to d.link, "shared" to d.shared, "artist" to d.artist, "first" to d.first,
-                d.asked?.let { "asked" to it.encode() }, d.failed?.let { "reason" to it.reason.name }, d.failed?.retry?.let { "retry" to "$it" },
+                d.asked?.let { "asked" to it.encode() }, d.failed?.let { "reason" to it.reason.name }, d.retry?.let { "retry" to "$it" },
             ).toMap())
         }
 
         private fun Preferences.limits() = Limits().let { Limits(this[DAYS] ?: it.days, this[MEGABYTES] ?: it.megabytes) }
 
         private fun Preferences.entries() = (records(FILE) + records(GONE) + records(FAILED)).sortedByDescending { it.used }
+
+        /** All that have no file. */
+        private fun Preferences.lost() = records(GONE) + records(FAILED)
 
         private fun Preferences.downloads(items: Set<String>? = null) = records(FILE, items)
 
@@ -427,6 +439,8 @@ class RecentDownloads(
         private fun read(text: String): Download? = runCatching {
             val json = JSON.readTree(text)
             fun text(name: String) = json[name]?.takeUnless { it.isNull }?.asText()
+            val retry = text("retry")?.let(UUID::fromString)
+            val failed = text("reason")?.let { Failed(Reason.named(it), retry) }
             Download(
                 item = json["item"].asText(), title = json["title"].asText(), site = json["site"].asText(), thumbnail = text("thumbnail"),
                 choice = Choice.decode(json["choice"].asText())!!, action = ShareAction.valueOf(json["action"].asText()),
@@ -435,7 +449,7 @@ class RecentDownloads(
                 post = text("post"), place = json["place"]?.asInt() ?: 0,
                 song = text("song"), others = json["others"]?.map { it.asText() }.orEmpty(),
                 link = text("link"), shared = text("shared"), artist = text("artist"), first = json["first"]?.takeUnless { it.isNull }?.asLong(),
-                asked = text("asked")?.let(Choice::decode), failed = text("reason")?.let { Failed(Reason.named(it), text("retry")?.let(UUID::fromString)) },
+                asked = text("asked")?.let(Choice::decode), failed = failed, again = retry.takeIf { failed == null },
             )
         }.getOrNull()
     }

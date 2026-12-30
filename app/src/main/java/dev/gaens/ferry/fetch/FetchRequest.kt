@@ -96,7 +96,7 @@ data class FetchRequest(
     val size: Long? = null,
     /** The user agreed to use the account for this share, and its one page is not used yet. */
     val page: Boolean = false,
-    /** For another try of failed downloads, which are [picks] or the whole [link]: the `Download.job` of their share. */
+    /** For another try of failed or missing downloads, which are [picks] or the whole [link]: the `Download.job` of their share. Each keeps its own action and choice. */
     val retryOf: Int? = null,
 ) {
     fun toData(): Data = workDataOf(

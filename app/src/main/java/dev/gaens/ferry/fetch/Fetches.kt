@@ -10,6 +10,7 @@ import dev.gaens.ferry.account.Site
 import dev.gaens.ferry.recent.Download
 import dev.gaens.ferry.recent.Reason
 import dev.gaens.ferry.recent.RecentDownloads
+import dev.gaens.ferry.recent.action
 import dev.gaens.ferry.resolve.ReadLinks
 import dev.gaens.ferry.resolve.Resolver
 import dev.gaens.ferry.running.Running
@@ -78,7 +79,7 @@ object Fetches {
         WorkManager.getInstance(context).cancelWorkById(id)
     }
 
-    /** Tries the failed downloads with these [keys] again, all of one share. With [page] the user agreed to use the account. */
+    /** Tries the failed or missing downloads with these [keys] again, all of one share and link. With [page] the user agreed to use the account. */
     suspend fun retry(context: Context, keys: List<String>, page: Boolean = false) = withContext(NonCancellable) {
         retrying.withLock {
             val id = UUID.randomUUID()
@@ -86,7 +87,7 @@ object Fetches {
             val first = tried.firstOrNull() ?: return@withLock
             Notifications.cancelResult(context, first.job)
             val picks = tried.filter { it.item != it.shared }.map { it.item.hashCode() }
-            val request = FetchRequest(first.action, first.asked ?: first.choice, first.shared!!, picks = picks, page = page, retryOf = first.job)
+            val request = FetchRequest(tried.action(), first.asked ?: first.choice, first.shared!!, picks = picks, page = page, retryOf = first.job)
             start(context, running(id, request).retrying(tried), request)
         }
     }
@@ -94,23 +95,23 @@ object Fetches {
     /** Leaves these [downloads] out of their retry, which goes on with the others. */
     suspend fun cancelRetry(context: Context, downloads: List<Download>) = withContext(NonCancellable) {
         val recent = RecentDownloads.of(context)
-        val id = downloads[0].failed?.retry ?: return@withContext
+        val id = downloads[0].retry ?: return@withContext
         for (it in downloads) Running.find(id)?.item(it)?.let { Running.cancel(id, it.id) }
         recent.endRetry(setOf(id), downloads.map { it.item })
         // Without anything done or left the job has nothing to tell either.
         if (recent.retried(id).isEmpty() && Running.find(id)?.left.isNullOrEmpty()) cancel(context, id)
     }
 
-    /** Whether trying these [failed] downloads of one share again takes the account, which needs a yes. */
-    suspend fun needsAccount(context: Context, failed: List<Download>): Boolean {
-        val link = failed[0].shared!!
+    /** Whether trying these [downloads] of one link again takes the account, which needs a yes. */
+    suspend fun needsAccount(context: Context, downloads: List<Download>): Boolean {
+        val link = downloads[0].shared!!
         val shared = SharedLink.parse(link)?.takeIf { Site.of(link) != null } ?: return false
-        if (failed.any { it.failed!!.reason in Reason.WITH_ACCOUNT }) return true
+        if (downloads.any { it.failed?.reason in Reason.WITH_ACCOUNT }) return true
         val address = Resolver.canonical(shared)
         return withContext(Dispatchers.IO) { ReadLinks.of(context).get(address.url) }.orEmpty().any { it.account }
     }
 
-    /** Offers "Retry" again where the job is gone without a word, as after a crash or when Android restored the list on another phone. */
+    /** Offers another try again where the job is gone without a word, as after a crash or when Android restored the list on another phone. */
     suspend fun endLostRetries(context: Context) = retrying.withLock {
         val recent = RecentDownloads.of(context)
         recent.endRetry(recent.retries().filter { id ->
