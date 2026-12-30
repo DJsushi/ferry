@@ -17,7 +17,7 @@
 
 - Tried on a phone by the user on 2026-12-28 in the minified release, both the way back from the settings and the switch between groups and files: works as expected.
 - [ ] While the settings show, the list's place is kept as a row's number, not as the row itself. When rows come in above it meanwhile, as a download starts or ends, the list comes back that many rows further up. The same after a turned screen, as before. Decide whether that is worth more code.
-- [ ] `design.md` says that both lists have the same headers. That is not so when a single file of an older share is sent again: the share moves to that day with all its files, while in the list of files the others stay below the old header, which the groups may not have. The code then goes by the row below that header. Say so in `design.md`.
+- [x] Both lists do not have the same headers when a single file of an older share was sent again. The code then goes by the row below that header. `design.md` says so now.
 - [ ] A share of which some files failed: from its group the switch leads to its first row in the list of files, which may be the one for its failures. The table in `design.md` says "its first file".
 - [ ] The topmost row also decides when only a strip of it shows below the header. If that is a share with many files, the row that stands out as the first one is further down in the list of files. Try on a phone whether it feels right, or whether the first row that shows for the most part should decide.
 - [x] A tap on a real notification while the settings are open opens the page of its share. Checked on the emulator in the minified release, with a save that was still running.

@@ -5,7 +5,7 @@
 See proposal.md for the motivation. What is there already:
 - `Tabs` shows the list or the settings with `AnimatedContent`, which throws away what it no longer shows. Everything on the list's screen that has to survive a turned screen is in `rememberSaveable`.
 - `RecentScreen` has one scroll state for groups and one for files, and a third one for the results of a search. The switch is hidden during a search.
-- Both lists have the same headers with the same keys, as a group counts with its newest file. A running share has the same row in both.
+- Both lists have the same headers with the same keys, as a group counts with its newest file. One exception: when a single file of an older share is sent again, its group moves to that day, while the other files stay below the old header, which the groups may then not have. A running share has the same row in both.
 
 ## Goals / Non-Goals
 
@@ -29,6 +29,7 @@ When the switch is used, the topmost row that shows decides:
 | a header, or a running share | the same one |
 
 It stands at the same height as before. A list at its very top leads to the top.
+If the other list does not have the topmost header, the row below it decides.
 Who switches there and back without scrolling comes to exactly where they were, not to the first file of the group.
 *Alternative:* the same date instead of the same row. Simpler to say, but several shares of one day would be mixed up.
 
