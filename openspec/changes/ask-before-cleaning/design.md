@@ -30,6 +30,9 @@ There is one place for what became of the files. "2 cleaned up · 1 missing" wou
 The user wants one button for it (2026-12-28). It stands on the group's page, above the files, where "Retry all" stands for failed ones, and works like that: same type, quality and format, each file back in its place, no sheet and no share menu. The row in the list keeps its send button for the files that are left.
 *Alternative:* open the sheet with the link of the whole share. Whoever misses three of a hundred songs would have to find them there.
 
+### Ask about the account when Ferry has forgotten the post
+Ferry forgets what it read of a post after as many days as it deletes the files. Private posts would then nearly always end as failed rows with "Sign in", although the user is signed in. So Ferry asks first (the user's choice on 2026-12-30). Public posts are asked about too, as Ferry cannot tell them apart; their files still come without the account.
+
 ### The brush is Material's `cleaning_services`
 Material's `brush` is one for painting and stands for editing in other apps.
 

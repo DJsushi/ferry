@@ -21,9 +21,10 @@ None.
 
 - `recent-downloads`: the question, what a row without its file says, and downloading all of them again.
 - `recent-search`: the new choice.
+- `site-sign-in`: the warning before missing files are downloaded again.
 
 ## Impact
 
 - `recent/RecentDownloads.kt`, `recent/Details.kt`, `recent/RecentSearch.kt`, `recent/Chips.kt`, `recent/RecentScreen.kt`, `settings/SettingsScreen.kt`, `MainActivity.kt`, `fetch/Fetches.kt`, one new icon.
 - Existing tests expect "Deleted"; `tasks.md` names them.
-- Nothing stored changes, no new library. To be archived after `calm-dates`, whose text it changes.
+- While a missing file is downloaded again, its entry notes the job, which older versions ignore. Nothing else stored changes, no new library. To be archived after `calm-dates`, whose text it changes.
