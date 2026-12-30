@@ -7,20 +7,28 @@ import dev.gaens.ferry.share.SupportedApp
 
 private val ORDER = listOf(MediaType.VIDEO, MediaType.AUDIO, MediaType.PHOTO)
 
-enum class Fate { SENT, SAVED, DELETED }
+/** What became of a file, or of several: a row says the last of these that one of its files has. */
+enum class Fate { SENT, SAVED, CLEANED, MISSING }
 
-/** What the second line of a row says: the [choice] only if all files have the same, and the [count] only if the [fate] is that of some of them. The [site] is null if its logo is on the picture. */
+/** Null if it failed. Only Ferry can delete its copy of a sent file, and it never deletes a saved one. */
+internal val Download.fate: Fate? get() = when {
+    failed != null -> null
+    action == ShareAction.SAVE -> if (gone) Fate.MISSING else Fate.SAVED
+    else -> if (gone) Fate.CLEANED else Fate.SENT
+}
+
+/** What the second line of a row says: the [choice] only if all files have the same, and the [count] only if they do not all have the same [fate]. The [site] is null if its logo is on the picture. */
 data class Details(val types: List<MediaType>, val choice: Choice?, val fate: Fate?, val count: Int? = null, val site: String? = null)
 
 /** Of these files of one row. Those that failed count only where there are no others. */
 fun List<Download>.details(): Details {
     val there = filter { it.failed == null }
     val choices = there.ifEmpty { this }.map { it.choice }.distinct()
-    val gone = there.count { it.gone }
-    val saved = there.count { it.action == ShareAction.SAVE }
+    val fates = there.mapNotNull { it.fate }
+    val fate = fates.maxOrNull()
+    val count = if (fate == Fate.SAVED) fates.count { it == fate } else there.count { it.gone }
     return Details(
         choices.map { it.type }.distinct().sortedBy(ORDER::indexOf), choices.singleOrNull(),
-        if (there.isEmpty()) null else if (gone > 0) Fate.DELETED else if (saved > 0) Fate.SAVED else Fate.SENT,
-        (if (gone > 0) gone else saved).takeIf { it in 1 until there.size }, this[0].site.takeIf { SupportedApp.of(it) == null },
+        fate, count.takeIf { fates.distinct().size > 1 }, this[0].site.takeIf { SupportedApp.of(it) == null },
     )
 }

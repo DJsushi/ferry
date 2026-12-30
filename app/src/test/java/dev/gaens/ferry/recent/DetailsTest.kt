@@ -5,7 +5,8 @@ import dev.gaens.ferry.media.Format
 import dev.gaens.ferry.media.MediaType
 import dev.gaens.ferry.media.Options
 import dev.gaens.ferry.media.Quality
-import dev.gaens.ferry.recent.Fate.DELETED
+import dev.gaens.ferry.recent.Fate.CLEANED
+import dev.gaens.ferry.recent.Fate.MISSING
 import dev.gaens.ferry.recent.Fate.SAVED
 import dev.gaens.ferry.recent.Fate.SENT
 import dev.gaens.ferry.share.ShareAction
@@ -29,9 +30,28 @@ class DetailsTest {
     }
 
     @Test fun `deleted stands in place of saved and sent`() {
-        for (file in listOf(sent, saved)) assertEquals(Details(listOf(MediaType.VIDEO), mp4, DELETED), listOf(file.gone()).details())
-        assertEquals(Details(listOf(MediaType.VIDEO), mp4, DELETED, 2), (List(7) { saved } + List(2) { saved.gone() }).details())
-        assertEquals(DELETED to null, List(3) { saved.gone() }.details().run { fate to count })
+        for ((file, fate) in listOf(sent to CLEANED, saved to MISSING)) assertEquals(Details(listOf(MediaType.VIDEO), mp4, fate), listOf(file.gone()).details())
+        assertEquals(Details(listOf(MediaType.VIDEO), mp4, MISSING, 2), (List(7) { saved } + List(2) { saved.gone() }).details())
+        assertEquals(MISSING to null, List(3) { saved.gone() }.details().run { fate to count })
+    }
+
+    @Test fun `what Ferry cleaned up of a share is counted, unless it is all`() {
+        assertEquals(CLEANED to 3, (List(6) { sent } + List(3) { sent.gone() }).details().run { fate to count })
+        assertEquals("with saved ones that are there", CLEANED to 1, listOf(sent, saved, sent.gone()).details().run { fate to count })
+        assertEquals(CLEANED to null, List(3) { sent.gone() }.details().run { fate to count })
+    }
+
+    @Test fun `cleaned up and deleted elsewhere in one share are missing together`() {
+        val gone = listOf(sent.gone(), saved.gone(), sent.gone())
+        assertEquals(MISSING to 3, (gone + sent + saved).details().run { fate to count })
+        assertEquals("nothing is left", MISSING to 3, gone.details().run { fate to count })
+    }
+
+    @Test fun `failed ones are not counted among those cleaned up or missing`() {
+        assertEquals(CLEANED to 1, listOf(sent.failed(), sent, sent.gone()).details().run { fate to count })
+        assertEquals("all others", CLEANED to null, listOf(sent.failed(), sent.gone()).details().run { fate to count })
+        assertEquals("a failed save", CLEANED to null, listOf(saved.failed(), sent.gone()).details().run { fate to count })
+        assertEquals(MISSING to 2, listOf(sent.failed(), sent.gone(), saved.gone()).details().run { fate to count })
     }
 
     @Test fun `files of one choice share it, of others each type is named once`() {
@@ -48,7 +68,7 @@ class DetailsTest {
 
     @Test fun `what failed was neither saved nor deleted`() {
         assertEquals(Details(listOf(MediaType.VIDEO), mp4, SAVED), listOf(saved, saved.failed()).details())
-        assertEquals(DELETED to null, listOf(saved.gone(), saved.failed()).details().run { fate to count })
+        assertEquals(MISSING to null, listOf(saved.gone(), saved.failed()).details().run { fate to count })
         assertEquals(Details(listOf(MediaType.VIDEO), mp4, null), List(3) { saved.failed() }.details())
     }
 
