@@ -61,3 +61,19 @@ A chip says its name and what is chosen, as "App, Reddit and X chosen", and that
 - [The four chips need about 440 dp in the mock-up, more than a phone of 360 dp has] → the row scrolls sideways as before, but over four chips in place of up to 16.
 - [Counting makes typing slower] → measure with 5,000 entries as `search-recent` did.
 - [The largest text makes the chips wide] → the row scrolls sideways as before.
+
+## Measured
+
+5,000 made-up entries in the minified release on the emulator with Android 17, with an app and a type chosen, on 2026-12-30:
+
+| | Results | Numbers, after the results |
+|---|---|---|
+| No text | 24 ms | 17 to 24 ms |
+| Letters of "harbor" | 13 to 29 ms | 3 to 5 ms |
+| A text with a typo | 59 to 86 ms | 1 to 6 ms |
+
+`search-recent` measured 47 to 57 ms for the first letter, 13 to 51 ms for further ones and 44 to 60 ms for typos. The numbers come after the results, so they hold up no letter. The typo's first search took longer than then, 86 ms, the second one 59 ms.
+
+## Open Questions
+
+- "Clear" is always in a menu, pale without a choice, so that the choices do not move with the first tick. Does the user want it so, or gone without a choice as decided above?
