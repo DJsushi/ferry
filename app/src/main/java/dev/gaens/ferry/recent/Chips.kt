@@ -9,9 +9,13 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -37,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -69,10 +74,13 @@ internal fun Chips(chips: List<Chip>, chosen: Set<Chip>, counts: Map<Chip, Int>,
 ) {
     for ((kind, choices) in chips.menus()) key(kind) { MenuChip(kind, choices, chosen, counts, enabled, onChoose) }
     AnimatedVisibility(chosen.isNotEmpty(), enter = fadeIn(effects()), exit = fadeOut(fastEffects())) {
-        TextButton({ onChoose(emptySet()) }, enabled = enabled) { Text(stringResource(R.string.clear_all)) }
+        TextButton({ onChoose(emptySet()) }, enabled = enabled, contentPadding = PaddingValues(horizontal = 12.dp)) { // no higher than the chips, also with large text
+            Text(stringResource(R.string.clear_all))
+        }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MenuChip(kind: Kind, choices: List<Chip>, chosen: Set<Chip>, counts: Map<Chip, Int>, enabled: Boolean, onChoose: (Set<Chip>) -> Unit) = Box {
     /** The choices when the menu opened, while it is open. */
@@ -90,7 +98,9 @@ private fun MenuChip(kind: Kind, choices: List<Chip>, chosen: Set<Chip>, counts:
         Modifier.semantics { role = Role.DropdownList; contentDescription = name; if (state != null) stateDescription = state }, enabled,
         trailingIcon = { Icon(painterResource(R.drawable.ic_drop_down), null, Modifier.size(FilterChipDefaults.IconSize).rotate(turned)) },
     )
-    DropdownMenu(open, { held = null }, shape = MaterialTheme.shapes.large) {
+    // Where the keyboard still takes the room, Android 9 places the menu over its chip and moves it with the first tick.
+    val keyboard = WindowInsets.imeAnimationTarget.getBottom(LocalDensity.current) > 0
+    DropdownMenu(open && !keyboard, { held = null }, shape = MaterialTheme.shapes.large) {
         for (chip in shown) key(chip) { Choice(chip, chip in chosen, counts[chip] ?: 0) { onChoose(if (chip in chosen) chosen - chip else chosen + chip) } }
         HorizontalDivider(Modifier.padding(vertical = 8.dp))
         // Also there without a choice, or a menu that fills the screen would grow with the first one and move all others.

@@ -1,5 +1,6 @@
 package dev.gaens.ferry.recent
 
+import android.view.View
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -8,6 +9,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -51,6 +53,9 @@ import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.gaens.ferry.Tabs
@@ -96,10 +101,13 @@ class RecentSearchScreenTest {
     private var direction by mutableStateOf(LayoutDirection.Ltr)
     private val events = mutableListOf<String>()
 
+    private lateinit var view: View
+
     private fun show(vararg files: List<Download>) {
         downloads = files.toList().flatten()
         tester.setContent {
             val scope = rememberCoroutineScope()
+            view = LocalView.current
             CompositionLocalProvider(LocalLayoutDirection provides direction) { FerryTheme {
                 Tabs(
                     recent = {
@@ -527,6 +535,22 @@ class RecentSearchScreenTest {
         choice("YouTube").performClick()
         choice("YouTube").assertIsOn()
         assertEquals(before, place())
+    }
+
+    @Test fun `a menu waits for the keyboard to go, as it would be placed over its chip`() {
+        show(mixed)
+        openChips("App")
+        fun keyboard(height: Int) = compose.runOnUiThread {
+            ViewCompat.dispatchApplyWindowInsets(
+                view,
+                WindowInsetsCompat.Builder().setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, height)).build(),
+            )
+        }
+        keyboard(500)
+        open("App")
+        compose.onNodeWithText("Clear").assertDoesNotExist()
+        keyboard(0)
+        compose.onNodeWithText("Clear").assertExists()
     }
 
     @Test fun `one menu can be cleared, and all of them, and the text stays`() {
