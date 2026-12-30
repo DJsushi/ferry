@@ -73,12 +73,16 @@ class Notifications(private val context: Context, private val job: UUID, private
         }.build()
     }
 
-    /** Tapping it opens the share's page. [failed] more items could not be fetched, for [reasons]. [done] is a string resource. */
+    /** Tapping it opens the share's page. [failed] more items could not be fetched, for [reasons]. The files at [ready] were not saved, but can be sent. */
     fun savedSeveral(
-        title: String, uris: List<Uri>, failed: Int = 0, reasons: List<Int> = emptyList(), picture: Bitmap? = null, missing: List<String> = emptyList(), done: Int = R.string.saved,
+        title: String, uris: List<Uri>, failed: Int = 0, reasons: List<Int> = emptyList(), picture: Bitmap? = null, missing: List<String> = emptyList(), ready: List<Uri> = emptyList(),
     ): Notification = result(
         title,
-        listOfNotNull(failures(uris.size, failed, reasons), missing(failed, missing), "${context.getString(done)} · ${contents(uris)}"),
+        listOfNotNull(
+            failures(uris.size + ready.size, failed, reasons), missing(failed, missing),
+            if (uris.isEmpty() && ready.isNotEmpty()) null else "${context.getString(R.string.saved)} · ${contents(uris)}",
+            if (ready.isEmpty()) null else "${context.getString(R.string.channel_ready)} · ${contents(ready)}",
+        ),
         if (failed == 0) android.R.drawable.stat_sys_download_done else android.R.drawable.stat_notify_error,
         picture,
     ).setContentIntent(openShare()).build()

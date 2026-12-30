@@ -116,7 +116,7 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         var place = 0
     }
     /** [download] is null when Ferry could not find the saved file again. */
-    private class Delivered(val uri: Uri?, val mimeType: String, val choice: Choice, val download: Download?, val undo: () -> Unit = {})
+    private class Delivered(val action: ShareAction, val uri: Uri?, val mimeType: String, val choice: Choice, val download: Download?, val undo: () -> Unit = {})
 
     override suspend fun doWork(): Result {
         agreed = request.page
@@ -183,7 +183,7 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
             recent.fail(missed(start))
             done(request.action, title(), picture, delivered, failures, missing.filter { it.isNotBlank() }.take(Notifications.NAMED))
         } catch (e: CancellationException) {
-            val saved = if (saves) delivered.mapNotNull { it.uri } else emptyList()
+            val saved = delivered.of(ShareAction.SAVE)
             if (saved.isNotEmpty()) tellEnd(notifications.stopped(title(), saved, share.items.size))
             throw e
         } catch (e: Exception) {
@@ -539,7 +539,7 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         val shared = link.withoutTracking().url
         val own = known?.link ?: item.page ?: shared
         if (known != null && (action == ShareAction.SEND || known.action == ShareAction.SAVE)) {
-            return Delivered(known.uri(applicationContext), known.mimeType, known.choice, known.copy(place = item.place, others = item.ids.drop(1), link = own, shared = shared, artist = item.artist))
+            return Delivered(action, known.uri(applicationContext), known.mimeType, known.choice, known.copy(place = item.place, others = item.ids.drop(1), link = own, shared = shared, artist = item.artist))
         }
         val type = item.choice.type
         val file = item.file
@@ -571,8 +571,11 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
                 first = if (known != null) known.first else System.currentTimeMillis(),
             )
         }
-        return Delivered(uri, mimeType, item.choice, download, undo)
+        return Delivered(action, uri, mimeType, item.choice, download, undo)
     }
+
+    /** The files that were sent, or saved. */
+    private fun List<Delivered>.of(action: ShareAction) = filter { it.action == action }.mapNotNull { it.uri }
 
     private fun done(action: ShareAction, title: String, picture: Bitmap?, delivered: List<Delivered>, failures: List<Exception>, missing: List<String>): Result {
         val failed = failures.size
@@ -580,8 +583,7 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         val mimeType = commonMimeType(delivered.map { it.mimeType })
         if (share.retry) {
             // No share menu for a send: its moment may be over.
-            val end = if (action == ShareAction.SEND) R.string.channel_ready else R.string.saved
-            tellEnd(notifications.savedSeveral(title, delivered.mapNotNull { it.uri }, failed, reasons, picture, missing, end))
+            tellEnd(notifications.savedSeveral(title, delivered.of(ShareAction.SAVE), failed, reasons, picture, missing, delivered.of(ShareAction.SEND)))
             return Result.success()
         }
         if (action == ShareAction.SAVE) {

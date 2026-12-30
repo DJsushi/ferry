@@ -1055,6 +1055,43 @@ class FetchWorkerTest {
         assertEquals(listOf("Photo 1" to Reason.FAILED, "Photo 2" to Reason.UNAVAILABLE), reasons())
     }
 
+    /** A share whose first photo was sent and whose others were saved before; all are gone. */
+    private suspend fun loseMixed(): List<Download> {
+        val request = FetchRequest(ShareAction.SAVE, Options.PHOTO, link, picks = items.drop(1).map { it.id.hashCode() })
+        TestListenableWorkerBuilder<FetchWorker>(app).setInputData(request.toData()).build().doWork()
+        worker(ShareAction.SEND).doWork()
+        lose(listed())
+        app.getSystemService(NotificationManager::class.java).cancelAll()
+        return gone().also { assertEquals(listOf(ShareAction.SEND, ShareAction.SAVE, ShareAction.SAVE), it.map { file -> file.action }) }
+    }
+    private fun toldInFull() = shadowOf(app.getSystemService(NotificationManager::class.java)).allNotifications.map { it.extras.getCharSequence(NotificationCompat.EXTRA_BIG_TEXT).toString() }
+
+    @Test fun `the end tells apart what was saved and what can be sent`() = runBlocking {
+        val missing = loseMixed()
+        again(missing)
+        assertEquals(listOf("Saved · 2 photos · 6 B\nReady to send · 1 photo · 3 B"), toldInFull())
+        lose(listed())
+        breaks("1")
+        again(gone())
+        assertEquals(listOf("1 of 3 couldn't be downloaded.\nMissing: Photo 1\nSaved · 2 photos · 6 B"), toldInFull())
+    }
+
+    @Test fun `a cancelled job of sent and saved ones says what is saved, and the rest is gone as before`() = runBlocking {
+        val missing = loseMixed()
+        val asked = CompletableDeferred<Unit>()
+        val go = CountDownLatch(1)
+        server.before = { if (it == "3") { asked.complete(Unit); go.await() } }
+        retry(missing)
+        withTimeout(10_000) { asked.await() }
+        Fetches.cancel(app, Running.shares.value.single().id)
+        go.countDown()
+        withTimeout(10_000) { while (gone() != missing - missing[1] || told().isEmpty()) delay(20) }
+        assertEquals(listOf("Stopped · 1 of 3 saved"), told())
+        assertEquals(listOf(Triple("Photo 2", ShareAction.SAVE, 1)), listed().map { Triple(it.title, it.action, it.place) })
+        assertEquals(listOf("Photo 2.jpg"), media.names.values.toList())
+        assertEquals(emptyList<Any>(), failures())
+    }
+
     // Where each came from
 
     /** Its own link and the one it was shared with. */
