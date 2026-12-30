@@ -148,7 +148,7 @@ class RecentSearchTest {
     @Test fun `without text and choices each number is that of the whole list`() {
         val counts = counts()
         assertEquals(listOf(2, 3, 4), listOf(videos, audios, pictures).map { counts[it] })
-        assertEquals(listOf(7, 2, 1), listOf(sent, saved, MISSING).map { counts[it] })
+        assertEquals(listOf(7, 2, 1), listOf(sent, saved, CLEANED).map { counts[it] })
         assertEquals(3, counts[reddit])
     }
 
