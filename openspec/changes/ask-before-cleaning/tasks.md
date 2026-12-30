@@ -15,8 +15,8 @@ These existing tests expect "Deleted". Only that word, or the chip for it, chang
 
 ## 2. The question
 
-- [ ] 2.1 Tell which files new limits would delete, with the function that the clean-up uses; verify unit tests written first: period, space, both, no limit, saved files, the share that was sent last, nothing to delete
-- [ ] 2.2 Ask in the settings; verify UI tests written first: each scenario, both settings, one file and several
+- [x] 2.1 Tell which files new limits would delete, with the function that the clean-up uses; verify unit tests written first: period, space, both, no limit, saved files, the share that was sent last, nothing to delete
+- [x] 2.2 Ask in the settings; verify UI tests written first: each scenario, both settings, one file and several
 
 ## 3. Cleaned up
 
@@ -33,3 +33,7 @@ These existing tests expect "Deleted". Only that word, or the chip for it, chang
 - [ ] 5.1 Run the full test suite and try it in the minified release on the emulator: a shorter period with files that are too old, also after an update from the last release, light and dark
 
 ## Follow-ups
+
+- Ferry asks only when a limit gets lower. A file that got too old while Ferry was open goes without a question when the other limit is raised, as in the usual clean-up.
+- After a turned screen the files are counted again, so the question may be away for a moment. "Delete" deletes what is over the limits at that moment.
+- Still to look at on the emulator: the question while the sheet with the choices slides away, and a really turned screen.
