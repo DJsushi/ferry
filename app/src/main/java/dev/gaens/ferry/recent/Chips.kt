@@ -50,6 +50,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.gaens.ferry.R
@@ -91,13 +92,12 @@ private fun MenuChip(kind: Kind, choices: List<Chip>, chosen: Set<Chip>, counts:
     )
     DropdownMenu(open, { held = null }, shape = MaterialTheme.shapes.large) {
         for (chip in shown) key(chip) { Choice(chip, chip in chosen, counts[chip] ?: 0) { onChoose(if (chip in chosen) chosen - chip else chosen + chip) } }
-        if (names.isNotEmpty()) {
-            HorizontalDivider(Modifier.padding(vertical = 8.dp))
-            DropdownMenuItem(
-                { Text(stringResource(R.string.clear)) }, { onChoose(chosen.filterTo(HashSet()) { it.kind != kind }) },
-                colors = MenuDefaults.itemColors(textColor = MaterialTheme.colorScheme.primary),
-            )
-        }
+        HorizontalDivider(Modifier.padding(vertical = 8.dp))
+        // Also there without a choice, or a menu that fills the screen would grow with the first one and move all others.
+        DropdownMenuItem(
+            { Text(stringResource(R.string.clear)) }, { onChoose(chosen.filterTo(HashSet()) { it.kind != kind }) }, enabled = names.isNotEmpty(),
+            colors = MenuDefaults.itemColors(textColor = MaterialTheme.colorScheme.primary),
+        )
     }
 }
 
@@ -112,13 +112,13 @@ private fun Choice(chip: Chip, on: Boolean, count: Int, onClick: () -> Unit) {
         leadingIcon = {
             Row(Modifier.clearAndSetSemantics {}, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                 Checkbox(on, onCheckedChange = null)
-                if (chip.kind == Kind.TYPE) Icon(painterResource(MediaType.valueOf(chip.value).icon), null, pale)
+                if (chip.kind == Kind.TYPE) Icon(painterResource(MediaType.valueOf(chip.value).icon), null, pale.testTag("icon"))
                 if (chip.kind == Kind.SITE) SupportedApp.entries.find { it.label == chip.value }.let {
                     if (it != null) Logo(it, count == 0, Modifier, MenuDefaults.containerColor) else Spacer(Modifier.size(21.dp))
                 }
             }
         },
-        trailingIcon = { Text("$count", pale.clearAndSetSemantics {}, style = MaterialTheme.typography.bodyMedium) },
+        trailingIcon = { Text("$count", pale.widthIn(min = 24.dp).clearAndSetSemantics {}, textAlign = TextAlign.End, style = MaterialTheme.typography.bodyMedium) },
     )
 }
 

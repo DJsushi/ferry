@@ -518,20 +518,31 @@ class RecentSearchScreenTest {
         assertEquals(before.reversed(), places())
     }
 
+    @Test @Config(qualifiers = "w360dp-h640dp") fun `the first tick does not move the choices of a menu that fills the screen`() {
+        show(listOf("youtube.com", "instagram.com", "reddit.com", "open.spotify.com", "tiktok.com", "x.com", "facebook.com", "soundcloud.com", "music.youtube.com").map { file("From $it", it) })
+        openChips("App")
+        open("App")
+        fun place() = choice("YouTube").fetchSemanticsNode().positionOnScreen // the menu is a window of its own
+        val before = place()
+        choice("YouTube").performClick()
+        choice("YouTube").assertIsOn()
+        assertEquals(before, place())
+    }
+
     @Test fun `one menu can be cleared, and all of them, and the text stays`() {
         show(mixed)
         openChips("App")
         text("Clear all").assertDoesNotExist()
         field.performTextInput("t")
         open("App")
-        compose.onNodeWithText("Clear").assertDoesNotExist()
+        compose.onNodeWithText("Clear").assertIsNotEnabled()
         choice("Reddit").performClick()
         back()
         choose("Type", "Audio")
         open("App")
         compose.onNodeWithText("Clear").performClick()
         choice("Reddit").assertIsOff()
-        compose.onNodeWithText("Clear").assertDoesNotExist()
+        compose.onNodeWithText("Clear").assertIsNotEnabled()
         back()
         chip("App").assertIsNotSelected()
         chip("Type").assertIsSelected()
@@ -543,13 +554,16 @@ class RecentSearchScreenTest {
         appears("Harbour towns")
     }
 
-    @Test fun `apps have their logo, and an address has none`() {
+    @Test fun `apps have their logo and types their icon, and an address has none`() {
         show(mixed, listOf(file("Old", "example.com")))
         openChips("App")
         open("App")
         compose.waitUntil(5000) { compose.onAllNodesWithContentDescription("Reddit, 3 files").fetchSemanticsNodes().isNotEmpty() }
         for ((name, logos) in listOf("Reddit, 3 files" to 1, "example.com, 1 file" to 0))
             compose.onAllNodes(hasTestTag("logo") and hasAnyAncestor(hasContentDescription(name)), useUnmergedTree = true).assertCountEquals(logos)
+        back()
+        open("Type")
+        compose.onAllNodes(hasTestTag("icon"), useUnmergedTree = true).assertCountEquals(3)
     }
 
     // Results
