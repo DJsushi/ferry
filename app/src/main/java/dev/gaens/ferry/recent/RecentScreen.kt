@@ -497,7 +497,6 @@ fun RecentScreen(
                         val drag = rememberDragSelect(state, remember(rows) { rows.filterValues { files -> files.any { !it.retrying } }.keys.toList() }, covered = BUTTONS) { selected = it }
                         val row: @Composable LazyItemScope.(String, List<Download>, Boolean) -> Unit = { key, files, timed ->
                             val single = files.singleOrNull()
-                            val gone = files.all { it.gone && !it.retrying } // else its page tells how far it is
                             val failures = files.filter { it.failed != null }
                             val before = files - failures.toSet() // what is or was there
                             val left = failures.filterNot { it.retrying }
@@ -515,9 +514,9 @@ fun RecentScreen(
                                 checked = if (selecting) key in selected else null,
                                 onClick = {
                                     if (selecting) selected = if (key in selected) selected - key else selected + key
-                                    else if (gone) again(files)
-                                    else if (single?.failed != null) tell(context.reason(single))
-                                    else if (single != null) onOpen(single) else openJob = files[0].job
+                                    else if (single == null) openJob = files[0].job
+                                    else if (single.failed != null) tell(context.reason(single))
+                                    else if (single.gone) again(files) else onOpen(single)
                                 },
                                 onLongClick = { drag.start(key, selected) }, onSend = { onSend(files.filter { it.location != null }) },
                                 gone = files.none { it.location != null }, onAgain = { again(files) }.takeIf { before.isNotEmpty() && offer == null && files.link() != null },

@@ -32,6 +32,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowToast
 
 /** All missing files of a share downloaded again from its page. */
 @RunWith(AndroidJUnit4::class)
@@ -94,6 +95,40 @@ class MissingFilesTest {
         node("9 files missing").assertExists()
         node("Download all again").performClick()
         assertEquals(listOf("fetch 1, 2, 3, 4, 5, 6, 7, 8, 9"), events)
+    }
+
+    @Test fun `a tap on a group without any file leads to the button for all, also from the results of a search`() {
+        show(nine(*(1..9).toList().toIntArray()))
+        Espresso.pressBack()
+        for (search in listOf(false, true)) {
+            if (search) {
+                compose.onNodeWithContentDescription("Search").performClick()
+                compose.onNode(hasSetTextAction()).performTextInput("photo")
+                compose.waitUntil(5000) { compose.onAllNodesWithText("Post").fetchSemanticsNodes().size == 1 }
+            }
+            node("Post").performClick()
+            node("Download all again").performClick()
+            assertEquals(listOf("fetch 1, 2, 3, 4, 5, 6, 7, 8, 9"), events)
+            events.clear()
+            Espresso.pressBack()
+            count("Download all again", 0)
+            compose.onNodeWithContentDescription("Download again").performClick()
+            assertEquals("its icon asks for the whole share", listOf("again https://post"), events)
+            events.clear()
+        }
+    }
+
+    @Test fun `a group without a file or a link opens its page too, which has no button`() {
+        show(listOf(1, 2).map { file(it).gone().copy(link = null, shared = null) })
+        Espresso.pressBack()
+        node("Post").performClick()
+        node("Photo 1").assertTextContains("Cleaned up", substring = true)
+        count("Download all again", 0)
+        compose.onNodeWithContentDescription("Download again").assertDoesNotExist()
+        ShadowToast.reset()
+        node("Photo 2").performClick()
+        assertEquals("Ferry didn't store this link yet. Share it again to get it back.", ShadowToast.getTextOfLatestToast())
+        assertEquals(emptyList<String>(), events)
     }
 
     @Test fun `failed ones stand above it with their own button`() {

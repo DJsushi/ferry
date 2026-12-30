@@ -575,8 +575,12 @@ class RecentScreenTest {
         compose.onAllNodesWithContentDescription("3 items").assertCountEquals(1)
         button("Send").assertDoesNotExist()
         button("Download again").performClick()
+        assertEquals(listOf("again SEND $shared"), events)
         text("Post by natgeo").performClick()
-        assertEquals(List(2) { "again SEND $shared" }, events)
+        button("Back").assertExists()
+        text("Download all again").assertExists()
+        assertEquals("the sheet stays closed", listOf("again SEND $shared"), events)
+        Espresso.pressBack()
         compose.onNodeWithText("Files").performClick()
         compose.onAllNodesWithContentDescription("Download again").assertCountEquals(3)
     }
