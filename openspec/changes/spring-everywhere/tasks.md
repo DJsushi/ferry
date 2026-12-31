@@ -11,7 +11,10 @@
 
 ## 3. Integration
 
-- [ ] 3.1 Run the full test suite and look at it in the minified release on the emulator
+- [x] 3.1 Run the full test suite and look at it in the minified release on the emulator
 - [ ] 3.2 The user tries it on a phone: the ends of all lists, and the last row beside "Paste link"
 
 ## Follow-ups
+
+- Checked on 2026-12-31 with the minified release on the newest emulator only, the settings with the largest text at 360 dp. With the animations slowed down ten times, the recent downloads, a playlist with 182 videos and the settings went 23 to 24 dp too far at their end and swung back once. Its real speed can only be judged on a phone, as the emulator draws too few frames.
+- The settings are short: with normal text a finger often leads them to their end by itself, and then Android's stretch shows, as the spec says.
