@@ -186,7 +186,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * What Ferry downloaded, one row per share or per file; grey where the file is gone. A null [downloads] means it is still
- * being read. [onSend] gets only what has a file. [onRemove] gets a function that waits until the user took the removal back or let it stand.
+ * being read. [onSend] gets only what has a file, and [onSave] of that only what was sent. [onRemove] gets a function that waits until the user took the removal back or let it stand.
  * The page of the share with the job [asked] opens, or the list if it has none; [onAsked] says that this was done.
  * The shares that are [running] stand at the top, and until they end their files are only on their pages. Retries among them show in the rows of what failed.
  * [onRetry] and [onCancelRetry] get failed or missing downloads of one share. For [hint] and [onHeld] see [DateHandle].
@@ -201,6 +201,7 @@ fun RecentScreen(
     onOpen: (Download) -> Unit,
     onSend: (List<Download>) -> Unit,
     onRemove: (List<Download>, undone: suspend () -> Boolean) -> Unit,
+    onSave: (List<Download>) -> Unit = {},
     onPaste: () -> Unit = {},
     onAgain: (link: String, ShareAction) -> Unit = { _, _ -> },
     clock: () -> Long = System::currentTimeMillis,
@@ -246,6 +247,7 @@ fun RecentScreen(
         .filter { files -> files.any { !it.retrying } }
     val picked = pickedRows.flatten().filterNot { it.retrying } // whose file is on the way
     val toSend = picked.filter { it.location != null }
+    val toSave = toSend.filter { it.action == ShareAction.SEND }
     val selecting = picked.isNotEmpty()
     BackHandler(selecting) { selected = emptyList() }
     val pages = remember { SeekableTransitionState(openJob.takeIf { open != null }) }
@@ -385,6 +387,8 @@ fun RecentScreen(
             if (toSend.isNotEmpty()) count = toSend.size
             var sendable by remember { mutableStateOf(false) }
             if (selecting) sendable = toSend.isNotEmpty()
+            var savable by remember { mutableStateOf(false) }
+            if (selecting) savable = toSave.isNotEmpty()
             val enter = scaleIn(spatial()) + fadeIn(effects())
             val exit = scaleOut(spatial()) + fadeOut(fastEffects())
             Box(contentAlignment = Alignment.BottomEnd) {
@@ -410,6 +414,13 @@ fun RecentScreen(
                 AnimatedVisibility(buttons, enter = enter, exit = exit) { Row(verticalAlignment = Alignment.CenterVertically) {
                     SmallFloatingActionButton({ if (selecting) remove() }, containerColor = colors.surfaceContainerHigh, contentColor = colors.onSurfaceVariant) {
                         Icon(painterResource(R.drawable.ic_delete), stringResource(R.string.remove))
+                    }
+                    // Its room comes and goes gradually, or "Remove" would jump.
+                    AnimatedVisibility(savable, enter = enter + expandHorizontally(spatial(), clip = false), exit = exit + shrinkHorizontally(spatial(), clip = false)) {
+                        SmallFloatingActionButton(
+                            { if (toSave.isNotEmpty()) { onSave(toSave); selected = emptyList() } }, Modifier.padding(start = 8.dp),
+                            containerColor = colors.surfaceContainerHigh, contentColor = colors.onSurfaceVariant,
+                        ) { Icon(painterResource(R.drawable.ic_download), stringResource(R.string.default_save)) }
                     }
                     val send = stringResource(R.string.action_count, stringResource(R.string.action_send), count)
                     AnimatedVisibility(sendable, enter = enter, exit = exit) {

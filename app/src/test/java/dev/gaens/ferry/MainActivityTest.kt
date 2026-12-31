@@ -1,7 +1,9 @@
 package dev.gaens.ferry
 
+import android.Manifest
 import android.app.Application
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.Looper
 import android.webkit.CookieManager
@@ -9,17 +11,20 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ApplicationProvider
@@ -29,9 +34,11 @@ import androidx.work.Configuration
 import androidx.work.testing.WorkManagerTestInitHelper
 import dev.gaens.ferry.account.Accounts
 import dev.gaens.ferry.account.Site
+import dev.gaens.ferry.delivery.SentFiles
 import dev.gaens.ferry.media.Options
 import dev.gaens.ferry.recent.Download
 import dev.gaens.ferry.recent.Failed
+import dev.gaens.ferry.recent.KeepWorker
 import dev.gaens.ferry.recent.Reason
 import dev.gaens.ferry.recent.RecentDownloads
 import dev.gaens.ferry.recent.RecentScreen
@@ -40,6 +47,7 @@ import dev.gaens.ferry.running.RunningShare
 import dev.gaens.ferry.share.ShareAction
 import dev.gaens.ferry.share.ShareActivity
 import dev.gaens.ferry.ui.theme.FerryTheme
+import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -52,6 +60,7 @@ import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowToast
 
 /** What a tap on a notification shows, and what a visit to the settings leaves as it was. */
 @RunWith(AndroidJUnit4::class)
@@ -319,6 +328,49 @@ class MainActivityTest {
             Running.shares.value.forEach { Running.end(it.id) }
             Accounts.of(app).signOut(Site.X)
             shadowOf(Looper.getMainLooper()).idle() // or Compose would not draw
+        }
+    }
+
+    @Test @Config(sdk = [28]) fun `android 9 asks before a sent file is saved, and after a no everything stays`() = saving(PackageManager.PERMISSION_DENIED) { photo, jobs ->
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals("Ferry needs storage access to save files", ShadowToast.getTextOfLatestToast())
+        assertEquals(emptyList<String>(), jobs())
+        assertEquals(listOf(photo), runBlocking { RecentDownloads.of(app).all.first() })
+    }
+
+    @Test @Config(sdk = [28]) fun `android 9 saves after a yes`() = saving(PackageManager.PERMISSION_GRANTED) { photo, jobs ->
+        compose.waitUntil(5000) { shadowOf(Looper.getMainLooper()).idle(); jobs() == listOf(photo.key) }
+    }
+
+    /** Presses "Save" for a photo that was sent, gives Android's question this [answer], and goes on with [then], which gets what the jobs are to save. */
+    private fun saving(answer: Int, then: (Download, jobs: () -> List<String>) -> Unit) {
+        WorkManagerTestInitHelper.initializeTestWorkManager(app, Configuration.Builder().setExecutor {}.build()) // so that no job ever begins
+        shadowOf(app).grantPermissions("${app.packageName}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION") // from androidx's manifest, which Robolectric does not grant
+        val recent = RecentDownloads.of(app)
+        File(SentFiles.dir(app).apply { mkdirs() }, "a.jpg").writeText("a")
+        val photo = share(1, 1)[0].copy(action = ShareAction.SEND, location = "a.jpg", used = System.currentTimeMillis())
+        runBlocking { recent.add(photo) }
+        val lists = KeepWorker.list(app, UUID.randomUUID()).parentFile!!
+        val jobs = { lists.list().orEmpty().map { File(lists, it).readText() } }
+        val activity = Robolectric.buildActivity(MainActivity::class.java, MainActivity.intent(app, 1)).setup() // a new installation would open the help without a share
+        fun until(condition: () -> Boolean) = compose.waitUntil(5000) { shadowOf(Looper.getMainLooper()).idle(); condition() }
+        try {
+            until { compose.onAllNodesWithText("Photo 1-0", substring = true).fetchSemanticsNodes().isNotEmpty() && activity.get().asked == null } // which ends any selecting
+            compose.onNodeWithText("Photo 1-0", substring = true).performSemanticsAction(SemanticsActions.OnLongClick)
+            until { compose.onAllNodesWithContentDescription("Save").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithContentDescription("Save").performClick()
+            val asked = shadowOf(activity.get()).lastRequestedPermission
+            assertEquals(listOf(Manifest.permission.WRITE_EXTERNAL_STORAGE), asked.requestedPermissions.toList())
+            assertEquals("not before the answer", emptyList<String>(), jobs())
+            if (answer == PackageManager.PERMISSION_GRANTED) shadowOf(app).grantPermissions(*asked.requestedPermissions)
+            @Suppress("DEPRECATION") // the way in which Android answers
+            activity.get().onRequestPermissionsResult(asked.requestCode, asked.requestedPermissions, intArrayOf(answer))
+            then(photo, jobs)
+        } finally { // or it would spoil later tests
+            activity.pause().stop().destroy()
+            runBlocking { recent.remove(recent.all.first()) }
+            lists.deleteRecursively()
+            shadowOf(Looper.getMainLooper()).idle() // or Compose would not draw in later tests
         }
     }
 }

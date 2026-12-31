@@ -20,6 +20,7 @@ import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -31,6 +32,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
@@ -80,6 +82,7 @@ class RecentScreenTest {
                     downloads = downloads!! - files.toSet()
                     scope.launch { undone = undo(); if (undone == true) downloads = before }
                 },
+                onSave = { files -> events += "save ${files.joinToString { it.item }}" },
                 onPaste = { events += "paste" },
                 onAgain = { link, action -> events += "again $action $link" },
                 onRetry = { files -> events += "fetch ${files.joinToString { it.item }}" },
@@ -677,5 +680,54 @@ class RecentScreenTest {
         compose.onNodeWithText("the list").assertDoesNotExist()
         compose.onNodeWithText("Recent").performClick()
         compose.onNodeWithText("the list").assertExists()
+    }
+
+    @Test fun `the save button stands between remove and send while something was only sent`() {
+        show()
+        longPress("A video")
+        val (remove, save, send) = listOf("Remove", "Save", "Send 1").map { button(it).getUnclippedBoundsInRoot() }
+        assertTrue(remove.right < save.left && save.right < send.left)
+        text("A song").performClick() // saved
+        button("Save").assertExists()
+        text("A video").performClick()
+        button("Save").assertDoesNotExist()
+        button("Send 1").assertExists()
+        text("A video").performClick()
+        button("Save").performClick()
+        assertEquals(listOf("save a"), events)
+        compose.onNodeWithText("Groups").assertExists() // no longer selecting
+    }
+
+    @Test fun `of a group only sent files that are there are saved`() {
+        downloads = listOf(post[0], post[1].copy(location = null), post[2], song.copy(job = 3, place = 3))
+        show()
+        longPress("Post by natgeo")
+        button("Save").performClick()
+        assertEquals(listOf("save One, Three"), events)
+    }
+
+    @Test fun `files on a page and in a search can be saved`() {
+        downloads = listOf(song) + post
+        show()
+        text("Post by natgeo").performClick()
+        longPress("Two")
+        button("Save").performClick()
+        assertEquals("save Two", events.last())
+        compose.waitForIdle() // or back would still end the selecting
+        Espresso.pressBack()
+        button("Search").performClick()
+        compose.onNode(hasSetTextAction()).performTextInput("natgeo")
+        compose.waitUntil(5000) { compose.onAllNodesWithText("A song", substring = true).fetchSemanticsNodes().isEmpty() } // the finding runs beside the drawing
+        longPress("Post by natgeo")
+        button("Save").performClick()
+        assertEquals("save One, Two, Three", events.last())
+    }
+
+    @Test fun `grey rows cannot be saved`() {
+        downloads = listOf(video.copy(location = null))
+        show()
+        longPress("A video")
+        button("Remove").assertExists()
+        button("Save").assertDoesNotExist()
     }
 }

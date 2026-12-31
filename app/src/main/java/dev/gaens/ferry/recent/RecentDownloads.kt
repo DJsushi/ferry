@@ -312,6 +312,33 @@ class RecentDownloads(
         }
     }
 
+    /**
+     * Turns the sent file with this [key] into a saved one, in its place in the list. [copy] puts the file where saved ones belong and gives its URI, or null when an old
+     * Android could not index it: then it stays listed as sent, too. False without a file.
+     */
+    suspend fun keep(key: String, copy: suspend (Download, File) -> String?): Boolean = withContext(Dispatchers.IO) {
+        val before = store.data.first()
+        val sent = before[stringPreferencesKey(key)]?.let(::read)
+            ?: return@withContext stringPreferencesKey("${ShareAction.SAVE} ${key.removePrefix("${ShareAction.SEND} ")}") in before // done already
+        if (sent.location == null || !exists(sent)) return@withContext false
+        val there = before.downloads(sent.ids.toSet()).find { it.action == ShareAction.SAVE && it.choice == sent.choice && exists(it) }
+        val uri = there?.location ?: copy(sent, File(sentDir, sent.location!!)) ?: return@withContext true
+        var kept = false
+        store.edit { prefs ->
+            // Meanwhile it may have been sent again or cleaned up. What the user removed stays so, and its file has to wait for an undo.
+            val now = listOf(sent, sent.copy(location = null)).firstNotNullOfOrNull { prefs[key(it)]?.let(::read) }
+            kept = now != null
+            if (now == null) return@edit
+            prefs.remove(key(now))
+            // Under the same key, so that [put] makes one entry of both.
+            if (there != null) { prefs.remove(key(there)); prefs.write(there.copy(item = now.item, others = there.ids)) }
+            prefs.put(now.copy(action = ShareAction.SAVE, location = uri, again = null))
+        }
+        if (kept) discard(sent)
+        cleaned.update { it + 1 }
+        true
+    }
+
     suspend fun setLimits(limits: Limits, now: Long = System.currentTimeMillis()) {
         store.edit { it[DAYS] = limits.days; it[MEGABYTES] = limits.megabytes }
         clean(now)
@@ -400,7 +427,7 @@ class RecentDownloads(
             val before = takeOut(d, action).filter { it.gone || it.first != null } + listOfNotNull(this[key(d)]?.let(::read))
             write(if (before.isEmpty()) d else d.copy(
                 others = (d.others + before.flatMap { it.ids }).distinct() - d.item,
-                first = before.map { it.first ?: 0 }.min().takeIf { it > 0 }, // unknown if one of them has none
+                first = (before.map { it.first ?: 0 } + listOfNotNull(d.first)).min().takeIf { it > 0 }, // unknown if one of them has none
                 asked = d.asked ?: before.find { it.choice == d.choice }?.asked,
             ))
         }

@@ -1,13 +1,17 @@
 package dev.gaens.ferry
 
+import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.WindowInsets
@@ -41,6 +45,7 @@ import dev.gaens.ferry.help.FirstStart
 import dev.gaens.ferry.help.HelpActivity
 import dev.gaens.ferry.paste.PasteActivity
 import dev.gaens.ferry.recent.Download
+import dev.gaens.ferry.recent.KeepWorker
 import dev.gaens.ferry.recent.Limits
 import dev.gaens.ferry.recent.RecentDownloads
 import dev.gaens.ferry.recent.RecentScreen
@@ -60,6 +65,9 @@ class MainActivity : ComponentActivity() {
     private val model: SettingsViewModel by viewModels()
     private val motion by lazy { Motion(this) }
     private val recent by lazy { RecentDownloads.of(this) }
+    private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) save(model.toSave) else Toast.makeText(this, R.string.storage_needed, Toast.LENGTH_LONG).show()
+    }
     /** The job of the share whose page a notification asked for, until it was answered. */
     internal var asked by mutableStateOf<Int?>(null)
         private set
@@ -89,6 +97,7 @@ class MainActivity : ComponentActivity() {
                         onOpen = ::open,
                         onSend = ::send,
                         onRemove = { files, undone -> lifecycleScope.launch { recent.remove(files, undone) } },
+                        onSave = ::save,
                         onPaste = { startActivity(Intent(this, PasteActivity::class.java)) },
                         onAgain = { link, action -> startActivity(ShareActivity.share(this, link, action)) },
                         asked = asked, onAsked = { asked = null },
@@ -155,6 +164,14 @@ class MainActivity : ComponentActivity() {
         startActivity(viewFile(download.uri(this), download.mimeType))
     } catch (e: ActivityNotFoundException) {
         Toast.makeText(this, R.string.no_app_opens, Toast.LENGTH_SHORT).show()
+    }
+
+    /** Before Android 10 only after Android's question, whose answer finds the files in [SettingsViewModel.toSave]. */
+    private fun save(downloads: List<Download>) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q && checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+            model.toSave = downloads
+            permission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        } else lifecycleScope.launch { KeepWorker.start(applicationContext, downloads) }
     }
 
     private fun send(downloads: List<Download>) {

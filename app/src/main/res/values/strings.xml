@@ -98,6 +98,7 @@
     <string name="file_missing">File missing</string>
     <string name="missing_count">%d missing</string>
     <string name="saved_count">%d saved</string>
+    <string name="not_saved_count">%d couldn\'t be saved</string>
     <string name="failed_count">%d failed</string>
     <string name="retrying_count">%d retrying</string>
     <string name="not_downloaded">Not downloaded</string>

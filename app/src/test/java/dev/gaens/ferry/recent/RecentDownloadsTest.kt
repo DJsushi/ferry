@@ -11,6 +11,7 @@ import dev.gaens.ferry.share.ShareAction
 import dev.gaens.ferry.share.ShareAction.SAVE
 import dev.gaens.ferry.share.ShareAction.SEND
 import java.io.File
+import java.io.IOException
 import java.io.RandomAccessFile
 import java.util.UUID
 import java.util.concurrent.CopyOnWriteArrayList
@@ -831,5 +832,103 @@ class RecentDownloadsTest {
         assertEquals(setOf("a"), it.hopeless(all, SAVE))
         assertEquals(setOf("d"), it.hopeless(all, SEND))
         assertEquals(emptySet<String>(), it.hopeless(setOf("b"), SAVE))
+    }
+
+    /** Saves the sent file of [d] as "content://media/new". */
+    private suspend fun RecentDownloads.keep(d: Download) = keep(d.key) { _, file -> "content://media/new".also { assertTrue(file.exists()); saved += it } }
+
+    @Test fun `a kept file is a saved one in the same place, and ferry's copy goes`() = reopened {
+        val (a, b, c) = listOf("a", "b", "c").mapIndexed { i, item ->
+            download(item, daysAgo = 2).run { copy(used = used - i, job = 7, place = i, post = "Post", link = "https://x.com/1", shared = "https://x.com/1", others = listOf("$item 2"), first = 5, asked = p1080, song = "song $item", artist = "Someone") }
+        }
+        it.add(listOf(a, b, c), now)
+        assertTrue(it.keep(b))
+        assertEquals(listOf(a, b.copy(action = SAVE, location = "content://media/new"), c), it.entries.first())
+        assertEquals(setOf("a", "c"), files())
+        assertEquals("its notification could not send it any more", listOf(7), cancelled)
+    }
+
+    @Test fun `a kept file stays when the time for sent ones is over`() = reopened {
+        val song = download("a", choice = Choice(MediaType.AUDIO, Quality.Best, Format.MP3))
+        it.add(song, now)
+        it.keep(song)
+        it.clean(now + 100 * day)
+        assertEquals(listOf(song.copy(action = SAVE, location = "content://media/new")), it.all.first())
+    }
+
+    @Test fun `what was saved before is not saved twice, and is listed once in the place of the sent one`() = reopened {
+        val before = download("a 2", daysAgo = 3, action = SAVE).copy(others = listOf("a"), first = 3)
+        val sent = download("a", daysAgo = 1).copy(first = 5)
+        it.add(listOf(before, sent), now)
+        assertTrue(it.keep(sent.key) { _, _ -> throw AssertionError("a second copy") })
+        assertEquals(listOf(sent.copy(action = SAVE, location = before.location, others = listOf("a 2"), first = 3)), it.entries.first())
+        assertEquals(emptySet<String>(), files())
+    }
+
+    @Test fun `a file is saved anew when the one saved before is gone or has another quality`() = reopened {
+        val gone = download("a", daysAgo = 3, action = SAVE)
+        val other = download("a", daysAgo = 2, action = SAVE, choice = p1080)
+        val sent = download("a", daysAgo = 1)
+        it.add(listOf(gone, other, sent), now)
+        saved.clear()
+        assertTrue(it.keep(sent))
+        assertEquals(listOf(p720), it.all.first().filter { d -> d.location == "content://media/new" }.map { d -> d.choice })
+    }
+
+    @Test fun `without a file nothing is kept and nothing changes`() = reopened {
+        val sent = download("a")
+        it.add(sent, now)
+        File(this.sent, sent.location!!).delete()
+        assertFalse(it.keep(sent.key) { _, _ -> throw AssertionError("no file") })
+        it.clean(now)
+        val rows = it.entries.first()
+        assertFalse(it.keep(rows[0].key) { _, _ -> throw AssertionError("no file") })
+        assertEquals(rows, it.entries.first())
+    }
+
+    @Test fun `a file that cannot be saved stays a sent one`() = reopened {
+        val sent = download("a")
+        it.add(sent, now)
+        assertTrue(runCatching { it.keep(sent.key) { _, _ -> throw IOException("no space") } }.exceptionOrNull() is IOException)
+        assertEquals(listOf(sent), it.entries.first())
+        assertEquals(setOf("a"), files())
+        // Saved, but an old Android could not index it: Ferry would not find it again.
+        assertTrue(it.keep(sent.key) { _, _ -> null })
+        assertEquals(listOf(sent), it.entries.first())
+        assertEquals(setOf("a"), files())
+    }
+
+    @Test fun `a file sent, cleaned up or removed while it is saved`() = reopened {
+        val sent = download("a", daysAgo = 1)
+        it.add(sent, now)
+        it.keep(sent.key) { _, _ -> it.reuse("a", p720, SEND, 9, now); "content://media/1".also(saved::add) }
+        assertEquals(listOf(sent.copy(action = SAVE, location = "content://media/1", used = now, job = 9)), it.entries.first())
+
+        val old = download("b", daysAgo = 6)
+        it.add(old, now)
+        it.keep(old.key) { _, _ -> it.clean(now + 3 * day); "content://media/2".also(saved::add) }
+        assertEquals(listOf("a", "b"), it.rows())
+
+        val removed = download("c")
+        it.add(removed, now)
+        it.keep(removed.key) { _, _ -> it.remove(listOf(removed)) { false }; "content://media/3".also(saved::add) }
+        assertEquals(listOf("a", "b"), it.rows())
+    }
+
+    @Test fun `undo of a removal while the file is saved brings back a file`() = reopened {
+        val sent = download("a")
+        it.add(sent, now)
+        it.remove(listOf(sent)) { true.also { _ -> it.keep(sent) } }
+        assertEquals(listOf(sent), it.entries.first())
+        assertEquals(setOf("a"), files())
+    }
+
+    @Test fun `keeping what was kept already changes nothing`() = reopened {
+        val sent = download("a")
+        it.add(sent, now)
+        it.keep(sent)
+        val rows = it.entries.first()
+        assertTrue(it.keep(sent.key) { _, _ -> throw AssertionError("a second copy") })
+        assertEquals(rows, it.entries.first())
     }
 }
