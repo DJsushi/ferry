@@ -59,6 +59,7 @@ import dev.gaens.ferry.running.ItemState.WAITING
 import dev.gaens.ferry.running.Running
 import dev.gaens.ferry.running.RunningShare
 import dev.gaens.ferry.share.Ask
+import dev.gaens.ferry.resolve.instagram.InstagramPage
 import dev.gaens.ferry.share.ShareAction
 import dev.gaens.ferry.share.ShareEnd
 import dev.gaens.ferry.share.ShareViewModel
@@ -1430,6 +1431,16 @@ class FetchWorkerTest {
         assertEquals(Result.success(), privateJob(sheetless(page = true)).doWork())
         assertEquals(listOf("Clip 1"), listed().map { it.title })
         assertEquals(1 to 1, reads to pages)
+    }
+
+    @Test fun `a job without picks takes the part of a story that was shared`() = runBlocking {
+        val story = "https://www.instagram.com/stories/someone/4000000000000000002/"
+        val parts = (1..3).map { Listing.photo("Instagram ${InstagramPage.idOf("400000000000000000$it")}", "${server.address}/$it", null, "Part $it", "instagram.com", "Story").copy(index = it, account = true) }
+        val job = privateJob(FetchRequest(ShareAction.SAVE, best, "$story?x=a", page = true))
+        FetchWorker.withAccount = { _, link -> assertEquals(story, link.url); pages++; parts }
+        assertEquals(Result.success(), job.doWork())
+        assertEquals(listOf("Part 2"), recent.all.first().map { it.title })
+        assertEquals(1, pages)
     }
 
     @Test fun `a job that runs again goes on with what its page told`() = runBlocking {

@@ -8,7 +8,7 @@ import dev.gaens.ferry.resolve.Seen
 import javax.xml.parsers.DocumentBuilderFactory
 import org.w3c.dom.Element
 
-/** Reads the photos and videos of a post from the data that Instagram's own page holds. */
+/** Reads the photos and videos of a post or a story from the data that Instagram's own page holds. */
 object InstagramPage {
     /** The page's data comes with its source. */
     val SCRIPTS = PageScripts(
@@ -19,32 +19,46 @@ object InstagramPage {
 
     private val JSON = ObjectMapper()
     private val POST = Regex("""^https?://(?:www\.|m\.)?(?:instagram\.com|instagr\.am)/(?:(?!share/)[^/?#]+/)?(p|tv|reels?)/([A-Za-z0-9_-]+)(?=[/?#]|$)""", RegexOption.IGNORE_CASE)
+    /** A part of someone's story. "highlights" stands where the name does in links to those, which are something else. */
+    private val STORY = Regex("""^https?://(?:www\.|m\.)?(?:instagram\.com|instagr\.am)/stories/(?!highlights/)([A-Za-z0-9._]+)/(\d+)(?=[/?#]|$)""", RegexOption.IGNORE_CASE)
     private val POST_PATH = Regex("""^/(?:[^/]+/)?(?:p|tv|reels?)/([A-Za-z0-9_-]+)/?$""")
     private val PROFILE_PATH = Regex("""^/([A-Za-z0-9._]+)/?$""")
     private val FILES = Regex("""^https://[^/?#]+\.(?:cdninstagram\.com|fbcdn\.net)/""")
     private const val ID_LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
 
-    /** True for a post or reel, the only links that Ferry reads with the account. */
-    fun covers(url: String) = POST.containsMatchIn(url)
+    /** True for a post, a reel or a story, the only links that Ferry reads with the account. */
+    fun covers(url: String) = POST.containsMatchIn(url) || STORY.containsMatchIn(url)
+
+    /** The `MediaItem.id` of the part of a story that [url] points at; null for other links. */
+    fun part(url: String): String? = STORY.find(url)?.let { "Instagram ${idOf(it.groupValues[2])}" }
 
     /** True for an address on Instagram's file servers. */
     fun serves(url: String) = FILES.containsMatchIn(url)
 
-    /** The post's page; [url] is one that [covers] accepts. */
+    /** The page of the post or story; [url] is one that [covers] accepts. */
     fun address(url: String): String {
+        STORY.find(url)?.destructured?.let { (name, number) -> return "https://www.instagram.com/stories/$name/$number/" }
         val (kind, code) = POST.find(url)!!.destructured
         return "https://www.instagram.com/${kind.lowercase().replace("reels", "reel")}/$code/"
     }
 
     /** [agent] is the user agent that got the page; the files are asked for with the same one. */
     fun read(url: String, seen: Seen, agent: String): Answer {
-        val id = short(POST.find(url)!!.groupValues[2])
+        val story = STORY.find(url)?.groupValues?.get(2)
+        val id = if (story != null) idOf(story)!! else short(POST.find(url)!!.groupValues[2])
         val profile = PROFILE_PATH.find(seen.path)?.groupValues?.get(1)
+        val stories = if (story != null) seen.scripts.mapNotNull(::stories) else emptyList()
         return when {
             seen.status == 429 -> Answer.Trouble
             seen.path.startsWith("/accounts/login") || !seen.signedIn -> Answer.SignedOut
-            POST_PATH.find(seen.path)?.let { short(it.groupValues[1]) } == id ->
-                seen.scripts.firstNotNullOfOrNull { media(it, id) }?.let { Answer.Post(lines(it, url, id, agent)) } ?: Answer.Unreadable
+            // Wherever the page is by now: it leaves a story that has ended.
+            stories.isNotEmpty() -> stories.flatten().find { it["items"]?.any { part -> idOf(part.text("pk")) == id } == true }
+                ?.let { Answer.Post(lines(it["items"].toList(), it, "Story", url, id, agent)) } ?: Answer.Gone
+            if (story != null) seen.path.trimEnd('/').endsWith("/$story") else POST_PATH.find(seen.path)?.let { short(it.groupValues[1]) } == id ->
+                seen.scripts.firstNotNullOfOrNull { media(it, id) }?.let { post ->
+                    val items = post["carousel_media"]?.takeIf { it.size() > 0 }?.toList()
+                    Answer.Post(lines(items ?: listOf(post), post, "Post", url, id, agent))
+                } ?: Answer.Unreadable
             // Instagram leads to the owner's profile where the account cannot see the post. Only the page's own data tells a profile from a warning at an address of one word.
             profile != null && seen.scripts.any { "\"username\":\"$profile\"" in it.replace("\": \"", "\":\"") } -> Answer.CannotSee
             else -> Answer.Trouble
@@ -72,10 +86,17 @@ object InstagramPage {
         return root.findParents("image_versions2").firstOrNull { idOf(it.text("pk")) == id }
     }
 
-    private fun lines(post: JsonNode, url: String, id: String, agent: String): String {
+    /** The people whose stories the page holds, each with the parts as `items`; null when it says nothing of stories. */
+    private fun stories(script: String): List<JsonNode>? {
+        if ("reels_media" !in script) return null
+        return runCatching { JSON.readTree(script) }.getOrNull()?.findValue("reels_media")?.takeIf { it.isArray }?.toList()
+    }
+
+    /** What [post] holds, which is a "Post" or a "Story" as [kind] says. */
+    private fun lines(items: List<JsonNode>, post: JsonNode, kind: String, url: String, id: String, agent: String): String {
         val owner = post["user"]?.text("username")
-        val items = post["carousel_media"]?.takeIf { it.size() > 0 }?.toList()
-        return (items ?: listOf(post)).mapIndexed { i, item ->
+        val several = items.size > 1 || post["carousel_media"]?.isEmpty == false
+        return items.mapIndexed { i, item ->
             val pictures = item["image_versions2"]?.get("candidates")?.mapNotNull { it.text("url") }.orEmpty().reversed()
             JSON.writeValueAsString(buildMap {
                 put("_type", "video")
@@ -87,9 +108,9 @@ object InstagramPage {
                 put("channel", owner)
                 put("uploader", post["user"]?.text("full_name"))
                 put("description", post["caption"]?.text("text"))
-                put("timestamp", post["taken_at"])
-                if (items != null) {
-                    put("playlist_title", "Post by $owner")
+                put("timestamp", post["taken_at"] ?: item["taken_at"])
+                if (several) {
+                    put("playlist_title", "$kind by $owner")
                     put("playlist_index", i + 1)
                     put("n_entries", items.size)
                 }

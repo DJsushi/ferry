@@ -57,7 +57,7 @@ class WithAccountTest {
         val said = "ERROR: [Instagram] DZzZzZzZzZz: Instagram sent an empty media response. Check if this post is accessible in your browser " +
             "without being logged-in. If it is not, then use --cookies-from-browser or --cookies for the authentication."
         assertTrue(failure(post, said) is LoginNeeded)
-        assertFalse(failure("https://www.instagram.com/stories/natgeo/1/", said) is LoginNeeded)
+        assertFalse(failure("https://www.instagram.com/stories/highlights/18090946048123978/", said) is LoginNeeded)
         assertFalse(failure("https://www.youtube.com/watch?v=x", "ERROR: [youtube] x: Private video. Sign in") is LoginNeeded)
         assertFalse(failure(post, "ERROR: Unable to download webpage: Network is unreachable") is LoginNeeded)
     }
@@ -71,8 +71,8 @@ class WithAccountTest {
         assertNotNull(Readings.of(app).get(post, 3))
     }
 
-    @Test fun `no page for another site, a story or a profile`() {
-        for (url in listOf("https://www.youtube.com/watch?v=x", "https://www.instagram.com/stories/natgeo/1/", "https://www.instagram.com/natgeo/")) {
+    @Test fun `no page for another site, a highlight or a profile`() {
+        for (url in listOf("https://www.youtube.com/watch?v=x", "https://www.instagram.com/stories/highlights/18090946048123978/", "https://www.instagram.com/natgeo/")) {
             assertFails(R.string.login_required, false, read(url))
         }
         assertEquals(emptyList<String>(), opened)
@@ -126,6 +126,30 @@ class WithAccountTest {
         assertEquals(1, most)
         assertEquals(2, opened.size)
         assertEquals(1, results.count { it.isSuccess })
+    }
+
+    // Stories
+
+    private val story = "https://www.instagram.com/stories/someone/4000000000000000002/"
+
+    @Test fun `a story asks for the account at once, without a try before`() = runBlocking {
+        val failure = runCatching { Resolver.resolve(app, SharedLink.parse(story)!!) }.exceptionOrNull()
+        assertTrue("$failure", failure is LoginNeeded)
+        assertEquals("yt-dlp was not asked", null, failure!!.cause)
+    }
+
+    @Test fun `one page gives all parts of a story`() {
+        val items = read("https://instagram.com/stories/someone/4000000000000000002?utm_source=ig_story_item_share&x=a", page("story-parts")).getOrThrow()
+        assertEquals(listOf(story), opened)
+        assertEquals(2, items.size)
+        assertTrue(items.all { it.account })
+    }
+
+    @Test fun `a story that is over says so and leaves the account as it is`() {
+        accounts.setAsks(Site.INSTAGRAM, false)
+        assertFails(R.string.content_unavailable, false, read(story, Seen("/", listOf("""{"reels_media": []}"""), true)))
+        assertFalse(accounts.paused(Site.INSTAGRAM))
+        assertFalse(accounts.asks(Site.INSTAGRAM))
     }
 
     // On X

@@ -267,7 +267,7 @@ class ShareViewModel(
         val long = items.size > MAX_PICKS
         val done = if (long || loading) done(items.ids(), action) else emptyMap()
         val hopeless = if (long || loading) hopeless(items.ids(), action) else emptySet()
-        return SheetState.Ready(items, offer.copy(initial = initial), if (long) before else downloaded(items.ids()), loading, done, hopeless)
+        return SheetState.Ready(items, offer.copy(initial = initial), if (long) before else downloaded(items.ids()), loading, done, hopeless, link.part)
     }
 
     private suspend fun keep(address: SharedLink, items: List<MediaItem>) {

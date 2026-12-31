@@ -34,13 +34,14 @@ class InstagramPageTest {
     private fun lines(name: String, url: String) = (read(name, url) as Answer.Post).lines
     private fun items(name: String, url: String): List<MediaItem> = Listing.parse(lines(name, url), url, "instagram.com")
 
-    @Test fun `only posts and reels can be read with the account`() {
+    @Test fun `only posts, reels and stories can be read with the account`() {
         for (url in listOf(
             "https://www.instagram.com/p/DhTIvitkavQ/", "https://instagram.com/reel/DhTIvitkavQ?igsh=x", "https://www.instagram.com/natgeo/p/DhTIvitkavQ/",
             "https://www.instagram.com/reels/DhTIvitkavQ/", "https://www.instagram.com/tv/DhTIvitkavQ/", "https://instagr.am/p/DhTIvitkavQ/",
+            "https://www.instagram.com/stories/some_.one/4000000000000000001?utm_source=ig_story_item_share&cnvx=a", "https://instagram.com/stories/natgeo/123/",
         )) assertTrue(url, InstagramPage.covers(url))
         for (url in listOf(
-            "https://www.instagram.com/stories/natgeo/123/", "https://www.instagram.com/natgeo/", "https://www.instagram.com/share/p/abc/",
+            "https://www.instagram.com/stories/highlights/18090946048123978/", "https://www.instagram.com/stories/natgeo/", "https://www.instagram.com/natgeo/", "https://www.instagram.com/share/p/abc/",
             "https://www.youtube.com/watch?v=x", "https://evil.example/?u=https://www.instagram.com/p/DhTIvitkavQ/", "https://notinstagram.com/p/DhTIvitkavQ/",
         )) assertFalse(url, InstagramPage.covers(url))
     }
@@ -142,5 +143,56 @@ class InstagramPageTest {
         assertEquals("DhTIvitkavQ", InstagramPage.idOf("4058626140650187728"))
         assertEquals("BQ0eAlwhDrw", InstagramPage.idOf("1455920561485265648_25025320"))
         assertNull(InstagramPage.idOf("x"))
+    }
+
+    // Stories. The fixtures come from real ones of 2026-12-31; names, numbers, addresses and texts are replaced.
+
+    private fun story(n: Int) = "https://www.instagram.com/stories/someone/400000000000000000$n/"
+    private fun Seen(path: String, script: String) = Seen(path, listOf(script), true, 200)
+    private val noStory = """{"xdt_api__v1__feed__reels_media": {"reels_media": []}}"""
+
+    @Test fun `a story's page is opened at one address, whatever the app adds to the link`() {
+        assertEquals(story(1), InstagramPage.address("https://instagram.com/stories/someone/4000000000000000001?utm_source=ig_story_item_share&dmpr=x"))
+        assertEquals(story(1), InstagramPage.address(story(1)))
+    }
+
+    @Test fun `all parts of a story come in their order, whichever is shared`() {
+        for (n in 1..2) {
+            val items = items("story-parts", story(n))
+            assertEquals(listOf(1, 2).map { "Instagram ${InstagramPage.idOf("400000000000000000$it")}" }, items.map { it.id })
+            assertEquals(listOf(false, true), items.map { it.info.photo })
+            assertEquals(listOf("Video by someone", "Photo by someone"), items.map { it.info.title })
+            assertEquals(setOf("Story by someone"), items.map { it.post }.toSet())
+            assertEquals(items[n - 1].id, InstagramPage.part(story(n)))
+        }
+        assertNull(InstagramPage.part("https://www.instagram.com/p/DhTIvitkavQ/"))
+    }
+
+    @Test fun `a video story has the qualities of its manifest, and sound`() {
+        val video = items("story-parts", story(1))[0].info
+        assertEquals("mp4a.40.5", video.audioCodec)
+        assertEquals("avc1.64001f", video.videoCodec)
+        assertTrue("${video.heights}", 720 in video.heights)
+    }
+
+    @Test fun `the account's own story has ended when the page is read, and is there all the same`() {
+        val photo = items("story-own", story(1)).single()
+        assertTrue(photo.info.photo)
+        assertEquals("the largest", "https://scontent.cdninstagram.com/v/story-1.jpg", photo.url)
+        assertNull(photo.post)
+    }
+
+    @Test fun `a story that is not among those on the page is gone`() {
+        assertEquals(Answer.Gone, read("story-parts", story(3)))
+        assertEquals(Answer.Gone, InstagramPage.read(story(1), Seen("/stories/someone/4000000000000000001/", noStory), "Agent"))
+    }
+
+    @Test fun `without a story the page is judged as for a post`() {
+        assertEquals(Answer.SignedOut, read("story-parts", story(1), signedIn = false))
+        assertEquals(Answer.SignedOut, read("profile", story(1), path = "/accounts/login/"))
+        assertEquals(Answer.CannotSee, read("profile", story(1)))
+        assertEquals(Answer.Unreadable, read("profile", story(1), path = "/stories/someone/4000000000000000001/"))
+        for (path in listOf("/challenge/", "/", "/stories/other/1/")) assertEquals(path, Answer.Trouble, read("profile", story(1), path = path))
+        assertEquals(Answer.Trouble, read("story-parts", story(1), status = 429))
     }
 }

@@ -26,6 +26,7 @@ None.
 ### Modified Capabilities
 
 - `site-sign-in`: stories join posts and reels as links that may be read with the account.
+- `item-picker`: what is picked at first when a link points at one of several items.
 - `help`: the row for Instagram names stories.
 
 ## Impact

@@ -28,6 +28,10 @@ data class SharedLink(val url: String, val site: String, val kind: Kind) {
     val holdsOne: Boolean
         get() = kind is Kind.SpotifyTrack || site == "youtu.be" || HOLDS_ONE.containsMatchIn(url)
 
+    /** The `MediaItem.id` of the item that the link points at, among several. */
+    val part: String?
+        get() = InstagramPage.part(url)
+
     fun withoutTracking(): SharedLink {
         // Its app adds a parameter with another name at every share, so no list of names helps.
         if (InstagramPage.covers(url)) return copy(url = InstagramPage.address(url))

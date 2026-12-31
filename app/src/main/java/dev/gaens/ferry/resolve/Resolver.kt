@@ -195,6 +195,7 @@ object Resolver {
                     accounts.pause(site)
                     throw LoginNeeded(R.string.site_wants_you)
                 }
+                Answer.Gone -> throw ShareFailure(R.string.content_unavailable)
                 Answer.CannotSee -> throw ShareFailure(R.string.account_cannot_see)
                 Answer.Unreadable -> throw ShareFailure(R.string.page_unreadable)
             }
@@ -212,6 +213,7 @@ object Resolver {
     }
 
     private suspend fun list(context: Context, url: String, site: String, report: (List<MediaItem>) -> Unit = {}): List<MediaItem> {
+        if (InstagramPage.part(url) != null) throw LoginNeeded() // Instagram shows stories to nobody without a login
         val onX = site in XPhotos.SITES
         val onSoundCloud = SoundCloudSet.covers(site)
         val cache = File(context.cacheDir, "yt-dlp")

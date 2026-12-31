@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonDefaults
@@ -90,7 +91,8 @@ fun Picker(items: List<MediaItem>, loading: Boolean, picks: List<String>, done: 
             PickAll(items, loading, picks, done, searching = false, onPick)
             if (hasList(items)) TextButton(onShowAll) { Text(stringResource(R.string.show_all)) }
         }
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // The one picked at first may be far down a long story. The one before it shows that there are others.
+        LazyRow(state = rememberLazyListState((items.indexOfFirst { it.id in picks } - 1).coerceAtLeast(0)), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             itemsIndexed(items, key = { _, it -> it.id }) { i, item -> Tile(item, name(item, named, i, items.size), item.id in picks) { onToggle(item.id) } }
         }
     }

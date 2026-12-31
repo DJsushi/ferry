@@ -70,7 +70,7 @@ send them again without another download. When a file is gone, its entry stays a
 |---|---|---|
 | <img src="docs/sites/youtube.svg" width="16" alt=""> | YouTube | Videos and playlists, as video or audio, and photos of posts |
 | <img src="docs/sites/youtubemusic.svg" width="16" alt=""> | YouTube&nbsp;Music | Songs and playlists |
-| <img src="docs/sites/instagram.svg" width="16" alt=""> | Instagram | Photos, videos and posts with several of them. Private ones after signing in, see below |
+| <img src="docs/sites/instagram.svg" width="16" alt=""> | Instagram | Photos, videos and posts with several of them. Private ones and stories after signing in, see below |
 | <img src="docs/sites/x.svg" width="16" alt=""> | X | Photos, videos and posts with several of them. Private and sensitive ones after signing in, see below |
 | <img src="docs/sites/reddit.svg" width="16" alt=""> | Reddit | Photos, GIFs, videos and posts with several of them. Private communities do not work |
 | <img src="docs/sites/tiktok.svg" width="16" alt=""> | TikTok | Videos. Photo posts do not work |
@@ -80,7 +80,7 @@ send them again without another download. When a file is gone, its entry stays a
 
 Ferry is not connected with these apps. Their names and icons belong to their owners.
 
-Ferry gets what everyone can see. For Instagram posts and reels and for X posts that need a login, you can sign in on the
+Ferry gets what everyone can see. For X posts and Instagram posts and reels that need a login, and for Instagram stories, which always do, you can sign in on the
 site's own page inside Ferry. The login stays in Ferry's private storage on your phone, and Ferry uses it only for
 posts that it can't read without it, after asking you. The site can see that the app Ferry opens the post, and may
 restrict or ban the account. X has suspended accounts that were only used for reading in other apps. Use a second account.

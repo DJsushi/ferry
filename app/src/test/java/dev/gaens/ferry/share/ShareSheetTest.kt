@@ -427,6 +427,26 @@ class ShareSheetTest {
         compose.onNodeWithText("Show all").assertDoesNotExist()
     }
 
+    private fun showStory(parts: Int, shared: Int) = (1..parts).map(::photo).let { items ->
+        val state = SheetState.Ready(items, Options.offer(items.map { it.info }), shared = items[shared - 1].id)
+        compose.setContent { FerryTheme { ShareSheet(ShareAction.SAVE, state, { _, _, _ -> }, {}, {}) } }
+    }
+
+    @Test fun `of a story the shared part is picked`() {
+        showStory(5, shared = 3)
+        compose.onNodeWithText("instagram.com · 1 of 5 picked").assertExists()
+        compose.onNodeWithContentDescription("3 of 5, Photo").assertIsOn().assertIsDisplayed()
+        // Tells that there are others before it.
+        compose.onNodeWithContentDescription("2 of 5, Photo").assertIsOff().assertIsDisplayed()
+    }
+
+    @Test fun `also of a long story, and it is in view`() {
+        showStory(20, shared = 15)
+        compose.onNodeWithText("Show all").assertExists()
+        compose.onNodeWithText("instagram.com · 1 of 20 picked").assertExists()
+        compose.onNodeWithContentDescription("15 of 20, Photo").assertIsOn().assertIsDisplayed()
+    }
+
     @Test fun `two of five are fetched with one choice`() {
         val items = listOf(video(1), photo(2), video(3), video(4), video(5))
         val sent = sharePost(items)

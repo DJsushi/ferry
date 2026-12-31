@@ -118,6 +118,7 @@ class SharedLinkTest {
             assertEquals("https://www.instagram.com/p/A_-1/", clean(url).url)
             assertEquals("instagram.com", clean(url).site)
         }
+        assertEquals("https://www.instagram.com/stories/a_.b/12/", clean("https://www.instagram.com/stories/a_.b/12?utm_source=ig_story_item_share&cnvx=ZDNl").url)
         assertEquals("https://www.instagram.com/s/abc?story_media_id=1", clean("https://www.instagram.com/s/abc?story_media_id=1").url)
     }
 

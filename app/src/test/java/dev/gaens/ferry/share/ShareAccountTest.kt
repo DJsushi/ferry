@@ -23,6 +23,7 @@ import dev.gaens.ferry.resolve.LoginNeeded
 import dev.gaens.ferry.resolve.MediaItem
 import dev.gaens.ferry.resolve.ReadLinks
 import dev.gaens.ferry.resolve.ShareFailure
+import dev.gaens.ferry.resolve.instagram.InstagramPage
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
@@ -107,11 +108,24 @@ class ShareAccountTest {
         assertEquals(0, pages)
     }
 
-    @Test fun `a story that needs a login says so as before`() {
-        val story = SharedLink.parse("https://www.instagram.com/stories/natgeo/1/")!!
-        val model = model { throw ShareFailure(R.string.login_required) }.apply { start(story, ShareAction.SAVE) }
+    @Test fun `a highlight that needs a login says so as before`() {
+        val highlight = SharedLink.parse("https://www.instagram.com/stories/highlights/18090946048123978/")!!
+        val model = model { throw ShareFailure(R.string.login_required) }.apply { start(highlight, ShareAction.SAVE) }
         model.awaitEnd(ShareEnd.Message(R.string.login_required))
         assertEquals(0, pages)
+    }
+
+    @Test fun `a story opens with the shared part, also with a default`() {
+        val story = SharedLink.parse("https://www.instagram.com/stories/someone/4000000000000000002/?x=a")!!
+        val parts = (1..3).map { item(it).copy(id = "Instagram ${InstagramPage.idOf("400000000000000000$it")}") }
+        page = { parts }
+        default(ShareAction.SAVE)
+        val model = model().apply { start(story, ShareAction.SAVE) }
+        model.awaitAsk(Ask.TRY)
+        model.useAccount(dontAsk = false)
+        model.awaitReady()
+        assertEquals(parts[1], (model.state.value as SheetState.Ready).item)
+        assertEquals(1, pages)
     }
 
     // Offer to sign in

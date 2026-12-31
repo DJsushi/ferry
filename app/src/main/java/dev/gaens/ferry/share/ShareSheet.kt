@@ -117,12 +117,14 @@ sealed interface SheetState {
     /**
      * [downloaded] are the choices whose file Ferry already has, for each `MediaItem.id`. [done] are those it lists as downloaded for this action, also
      * without a file, and [hopeless] the ids of those that failed for good; only a list that does not fit into one download needs these two. While [loading], more [items] come in at the end.
+     * [shared] is the id of the one that the link points at, where it tells.
      */
     data class Ready(
         val items: List<MediaItem>, val offer: Offer, val downloaded: Map<String, Set<Choice>> = emptyMap(), val loading: Boolean = false,
         val done: Map<String, Set<Choice>> = emptyMap(), val hopeless: Set<String> = emptySet(),
+        val shared: String? = null,
     ) : SheetState {
-        val item get() = items.first()
+        val item get() = items.find { it.id == shared } ?: items.first()
     }
     /**
      * No choices, only progress and cancel. [item] is null while a send with a site default still
@@ -242,7 +244,7 @@ fun SheetContent(
     if (state is SheetState.Ready) last = state
     val ready = last
     // They begin with the first items that come and stay when others do, also when a new one is on top now.
-    var picks by rememberSaveable(ready == null) { mutableStateOf(if (ready == null || hasList(ready.items)) emptyList() else listOf(ready.item.id)) }
+    var picks by rememberSaveable(ready == null) { mutableStateOf(if (ready == null || hasList(ready.items) && ready.shared == null) emptyList() else listOf(ready.item.id)) }
     val picked = remember(ready?.items, picks) { val ids = picks.toSet(); ready?.items?.filter { it.id in ids }.orEmpty() }
     LaunchedEffect(ready?.items) {
         // An item may have left the list. What changes the picks takes them as they are at that moment: the next tap may come before this is drawn again.

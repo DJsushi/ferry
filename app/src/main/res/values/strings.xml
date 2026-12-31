@@ -215,7 +215,7 @@
     <string name="supported_apps">Supported apps</string>
     <string name="works_youtube">Videos and playlists, as video or audio, and photos of posts.</string>
     <string name="works_youtube_music">Songs and playlists.</string>
-    <string name="works_instagram">Photos, videos and posts with several of them. Private ones only after you sign in.</string>
+    <string name="works_instagram">Photos, videos and posts with several of them. Private ones and stories only after you sign in.</string>
     <string name="works_x">Photos, videos and posts with several of them. Private and sensitive ones only after you sign in.</string>
     <string name="works_reddit">Photos, GIFs, videos and posts with several of them. Private communities don\'t work.</string>
     <string name="works_tiktok">Videos. Photo posts don\'t work.</string>

@@ -31,6 +31,8 @@ sealed interface Answer {
     data class Post(val lines: String) : Answer
     data object SignedOut : Answer
     data object CannotSee : Answer
+    /** The page told that there is nothing any more, as with a story after its 24 hours. */
+    data object Gone : Answer
     /** The post's address, but not its data: the site changed the page. */
     data object Unreadable : Answer
     /** Any other page, such as a warning. The account must rest. */

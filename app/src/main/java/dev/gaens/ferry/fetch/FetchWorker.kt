@@ -330,8 +330,9 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
             return read().picked().ifEmpty { throw ShareFailure(R.string.content_unavailable) }
         }
         // One read with the account needs a yes even so, but not always a page.
-        val item = known?.singleOrNull()?.takeIf { (it.account && agreed) || Options.fit(request.choice, it.info) in recent.choices(it.id) }
-            ?: read().singleOrNull() ?: throw ShareFailure(R.string.several_items)
+        fun List<MediaItem>.shared() = singleOrNull() ?: find { it.id == link.part }
+        val item = known?.shared()?.takeIf { (it.account && agreed) || Options.fit(request.choice, it.info) in recent.choices(it.id) }
+            ?: read().shared() ?: throw ShareFailure(R.string.several_items)
         return listOf(pick(item))
     }
 
