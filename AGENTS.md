@@ -22,13 +22,13 @@ video or audio. Spotify tracks are matched to YouTube Music.
 - The signing key is the user's: never ask for its password, never put the key into the repository.
 - Reminder: from 2027-01-10 on, remind the user to add the release key to Bitwarden. Delete this line once they have.
 - Change in `openspec/changes/`: `save-sent-files`, built on 2026-12-31 with the user's yes; open is a try on a phone. Remove its name here once it is archived.
-- Plan in `openspec/changes/`: `add-instagram-stories`. Written on 2026-12-31 after the user asked for stories again; not a yes to building yet. It has open questions and starts with a look at a story with an account. Remove its name here once it is archived.
+- Plan in `openspec/changes/`: `add-instagram-stories`. Written on 2026-12-31 after the user asked for stories again; not a yes to building yet. It starts with a look at a story with an account. Remove its name here once it is archived.
 - Change in `openspec/changes/`: `ask-before-cleaning`, built on 2026-12-30 with the user's yes; open is a try on a phone. Remove its name here once it is archived.
 - Plan in `openspec/changes/`: `spring-everywhere`. Written on 2026-12-28 as the user asked; not a yes to building yet. Remove its name here once it is archived.
 - Plans in `openspec/changes/`: `clean-up-by-hand`, `export-import`. Written on 2026-12-28 as the user asked; not a yes to building yet. Build `clean-up-by-hand` after `ask-before-cleaning`. Remove their names here once they are archived.
 - Change in `openspec/changes/`: `clearer-search-chips`, built on 2026-12-30 with the user's yes; open is a try on a phone. It and `ask-before-cleaning` change the same requirement, "Chips"; the text there builds on this one, so archive this one first. Remove its name here once it is archived.
 - Change in `openspec/changes/`: `add-youtube-posts`, built on 2026-12-30 with the user's yes; open are a post with a video and a try on a phone. Remove its name here once it is archived.
-- Planned, as a change of its own: sign-in for Reddit. It was to come before Instagram stories; whether that order stays is a question in `add-instagram-stories`.
+- Planned, as a change of its own: sign-in for Reddit. After Instagram stories (the user's choice on 2026-12-31).
   What is known about them is in the archived change `2026-12-27-add-site-sign-in`, `proposal.md` and `research.md`.
 - Archived changes may have open checks in their `tasks.md`; the user goes through them bit by bit:
   `grep -rn "^- \[ \]" openspec/changes/archive/*/tasks.md`.

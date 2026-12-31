@@ -20,15 +20,20 @@ without an account, SHALL be the exception: Ferry SHALL offer the account for th
 ## ADDED Requirements
 
 ### Requirement: Instagram stories
-Ferry SHALL fetch the photo or video of a shared Instagram story with the user's account, by the same rules as for a post that needs a login:
+Ferry SHALL fetch the photos and videos of a shared Instagram story with the user's account, by the same rules as for a post that needs a login:
 the question before it, one page per share, the pause at the first sign of trouble, and files downloaded without the login. It SHALL NOT press anything on the story's page.
+It SHALL offer all parts of the story that this page holds, in their order, with the part that the link points at picked.
+
+#### Scenario: One of several parts
+- **WHEN** the user shares the third of five parts of a story and chooses "Try"
+- **THEN** the picker shows all five, only the third is picked, and the page was opened once
 
 #### Scenario: Photo story
-- **WHEN** the user is signed in, shares a story that is a photo, and chooses "Try"
+- **WHEN** the user is signed in, shares a story whose only part is a photo, and chooses "Try"
 - **THEN** the sheet shows this photo
 
 #### Scenario: Video story
-- **WHEN** the user is signed in, shares a story that is a video, and chooses "Try"
+- **WHEN** the user is signed in, shares a story whose only part is a video, and chooses "Try"
 - **THEN** the sheet offers it with the qualities that the page holds, and the download has picture and sound
 
 #### Scenario: Not signed in
