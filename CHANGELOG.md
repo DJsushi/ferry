@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.6](https://github.com/DJsushi/ferry/compare/v0.2.5...v0.2.6) (2026-12-31)
+
+
+### Features
+
+* long lists and the settings also spring back at their end ([cd7e5a6](https://github.com/DJsushi/ferry/commit/cd7e5a6f585889cc69126ca1026575768e377bf3))
+
 ## [0.2.5](https://github.com/DJsushi/ferry/compare/v0.2.4...v0.2.5) (2026-12-31)
 
 
