@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.5](https://github.com/DJsushi/ferry/compare/v0.2.4...v0.2.5) (2026-12-31)
+
+
+### Features
+
+* photos and videos open in Ferry, and songs play in a small panel ([5942fc2](https://github.com/DJsushi/ferry/commit/5942fc2e23289dcc53d3e0d9f3b9104a28240bda))
+
 ## [0.2.4](https://github.com/DJsushi/ferry/compare/v0.2.3...v0.2.4) (2026-12-31)
 
 
