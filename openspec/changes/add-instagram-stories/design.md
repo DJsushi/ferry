@@ -37,7 +37,14 @@ As for a post with several photos, so nobody has to share five links (the user's
 The owner of a story sees who looked at it. Ferry's visit should not count, as it does not press "View story". The user wants no line about it: whoever shares a story has looked at it already. The usual question about the risk for the account stays.
 
 ### No try without the account
-Posts are read without it first, as most of them are public. A story never is, so the try would only cost time.
+Posts are read without it first, as most of them are public. Instagram shows stories only to people who are signed in, also those of public accounts, so the try would only cost time.
+
+Checked on 2026-12-31 with a story of a public account that was online:
+- In a fresh browser without a login the story's page only offers to sign up or log in, and neither its source nor what it loads holds the story. A public reel opened the same way played.
+- The interface that yt-dlp and gallery-dl ask for stories answers a stranger with an empty list.
+- instaloader's code refuses to fetch stories without a login; yt-dlp and gallery-dl take the empty answer as a missing login.
+
+*Alternative:* services that show public stories without a login of the user. Where they say how, they use a paid interface of someone else. Ferry would have to hand them the link and trust their answer.
 
 ### Expired
 A story's number stays the same, so a story that Ferry has already downloaded is recognised also after its 24 hours. "Download again" then says that it is no longer available.
