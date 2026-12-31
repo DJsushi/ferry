@@ -40,6 +40,7 @@ These existing tests expect "Deleted". Only that word, or the chip for it, chang
 - Ferry asks only when a limit gets lower. A file that got too old while Ferry was open goes without a question when the other limit is raised, as in the usual clean-up.
 - After a turned screen the files are counted again, so the question may be away for a moment. "Delete" deletes what is over the limits at that moment.
 - Checked on 2026-12-30 on the emulator in the minified release. Android 17: the update from 0.2.3, both questions, also with a turned screen and after a change of tab, rows, search, "Download all again" for sent, saved and mixed groups, cancelled ones, the notifications, light and dark, 360 dp with the largest text. Android 9: rows, the page of a group without files, "Download all again", cancelled ones, failed and missing files on one page.
+- "Download again" on the page of a group was checked on 2026-12-31 on the emulator in the minified release, Android 17, with a saved Reddit gallery of four photos: the icon, and a tap on the row in the search of the page, get only that photo into its old place without the sheet; in the list "Files" the sheet still opens.
 - Not tried: the question about the account with taps on the real sheet, which needs an account; a phone; a screen reader.
 - For a private post each single "Download again" on the page asks about the account, "Download all again" only once.
 - "Stopped · 1 of 7 saved" counts files too that were only to be sent, where a share has both.
