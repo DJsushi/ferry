@@ -34,6 +34,12 @@
             android:name=".help.HelpActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".view.ViewerActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|keyboard|keyboardHidden|navigation|uiMode|locale|layoutDirection"
+            android:exported="false"
+            android:theme="@style/Theme.Ferry.Viewer" />
+
         <!-- A task of its own: the user may have to fetch a code from another app, and Ferry's sheet is not among the recent apps. -->
         <activity
             android:name=".account.SignInActivity"

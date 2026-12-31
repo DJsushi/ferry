@@ -21,10 +21,11 @@ import dev.gaens.ferry.account.Site
 import dev.gaens.ferry.delivery.MediaLibrary
 import dev.gaens.ferry.delivery.SentFiles
 import dev.gaens.ferry.delivery.fileSize
-import dev.gaens.ferry.delivery.viewFile
 import dev.gaens.ferry.media.Choice
+import dev.gaens.ferry.media.MediaType
 import dev.gaens.ferry.share.choiceSummary
 import dev.gaens.ferry.share.loadThumbnail
+import dev.gaens.ferry.view.ViewerActivity
 import java.util.UUID
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -60,16 +61,19 @@ class Notifications(private val context: Context, private val job: UUID, private
         .addAction(0, context.getString(R.string.cancel), WorkManager.getInstance(context).createCancelPendingIntent(job))
         .build()
 
-    /** Tapping it opens the file; [uri] is null when Android could not index it. */
-    fun saved(title: String, uri: Uri?, mimeType: String, choice: Choice, picture: Bitmap? = null): Notification {
+    /** Tapping it opens the file with this [key] in the list; [uri] and [key] are null when Android could not index it. */
+    fun saved(title: String, uri: Uri?, key: String?, choice: Choice, picture: Bitmap? = null): Notification {
         val details = listOfNotNull(
             context.getString(R.string.saved), choiceSummary(context.resources, choice),
             uri?.let { fileSize(context, it) }?.let { Formatter.formatShortFileSize(context, it) }, MediaLibrary.folder(choice.type),
         ).joinToString(" · ")
         return result(title, listOf(details), android.R.drawable.stat_sys_download_done, picture).apply {
-            if (uri != null) {
-                setContentIntent(PendingIntent.getActivity(context, share, viewFile(uri, mimeType), PendingIntent.FLAG_IMMUTABLE))
-            }
+            val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            if (key != null) setContentIntent(
+                if (choice.type == MediaType.AUDIO) PendingIntent.getActivity(context, share, MainActivity.play(context, share, key), flags)
+                // Going back leads to the list.
+                else PendingIntent.getActivities(context, share, arrayOf(list(), ViewerActivity.intent(context, key)), flags),
+            )
         }.build()
     }
 

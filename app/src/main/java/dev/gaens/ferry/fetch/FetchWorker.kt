@@ -590,7 +590,7 @@ class FetchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         if (action == ShareAction.SAVE) {
             val single = delivered.singleOrNull()?.takeIf { failed == 0 }
             notifications.showResult(
-                if (single != null) notifications.saved(title, single.uri, mimeType, single.choice, picture)
+                if (single != null) notifications.saved(title, single.uri, single.download?.key, single.choice, picture)
                 else notifications.savedSeveral(title, delivered.mapNotNull { it.uri }, failed, reasons, picture, missing),
             )
             return Result.success()

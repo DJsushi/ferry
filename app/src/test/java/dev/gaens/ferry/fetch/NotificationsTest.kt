@@ -26,6 +26,7 @@ import dev.gaens.ferry.media.Options
 import dev.gaens.ferry.media.Quality
 import dev.gaens.ferry.share.ShareAction
 import dev.gaens.ferry.share.ShareActivity
+import dev.gaens.ferry.view.ViewerActivity
 import java.io.File
 import java.util.UUID
 import org.junit.Assert.assertEquals
@@ -147,11 +148,13 @@ class NotificationsTest {
         for (notification in shown.drop(2)) assertOpensPage(other.id, notification)
     }
 
-    @Test fun `one saved file opens itself and a failure what helps against it`() {
-        val file = sent("e.mp4", 7)
-        val saved = notifications.saved("Clip", file, "video/mp4", Choice(MediaType.VIDEO, Quality.Best, Format.MP4)).target
-        assertEquals(Intent.ACTION_VIEW, saved.action)
-        assertEquals(file, saved.data)
+    @Test fun `one saved file opens in ferry and a failure what helps against it`() {
+        val video = shadowOf(notifications.saved("Clip", sent("e.mp4", 7), "SAVE VIDEO 0 MP4 e", Choice(MediaType.VIDEO, Quality.Best, Format.MP4)).contentIntent).savedIntents
+        assertEquals("going back leads to the list", listOf(MainActivity::class.java, ViewerActivity::class.java).map { it.name }, video.map { it.component!!.className })
+        assertEquals("SAVE VIDEO 0 MP4 e", video[1].getStringExtra("key"))
+        val song = notifications.saved("Song", sent("e.mp3", 7), "SAVE AUDIO 0 MP3 e", Choice(MediaType.AUDIO, Quality.Best, Format.MP3))
+        assertOpensPage(notifications.id, song)
+        assertEquals("SAVE AUDIO 0 MP3 e", song.target.getStringExtra("song"))
         val ask = ShareActivity.ask(app, "https://www.instagram.com/p/A/", ShareAction.SAVE)
         assertTrue(ask.filterEquals(notifications.failed("Clip", "Why", tap = ask).target))
         assertNull(notifications.failed("Clip", "Why").contentIntent)
@@ -159,9 +162,9 @@ class NotificationsTest {
 
     @Test fun `a saved file shows its settings, size and folder`() {
         val choice = Choice(MediaType.VIDEO, Quality.Height(720), Format.MP4)
-        assertEquals("Saved · Video · 720p · MP4 · 7.0 MB · Movies/Ferry", notifications.saved("Clip", sent("e.mp4", 7), "video/mp4", choice).text)
+        assertEquals("Saved · Video · 720p · MP4 · 7.0 MB · Movies/Ferry", notifications.saved("Clip", sent("e.mp4", 7), "key", choice).text)
         // Not indexed, on an old Android.
-        assertEquals("Saved · Photo · Pictures/Ferry", notifications.saved("Photo", null, "image/jpeg", Options.PHOTO).text)
+        assertEquals("Saved · Photo · Pictures/Ferry", notifications.saved("Photo", null, null, Options.PHOTO).text)
     }
 
     @Test fun `progress names the item and the size of all, as far as they are known`() {

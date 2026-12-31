@@ -119,6 +119,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.SpanStyle
@@ -190,7 +191,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * The page of the share with the job [asked] opens, or the list if it has none; [onAsked] says that this was done.
  * The shares that are [running] stand at the top, and until they end their files are only on their pages. Retries among them show in the rows of what failed.
  * [onRetry] and [onCancelRetry] get failed or missing downloads of one share. For [hint] and [onHeld] see [DateHandle].
- * Each of the [taps] on the open tab leads to the top of what is on the screen.
+ * Each of the [taps] on the open tab leads to the top of what is on the screen. The row with the key [song] is marked, as [playing] or paused.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -216,6 +217,8 @@ fun RecentScreen(
     hint: Boolean = false,
     onHeld: (understood: Boolean) -> Unit = {},
     taps: Flow<Unit> = emptyFlow(),
+    song: String? = null,
+    playing: Boolean = false,
 ) {
     val (retries, running) = remember(running) { running.partition { it.retry } }
     val groups = remember(downloads) { downloads.orEmpty().groups() }
@@ -541,6 +544,7 @@ fun RecentScreen(
                                     else stringResource(if (key.startsWith(TOGETHER)) R.string.not_downloaded_count else R.string.failed_count, left.size),
                                 broken = before.isEmpty(),
                                 offer = offer,
+                                playing = playing.takeIf { single != null && single.key == song },
                             )
                         }
                         // Without its rows it would forget its place.
@@ -788,6 +792,7 @@ private fun groupTitle(group: List<Download>) = group[0].post ?: group.singleOrN
 /**
  * [checked] is null unless the user is selecting. A group has the [thumbnails] of all its files. The logo of the [site] stands on them. One that is [gone] is grey and has
  * [onAgain], where that is possible, in place of [onSend]. A screen reader hears [count] for the number on the pictures. A search found the [marks] in the title. Beside both lines stands the [time].
+ * The song that is [playing] is marked, also while it is paused, for false.
  * The [problem] and how many are [retrying] stand before the [details]. Where nothing but failures are, the row is [broken] and has a button with the [offer] in place of the others.
  */
 @Composable
@@ -795,22 +800,30 @@ fun Entry(
     modifier: Modifier, thumbnails: List<String?>, title: String, site: String, details: Details?, retrying: Int = 0, checked: Boolean? = null,
     onClick: () -> Unit, onLongClick: (() -> Unit)? = null, onSend: () -> Unit, gone: Boolean = false, onAgain: (() -> Unit)? = null,
     count: String? = null, marks: List<IntRange> = emptyList(), time: String? = null,
-    problem: String? = null, broken: Boolean = false, offer: Pair<String, () -> Unit>? = null,
+    problem: String? = null, broken: Boolean = false, offer: Pair<String, () -> Unit>? = null, playing: Boolean? = null,
 ) {
     val button = if (gone) onAgain ?: offer?.second else onSend
+    val said = playing?.let { stringResource(if (it) R.string.now_playing else R.string.now_paused) }
     val end by animateDpAsState(if (checked == null) 4.dp else 16.dp, spatial(), label = "end")
     Row(
         modifier.fillMaxWidth().heightIn(min = 56.dp)
             .selectable(checked, onLongClick, onClick)
+            .semantics { if (said != null) stateDescription = said }
             .padding(start = 16.dp, end = end),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AnimatedVisibility(checked != null, enter = expandHorizontally(spatial()) + fadeIn(effects()), exit = shrinkHorizontally(spatial()) + fadeOut(fastEffects())) {
             Checkbox(checked == true, onCheckedChange = null, Modifier.padding(end = 16.dp))
         }
-        Pictures(thumbnails, gone, count, broken, SupportedApp.of(site))
+        Box {
+            Pictures(thumbnails, gone, count, broken, SupportedApp.of(site))
+            if (playing != null) Icon(
+                painterResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play), null,
+                Modifier.size(40.dp).background(Color.Black.copy(alpha = 0.5f), MaterialTheme.shapes.small).padding(8.dp), Color.White,
+            )
+        }
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
-            Text(marked(title, marks), color = if (gone && !broken) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(marked(title, marks), color = if (playing != null) MaterialTheme.colorScheme.primary else if (gone && !broken) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             DetailsLine(problem, listOfNotNull(details?.site, if (retrying == 0) null else stringResource(R.string.retrying_count, retrying)), details)
         }
         if (time != null) Text(time, Modifier.padding(start = 8.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1)

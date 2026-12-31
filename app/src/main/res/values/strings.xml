@@ -264,4 +264,14 @@
     <string name="open_site">Open %s</string>
     <string name="share_again">Ferry has to read this post again. Share its link once more.</string>
     <string name="read_again">Ferry has to read this post again</string>
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="play_again">Play again</string>
+    <string name="position">Position</string>
+    <string name="time_of">%1$s of %2$s</string>
+    <string name="open_elsewhere">Open in another app</string>
+    <string name="now_playing">Playing</string>
+    <string name="now_paused">Paused</string>
+    <string name="cannot_show">This phone can\'t show this file</string>
+    <string name="cannot_play">This phone can\'t play this song</string>
 </resources>

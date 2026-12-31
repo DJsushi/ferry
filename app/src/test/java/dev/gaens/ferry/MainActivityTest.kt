@@ -35,7 +35,11 @@ import androidx.work.testing.WorkManagerTestInitHelper
 import dev.gaens.ferry.account.Accounts
 import dev.gaens.ferry.account.Site
 import dev.gaens.ferry.delivery.SentFiles
+import dev.gaens.ferry.media.Choice
+import dev.gaens.ferry.media.Format
+import dev.gaens.ferry.media.MediaType
 import dev.gaens.ferry.media.Options
+import dev.gaens.ferry.media.Quality
 import dev.gaens.ferry.recent.Download
 import dev.gaens.ferry.recent.Failed
 import dev.gaens.ferry.recent.KeepWorker
@@ -47,11 +51,13 @@ import dev.gaens.ferry.running.RunningShare
 import dev.gaens.ferry.share.ShareAction
 import dev.gaens.ferry.share.ShareActivity
 import dev.gaens.ferry.ui.theme.FerryTheme
+import dev.gaens.ferry.view.ViewerActivity
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
@@ -373,4 +379,59 @@ class MainActivityTest {
             shadowOf(Looper.getMainLooper()).idle() // or Compose would not draw in later tests
         }
     }
+
+    /** Puts files of these types into the list, opens Ferry with the [intent] for them, and goes on with [then]. The files are Ferry's own, so that they can be there. */
+    private fun withFiles(vararg types: MediaType, intent: (List<Download>) -> Intent = { MainActivity.intent(app, 1) }, then: (MainActivity, List<Download>) -> Unit) {
+        shadowOf(app).grantPermissions("${app.packageName}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION")
+        val recent = RecentDownloads.of(app)
+        val files = types.mapIndexed { i, type ->
+            File(SentFiles.dir(app).apply { mkdirs() }, "$i").writeText("a")
+            Download("$i", "File $i", "x.com", null, Choice(type, Quality.Best, Format.ORIGINAL), ShareAction.SEND, System.currentTimeMillis() - i, "$i", "a/b", 10 + i)
+        }
+        runBlocking { recent.add(files) }
+        val activity = Robolectric.buildActivity(MainActivity::class.java, intent(files)).setup()
+        try {
+            until { compose.onAllNodesWithText("File 0", substring = true).fetchSemanticsNodes().isNotEmpty() && activity.get().asked == null }
+            then(activity.get(), files)
+        } finally { // or it would spoil later tests
+            activity.pause().stop().destroy()
+            runBlocking { recent.remove(recent.all.first()) }
+            shadowOf(Looper.getMainLooper()).idle() // or Compose would not draw in later tests
+        }
+    }
+    private fun until(condition: () -> Boolean) = compose.waitUntil(5000) { shadowOf(Looper.getMainLooper()).idle(); condition() }
+    private fun tap(row: String) = compose.onAllNodesWithText(row, substring = true)[0].performClick()
+    private fun viewer(): String? = generateSequence { shadowOf(app).nextStartedActivity }.toList().singleOrNull { it.component?.className == ViewerActivity::class.java.name }?.getStringExtra("key")
+
+    @Test fun `a tap opens photos and videos full screen and pauses a song`() = withFiles(MediaType.PHOTO, MediaType.VIDEO, MediaType.AUDIO) { activity, files ->
+        tap("File 2")
+        until { activity.songs.song?.item == "2" }
+        for (i in 0..1) {
+            tap("File $i")
+            var opened: String? = null
+            until { opened = opened ?: viewer(); opened != null }
+            assertEquals(files[i].key, opened)
+            assertFalse(activity.songs.player.playing)
+        }
+        assertEquals("the panel stays", "2", activity.songs.song?.item)
+    }
+
+    @Test fun `a file that was deleted meanwhile does not open`() = withFiles(MediaType.PHOTO, MediaType.AUDIO) { activity, _ ->
+        for (i in 0..1) {
+            File(SentFiles.dir(app), "$i").delete() // one by one, as the first tap makes Ferry look for all of them
+            ShadowToast.reset()
+            tap("File $i")
+            until { ShadowToast.shownToastCount() == 1 }
+            assertEquals("1 file no longer exists", ShadowToast.getTextOfLatestToast())
+        }
+        assertNull(viewer())
+        assertNull(activity.songs.song)
+    }
+
+    @Test fun `the notification of a song plays it, and the panel goes when the song is removed`() =
+        withFiles(MediaType.AUDIO, intent = { MainActivity.play(app, 10, it[0].key) }) { activity, files ->
+            until { activity.songs.song?.key == files[0].key }
+            runBlocking { RecentDownloads.of(app).remove(files) }
+            until { activity.songs.song == null }
+        }
 }

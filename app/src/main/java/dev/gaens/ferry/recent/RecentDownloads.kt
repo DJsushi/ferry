@@ -389,6 +389,9 @@ class RecentDownloads(
 
     private fun size(sent: Download) = File(sentDir, sent.location!!).length()
 
+    /** Whether the file of a listed [download] is still there, which may have been deleted since. */
+    suspend fun isThere(download: Download) = withContext(Dispatchers.IO) { download.location != null && exists(download) }
+
     private fun exists(download: Download) =
         if (download.action == ShareAction.SEND) File(sentDir, download.location!!).exists() else savedExists(download.location!!)
 

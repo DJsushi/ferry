@@ -9,4 +9,8 @@
     </style>
     <!-- A website shown in Ferry follows the window's theme when it chooses between light and dark. -->
     <style name="Theme.Ferry.Website" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- Photos and videos stand on black, whatever the theme. -->
+    <style name="Theme.Ferry.Viewer" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
 </resources>
