@@ -19,8 +19,8 @@
 
 ## 4. Integration
 
-- [ ] 4.1 Run the full test suite, and look at the offer to sign in and the question in the minified release on the emulator
-- [ ] 4.2 The user tries a photo story and a video story on a phone
+- [x] 4.1 Run the full test suite, and look at the offer to sign in and the question in the minified release on the emulator
+- [x] 4.2 The user tries a photo story and a video story on a phone
 
 ## Follow-ups
 
@@ -28,3 +28,4 @@
 - Ask the owner of a story whether the account is among the viewers after Ferry read it, also for parts that were not opened.
 - A story that was read before is known for some days. Parts that were added since show up only when one of them is shared.
 - A photo story with music is saved as the photo, without the music.
+- Checked on 2026-12-31 with the minified release: the offer to sign in on the emulator, and on a phone a real story after "Try", with its files downloaded.

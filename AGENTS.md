@@ -22,7 +22,7 @@ video or audio. Spotify tracks are matched to YouTube Music.
 - The signing key is the user's: never ask for its password, never put the key into the repository.
 - Reminder: from 2027-01-10 on, remind the user to add the release key to Bitwarden. Delete this line once they have.
 - Change in `openspec/changes/`: `save-sent-files`, built on 2026-12-31 with the user's yes; open is a try on a phone. Remove its name here once it is archived.
-- Change in `openspec/changes/`: `add-instagram-stories`, built on 2026-12-31 with the user's yes; open are a try on a phone and the page of a story that is over. Remove its name here once it is archived.
+- Change in `openspec/changes/`: `add-instagram-stories`, built on 2026-12-31 with the user's yes; tried on a phone and released in 0.2.4; open is the page of a story that is over. Remove its name here once it is archived.
 - Change in `openspec/changes/`: `ask-before-cleaning`, built on 2026-12-30 with the user's yes; open is a try on a phone. Remove its name here once it is archived.
 - Plan in `openspec/changes/`: `spring-everywhere`. Written on 2026-12-28 as the user asked; not a yes to building yet. Remove its name here once it is archived.
 - Plans in `openspec/changes/`: `clean-up-by-hand`, `export-import`. Written on 2026-12-28 as the user asked; not a yes to building yet. Build `clean-up-by-hand` after `ask-before-cleaning`. Remove their names here once they are archived.
