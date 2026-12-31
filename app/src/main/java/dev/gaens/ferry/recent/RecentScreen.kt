@@ -162,7 +162,6 @@ import dev.gaens.ferry.ui.Fade
 import dev.gaens.ferry.ui.Flight
 import dev.gaens.ferry.ui.ItemKind
 import dev.gaens.ferry.ui.Strip
-import dev.gaens.ferry.ui.TopSpring
 import dev.gaens.ferry.ui.backSwipe
 import dev.gaens.ferry.ui.effects
 import dev.gaens.ferry.ui.fastEffects
@@ -170,6 +169,7 @@ import dev.gaens.ferry.ui.moving
 import dev.gaens.ferry.ui.pageMotion
 import dev.gaens.ferry.ui.rememberDragSelect
 import dev.gaens.ferry.ui.rememberFlight
+import dev.gaens.ferry.ui.rememberListSpring
 import dev.gaens.ferry.ui.selectable
 import dev.gaens.ferry.ui.spatial
 import dev.gaens.ferry.ui.swipeCorner
@@ -292,14 +292,13 @@ fun RecentScreen(
     val still = scope.coroutineContext[MotionDurationScale]?.scaleFactor == 0f
     /** The list that is on the screen. */
     val place = if (search.on) search.place else if (open != null) pageState else if (grouped) groupsState else filesState
-    val density = LocalDensity.current
-    val topSpring = remember(density) { TopSpring(scope, density) }
+    val listSpring = rememberListSpring()
     val toTop by rememberUpdatedState { scope.launch {
         place.stopScroll(MutatePriority.PreventUserInput) // also when a finger moves it
         // Only the last screen glides by, as thousands of rows would take long.
         val near = if (still) 0 else place.layoutInfo.visibleItemsInfo.size
         if (still || place.firstVisibleItemIndex > near) place.scrollToItem(near)
-        topSpring.glide(place)
+        listSpring.glide(place)
     } }
     LaunchedEffect(taps) { taps.collect { toTop() } }
     val flight = rememberFlight()
@@ -556,7 +555,7 @@ fun RecentScreen(
                                 for ((_, rows) in parts) { add(rows[0].second.used()); addAll(rows) }
                             } } }
                             if (page == null) FlownRows(flight, state, { all }, now, padding) { (key, files) -> row(key, files, true) }
-                            LazyColumn(flown.fillMaxSize().then(drag.follow).then(topSpring.modifier(state)), state, padding) {
+                            LazyColumn(flown.fillMaxSize().then(drag.follow).then(listSpring.modifier(state)), state, padding) {
                                 if (page == null && found == null && running.isNotEmpty()) {
                                     stickyHeader("running") { Header(stringResource(R.string.downloading), flight.run { moving().stuck(state, "running") }) }
                                     items(running, key = { "running ${it.job}" }) { share ->

@@ -63,6 +63,7 @@ import dev.gaens.ferry.search.SearchField
 import dev.gaens.ferry.ui.backSwipe
 import dev.gaens.ferry.ui.pageMotion
 import dev.gaens.ferry.ui.rememberDragSelect
+import dev.gaens.ferry.ui.rememberListSpring
 import dev.gaens.ferry.ui.swipeCorner
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -125,7 +126,7 @@ private fun Page(
             Box(Modifier.weight(1f)) {
                 var starts by remember { mutableStateOf(false) }
                 val drag = rememberDragSelect(state, rows.ids) { onDrag(it, starts); starts = false }
-                LazyColumn(Modifier.fillMaxSize().then(drag.follow), state) {
+                LazyColumn(Modifier.fillMaxSize().then(drag.follow).then(rememberListSpring().modifier(state)), state) {
                     val part = if (query.isEmpty() && !loading) part(items) else null
                     if (part != null) item { Text(part(), Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     items(found, key = { (_, item) -> item.id }) { (i, item, parts) ->

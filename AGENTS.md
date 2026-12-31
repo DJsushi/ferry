@@ -24,7 +24,7 @@ video or audio. Spotify tracks are matched to YouTube Music.
 - Change in `openspec/changes/`: `save-sent-files`, built on 2026-12-31 with the user's yes; open is a try on a phone. Remove its name here once it is archived.
 - Change in `openspec/changes/`: `add-instagram-stories`, built on 2026-12-31 with the user's yes; tried on a phone and released in 0.2.4; open is the page of a story that is over. Remove its name here once it is archived.
 - Change in `openspec/changes/`: `ask-before-cleaning`, built on 2026-12-30 with the user's yes; open is a try on a phone. Remove its name here once it is archived.
-- Plan in `openspec/changes/`: `spring-everywhere`. Written on 2026-12-28 as the user asked; not a yes to building yet. Remove its name here once it is archived.
+- Change in `openspec/changes/`: `spring-everywhere`, built on 2026-12-31 with the user's yes; open is a try on a phone. Remove its name here once it is archived.
 - Plans in `openspec/changes/`: `clean-up-by-hand`, `export-import`. Written on 2026-12-28 as the user asked; not a yes to building yet. Build `clean-up-by-hand` after `ask-before-cleaning`. Remove their names here once they are archived.
 - Change in `openspec/changes/`: `view-files-in-ferry`, built on 2026-12-31 with the user's yes; open is a try on a phone. Remove its name here once it is archived.
 - Change in `openspec/changes/`: `clearer-search-chips`, built on 2026-12-30 with the user's yes; open is a try on a phone. It and `ask-before-cleaning` change the same requirement, "Chips"; the text there builds on this one, so archive this one first. Remove its name here once it is archived.

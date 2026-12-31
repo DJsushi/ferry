@@ -58,7 +58,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The two ways back to the top of a long list, a tap on the open tab and the button with the arrow, and the spring there. */
+/** The two ways back to the top of a long list, a tap on the open tab and the button with the arrow, and the spring at both ends. */
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "en-rGB-w360dp-h800dp")
 @GraphicsMode(GraphicsMode.Mode.NATIVE) // real heights of text
@@ -461,19 +461,49 @@ class BackToTopTest {
         assertTrue("$flung", flung.single() > 0)
     }
 
-    @Test fun `the end of the list keeps Android's stretch`() {
-        show()
-        toEnd()
-        val rest = top("Video 400,")
-        scroll(-1f)
-        flung.clear()
+    /** The last row of the list that shows, which is at its end. */
+    private fun last() = listOf("Video 400,", "Song 100,").first { compose.onAllNodesWithText(it, substring = true).fetchSemanticsNodes().isNotEmpty() }
+    private val atEnd get() = list().fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].run { value() == maxValue() }
+    /** As [way], but how far above its place the last row is at the end of the list. */
+    private fun wayUp(last: String, rest: Float, start: () -> Unit): List<Float> {
         compose.mainClock.autoAdvance = false
-        list().performTouchInput { swipe(center, topCenter, 60) }
-        val tops = List(120) { compose.mainClock.advanceTimeByFrame(); if (compose.onAllNodesWithText("Video 400,", substring = true).fetchSemanticsNodes().isEmpty()) rest else top("Video 400,") }
+        start()
+        val way = mutableListOf<Float>()
+        repeat(120) {
+            compose.mainClock.advanceTimeByFrame()
+            if (atEnd) way += rest - top(last)
+        }
         compose.mainClock.autoAdvance = true
-        assertTrue("$tops", tops.min() >= rest)
-        assertEquals(rest, top("Video 400,"))
-        assertTrue("$flung", flung.single() < 0)
+        assertTrue(atEnd)
+        assertEquals(rest, top(last))
+        return way
+    }
+    private fun flingUp(millis: Long = 60) = list().performTouchInput { swipe(center, topCenter, millis) }
+
+    @Test fun `a fling that runs into the end springs there too, wherever that is`() = everywhere {
+        toEnd()
+        val last = last()
+        val rest = top(last)
+        scroll(-1.5f)
+        flung.clear()
+        pulled.clear()
+        springs(wayUp(last, rest) { flingUp() })
+        assertEquals(listOf(0f), flung)
+        assertEquals(emptyList<Float>(), pulled)
+        for (button in listOf("Paste link", "Back to top")) if (there(button)) assertTrue(text(last).getUnclippedBoundsInRoot().bottom <= bounds(button).top)
+    }
+
+    @Test fun `a finger that pulls at the end gets only Android's stretch`() = everywhere {
+        toEnd()
+        val last = last()
+        val rest = top(last)
+        for (millis in listOf(1000L, 60L)) {
+            pulled.clear()
+            flung.clear()
+            still(wayUp(last, rest) { flingUp(millis) })
+            assertTrue("$pulled", pulled.sum() < 0)
+        }
+        assertTrue("$flung", flung.single() < 0) // the quick one, let go with speed
     }
 
     @Test fun `touched on the way it scrolls at once and ends in its place`() {
@@ -507,6 +537,14 @@ class BackToTopTest {
         flung.clear()
         still(way(first, rest) { fling() })
         assertEquals(listOf(0f), flung) // nor does it stretch
+        toEnd()
+        val last = last()
+        val end = top(last)
+        scroll(-1.5f)
+        flung.clear()
+        still(wayUp(last, end) { flingUp() })
+        assertEquals(listOf(0f), flung)
+        list().performScrollToIndex(0)
     }
 
     @Test fun `with animations off nothing springs in groups, on a page and in a search`() {
@@ -539,6 +577,23 @@ class BackToTopTest {
             compose.onRoot().performTouchInput { down(grip) }
             // Inwards it moves the list further.
             for (step in listOf(Offset(-120f, 0f), Offset(0f, -100f), Offset(0f, -100f))) {
+                compose.mainClock.advanceTimeByFrame()
+                compose.onRoot().performTouchInput { moveBy(step) }
+            }
+            compose.onRoot().performTouchInput { up() }
+        })
+    }
+
+    @Test fun `nor at the end`() {
+        show()
+        toEnd()
+        val last = last()
+        val rest = top(last)
+        scroll(-2f)
+        val grip = compose.onNodeWithTag("grip", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.center
+        still(wayUp(last, rest) {
+            compose.onRoot().performTouchInput { down(grip) }
+            for (step in listOf(Offset(-120f, 0f), Offset(0f, 100f), Offset(0f, 100f))) {
                 compose.mainClock.advanceTimeByFrame()
                 compose.onRoot().performTouchInput { moveBy(step) }
             }

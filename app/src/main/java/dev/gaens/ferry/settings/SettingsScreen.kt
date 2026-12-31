@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
@@ -65,6 +66,7 @@ import dev.gaens.ferry.share.ShareAction
 import dev.gaens.ferry.share.choiceSummary
 import dev.gaens.ferry.ui.Sheet
 import dev.gaens.ferry.ui.moving
+import dev.gaens.ferry.ui.rememberListSpring
 import dev.gaens.ferry.ui.spatial
 import dev.gaens.ferry.ui.theme.FerryTheme
 
@@ -114,7 +116,8 @@ fun SettingsScreen(
             actions = { IconButton(onHelp) { Icon(painterResource(R.drawable.ic_help), stringResource(R.string.help_title)) } },
         )
     }) { padding ->
-        LazyColumn(contentPadding = padding) {
+        val state = rememberLazyListState()
+        LazyColumn(rememberListSpring().modifier(state), state, padding) {
             if (defaults?.isEmpty() == true) item {
                 Text(
                     stringResource(R.string.no_defaults),

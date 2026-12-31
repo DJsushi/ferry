@@ -22,6 +22,6 @@ None.
 
 ## Impact
 
-- `ui/TopSpring.kt`, `recent/RecentScreen.kt`, `share/ItemList.kt`, `settings/SettingsScreen.kt`. Nothing stored, no new library.
+- `ui/TopSpring.kt` (now `ui/ListSpring.kt`), `recent/RecentScreen.kt`, `share/ItemList.kt`, `settings/SettingsScreen.kt`. Nothing stored, no new library.
 - One test of `back-to-top` has to change, as it says the opposite: `the end of the list keeps Android's stretch`.
 - To be archived after `back-to-top`.
