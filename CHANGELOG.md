@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.2.4](https://github.com/DJsushi/ferry/compare/v0.2.3...v0.2.4) (2026-12-31)
+
+
+### Features
+
+* "Download all again" on the page of a share gets all its missing files back at once, each in its old place, type and quality ([c448962](https://github.com/DJsushi/ferry/commit/c44896212b122fcd1c67f0b7d3ad985acff947e6))
+* a missing file on the page of a share is downloaded again right away, without choosing it in the sheet again ([5a67ed5](https://github.com/DJsushi/ferry/commit/5a67ed50b64fec86d0adbe2757d6442e367a7eb4))
+* a tap on a share whose files are all gone opens its page, where all of them can be downloaded again ([8031a19](https://github.com/DJsushi/ferry/commit/8031a19037246ad5f814cf0e71f52906404197ab))
+* Ferry asks before a shorter period or less space deletes sent files ([3d940bb](https://github.com/DJsushi/ferry/commit/3d940bb540ac16cca3d26fa4635c7c3e88b92d13))
+* files that were only sent can be saved to the gallery or the music, without downloading them again ([4181484](https://github.com/DJsushi/ferry/commit/4181484e7da7376098ba73bffd8fc63ff11e6232))
+* Instagram stories, after signing in: all parts of a story, with the shared one picked ([c6c0162](https://github.com/DJsushi/ferry/commit/c6c0162964e26b8c8b4b3a577dc1126326782032))
+* rows say "Cleaned up" for files that Ferry deleted by itself and "File missing" for others, and the search can filter by both ([1a31e00](https://github.com/DJsushi/ferry/commit/1a31e009e3f3917eab1c60977e84eab6827d795e))
+
+
+### Bug Fixes
+
+* a download whose retry was cancelled keeps "Retry" when another one of the same retry is no longer available ([1eb350a](https://github.com/DJsushi/ferry/commit/1eb350af5f6fb680daf43d2c447b2740c5b23f8a))
+
 ## [0.2.3](https://github.com/DJsushi/ferry/compare/v0.2.2...v0.2.3) (2026-12-30)
 
 
